@@ -1,6 +1,6 @@
 # Requirements
 
-Status: Draft v0.1 · Last updated: 2026-10-09
+Status: Draft v0.1 · Last updated: 2026-11-28
 
 ## 1. Purpose
 
@@ -96,7 +96,7 @@ User accounts, ticket purchase or payments, ratings and reviews, price data, nat
 ## 8. Open questions
 
 - How long are past showings kept (if at all)?
-- Is UCI included, given that its API is undocumented? Check its terms first.
+- Is UCI included, given that its API is undocumented? Checked on 2026-11-28: not cleared, owner decision pending (section 9).
 - Local database: SQLite or a containerized server database? Decided in a later ADR.
 - Frontend framework: Blazor or React?
 - ~~Is the TMDb backdrop worth keeping, given the attribution and non-commercial constraints?~~ Yes, decided by the owner on 2026-11-27: see section 9.
@@ -137,3 +137,35 @@ Checked on 2026-11-27. Only `robots.txt`, `sitemap.xml` and the terms page were 
 - Few requests: for each venue and run, one guest session request and one request per day of the window, with a pause between them and no retries.
 - The first failed or refused request ends the run for that venue. No other way around it is tried.
 - Development and tests use synthetic fixtures only.
+
+### Other cinema websites
+
+Checked on 2026-11-28: the sources of two existing connectors (Clarici and UCI) and of the venues still to be added. This is a reading by a non-lawyer, not legal advice.
+
+How: a web search to find legal pages, then requests for `robots.txt` files, sitemaps (lists of page addresses), legal pages and one static script of the Clarici site. No API endpoint, home page or showtime page was requested. The requests used the default User-Agent of curl. The only second attempt followed a failed TLS handshake. Where noted, the maintainer supplied a text copied from a browser. Cookie policies were not reviewed.
+
+Meaning of the results:
+
+- **No restriction found:** the text read has no clause on reusing the content of the site or on automated access. This is not an authorization: texts and images can still be protected by copyright.
+- **No terms of use found:** no terms of use were found or supplied. The other pages read have no such clause. This does not mean that no terms exist, and it is not an authorization.
+- **Not checked:** nothing can be concluded yet.
+- **Not cleared:** the source must not be treated as acceptable under NFR-07.
+
+| Source | `robots.txt` | Legal text read | Result |
+|---|---|---|---|
+| Zenith (`cinemazenith.it`) | Allows everything | [Terms](https://cinemazenith.it/termini-e-condizioni/), updated 2026-01-01: online booking and purchase | No restriction found |
+| PostModernissimo (`postmodernissimo.com`) | No rule | [Terms](https://www.postmodernissimo.com/termini-e-condizioni), updated 2025-01-13: tickets, conduct, privacy, liability | No restriction found |
+| Clarici (`cinemaclarici.it`) | Disallows only `/kubrick/` | [Online purchase terms](https://www.cinemaclarici.it/condizioni-acquisti) | No restriction found |
+| Cinema Esperia (`cinemaesperiabastia.it`) | Allows everything | Privacy statement only: the page sitemap lists no terms page | No terms of use found |
+| Politeama Lucioli (`cinemapoliteamaterni.it`) | None (404) | Privacy policy only, supplied by the maintainer | No terms of use found |
+| Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked |
+| UCI (`ucicinemas.it` and its backend) | Website: disallows 3 technical paths. Backend: allows everything | Only the index of the `Regolamenti` page, supplied by the maintainer | Not cleared |
+
+- **Zenith and PostModernissimo:** both texts were read in full.
+- **Clarici:** the page is drawn by JavaScript, so its text was taken from the static script of the site, which was downloaded and not run. The text was searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions, and was not read in full. The prohibitions found are about conduct in the cinema. `robots.txt` does not disallow `/backend/`, which the connector reads. Nothing else in the script was used.
+- **Cinema Esperia:** the sitemap lists a page named `chiusura-cinema` ("cinema closure"), which was not opened. Check that the venue is open before building its connector.
+- **Politeama Lucioli:** `sitemap.xml` answers 404 too. The search found only a cookie policy hosted by iubenda, and the matching iubenda address for terms answers 404. The maintainer then supplied the short version of the privacy policy of the site (iubenda, last updated 2026-07-08): it has no clause on reusing the content or on automated access. No terms of use were supplied. The check did not request the home page, so whether it links another legal page is still to be confirmed.
+- **Cinegatti:** `robots.txt` redirects to `www.cinegatti.it`, where the TLS handshake failed twice with curl. The browser of the maintainer could not reach the site either (2026-11-28). Search results show pages of that site, but they can be old. NFR-07 asks for the check before a source is added, so it stays open.
+- **UCI:** the search and the sitemap showed no terms for the use of the website. The `Regolamenti` page redirects to Queue-it, a virtual waiting room service. The client kept no cookies, so the redirects looped, and the check stopped there. The maintainer then supplied the text of that page: an index of documents (among them the online purchase conditions, the rules for spectators, the myUCI programme and prize competitions). The documents themselves were not read, and the index names no terms for the use of the website. Reading them would not remove the following objection. The legacy documentation gives the reason for using the backend (scraper `architecture.md`): "il sito `ucicinemas.it` è protetto da Cloudflare WAF; il backend Cloud Run non lo è" (the website is protected by the Cloudflare web application firewall, the backend is not). NFR-07 does not allow circumventing anti-bot protections.
+
+**UCI, owner decision:** pending. The connector already exists, live mode calls it and cannot leave it out yet.
