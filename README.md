@@ -150,14 +150,16 @@ Notes:
 
 - Every `docker compose` command, including `run scraper`, needs
   `ADMIN_TOKEN` to be set, because Compose reads the whole file.
-- `SCRAPER_MODE=live` calls the real website of every registered cinema
-  (Clarici, UCI and The Space). Check the terms of use and `robots.txt` of each
-  one first, and set `SCRAPER_USER_AGENT` to a value that identifies you, never
-  one that imitates a browser. The mode has no default on purpose. The UCI data
-  comes from an undocumented backend
-  API that the legacy project found by watching the site's own requests, so it
-  can change without notice, and its terms of use are still an open question
-  (`docs/01-analysis/requirements.md`, open questions).
+- **Do not run `SCRAPER_MODE=live` for now.** It calls the real website of every
+  registered cinema (Clarici, UCI and The Space) and cannot leave one out yet,
+  while UCI must not run in live mode. UCI is not cleared: no terms of use were
+  read, and the legacy project used its undocumented backend API because the
+  website is protected and the backend is not. That API can also change without
+  notice. Section 9 of `docs/01-analysis/requirements.md` records the checks and
+  the owner's decisions. Before any live run, check the terms of use and
+  `robots.txt` of each source, and set `SCRAPER_USER_AGENT` to a value that
+  identifies you, never one that imitates a browser. The mode has no default on
+  purpose.
 - **The Space is for personal, non-public use only.** Its terms do not allow
   copying or republishing the site's data without authorization. Section 9 of
   `docs/01-analysis/requirements.md` records the check, the owner's decision and

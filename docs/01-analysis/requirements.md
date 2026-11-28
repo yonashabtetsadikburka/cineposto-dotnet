@@ -96,7 +96,7 @@ User accounts, ticket purchase or payments, ratings and reviews, price data, nat
 ## 8. Open questions
 
 - How long are past showings kept (if at all)?
-- Is UCI included, given that its API is undocumented? Checked on 2026-11-28: not cleared, owner decision pending (section 9).
+- ~~Is UCI included, given that its API is undocumented? Check its terms first.~~ Checked on 2026-11-28 and not cleared. Decided by the owner: the connector stays, and UCI does not run in live mode (section 9).
 - Local database: SQLite or a containerized server database? Decided in a later ADR.
 - Frontend framework: Blazor or React?
 - ~~Is the TMDb backdrop worth keeping, given the attribution and non-commercial constraints?~~ Yes, decided by the owner on 2026-11-27: see section 9.
@@ -168,4 +168,14 @@ Meaning of the results:
 - **Cinegatti:** `robots.txt` redirects to `www.cinegatti.it`, where the TLS handshake failed twice with curl. The browser of the maintainer could not reach the site either (2026-11-28). Search results show pages of that site, but they can be old. NFR-07 asks for the check before a source is added, so it stays open.
 - **UCI:** the search and the sitemap showed no terms for the use of the website. The `Regolamenti` page redirects to Queue-it, a virtual waiting room service. The client kept no cookies, so the redirects looped, and the check stopped there. The maintainer then supplied the text of that page: an index of documents (among them the online purchase conditions, the rules for spectators, the myUCI programme and prize competitions). The documents themselves were not read, and the index names no terms for the use of the website. Reading them would not remove the following objection. The legacy documentation gives the reason for using the backend (scraper `architecture.md`): "il sito `ucicinemas.it` è protetto da Cloudflare WAF; il backend Cloud Run non lo è" (the website is protected by the Cloudflare web application firewall, the backend is not). NFR-07 does not allow circumventing anti-bot protections.
 
-**UCI, owner decision:** pending. The connector already exists, live mode calls it and cannot leave it out yet.
+**Owner decisions (2026-11-28).** They do not change the results of the checks.
+
+- **UCI:** the connector, its tests and its synthetic fixtures stay. UCI is not cleared and must not run in live mode. The scraper cannot leave a cinema out of a run yet, so live mode must not be run until it can.
+- **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** their connectors go ahead, and the owner accepts what the checks leave open. Conditions:
+  - Personal use only.
+  - Requests carry a User-Agent that identifies the project, never one that imitates a browser, and have a pause between them.
+  - Each showing links back to its source.
+  - No bypass of anti-bot protections: if a site blocks or refuses a request, the scraper stops for that venue.
+  - Development and tests use synthetic fixtures only.
+  - Before the Cinema Esperia connector is built, check that the venue is open.
+- **Cinegatti:** no decision. Its connector waits for the check.
