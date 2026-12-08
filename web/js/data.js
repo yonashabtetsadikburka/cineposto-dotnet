@@ -1,6 +1,8 @@
 // The catalog: cinemas, films and showings, loaded once and indexed in the browser. The data set is a few
 // hundred showings, so every page filters locally instead of asking the API again.
 import { api } from './api.js';
+import { displayTitle } from './titles.js';
+import { webUrl } from './util.js';
 
 const CACHE_MS = 5 * 60 * 1000;
 
@@ -14,11 +16,17 @@ function groupBy(items, keyOf) {
   return map;
 }
 
-/** Builds the indexes. Showings that point to an unknown film or cinema are ignored. */
-export function buildCatalog(cinemas, films, showings) {
+/**
+ * Builds the indexes. Showings that point to an unknown film or cinema are ignored. Titles in capital letters
+ * are rewritten, and a ticket address that is not a web address is dropped.
+ */
+export function buildCatalog(cinemas, rawFilms, showings) {
+  const films = rawFilms.map((film) => ({ ...film, title: displayTitle(film.title) }));
   const cinemaBySlug = new Map(cinemas.map((c) => [c.slug, c]));
   const filmById = new Map(films.map((f) => [f.id, f]));
-  const valid = showings.filter((s) => filmById.has(s.filmId) && cinemaBySlug.has(s.cinemaSlug));
+  const valid = showings
+    .filter((s) => filmById.has(s.filmId) && cinemaBySlug.has(s.cinemaSlug))
+    .map((s) => ({ ...s, sourceUrl: webUrl(s.sourceUrl) }));
 
   const byFilm = groupBy(valid, (s) => s.filmId);
   const byCinema = groupBy(valid, (s) => s.cinemaSlug);

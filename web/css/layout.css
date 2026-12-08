@@ -1,47 +1,46 @@
-/* CinePosto — layout.css (Shell app, livello 3/6)
-   Solo struttura: topbar, nav desktop/mobile, contenitore vista, footer.
-   Niente @media qui: tutti i breakpoint vivono in responsive.css. */
+/* CinePosto — layout.css (shell: header, container, footer). Mobile first: larger widths are in responsive.css. */
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
 
 .view {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 12px 0 96px;
+  display: block;
+  min-height: 60vh;
 }
 
-/* Header globale: logo + nav + search + filtro + tema, sticky su tutti i breakpoint */
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--topbar-bg);
-  border-bottom: 1px solid var(--card);
-  padding: 10px 16px;
+/* --- Header: full width, the logo at the left edge and the controls at the right edge --- */
+.site-header {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "brand controls"
+    "search search"
+    "nav nav";
+  align-items: center;
+  row-gap: 6px;
+  padding: 8px 16px 2px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
-.brand { flex: 0 0 auto; }
-
-/* The logo file is the full lockup (viewBox 1200x352) with wide margins and a subtitle that cannot be read at header
-   size. The box shows the area x 88-1111, y 67-269 of the file, and the clip hides the subtitle (x < 700, y > 222).
-   The wordmark and the lens stay whole (the lens handle starts at x 763). The file itself is not changed. */
-.brand-mark {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  height: var(--brand-height);
-  width: calc(var(--brand-height) * 1023 / 202);
+.brand {
+  grid-area: brand;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .brand-logo {
-  position: absolute;
-  width: calc(100% * 1200 / 1023);
-  max-width: none;
-  height: auto;
-  left: calc(-100% * 88 / 1023);
-  top: calc(-100% * 67 / 202);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 58.333% 100%, 58.333% 63.068%, 0 63.068%);
+  width: auto;
+  height: 28px;
 }
 
 .brand-logo-for-light,
@@ -49,126 +48,204 @@
 
 :root[data-theme="light"] .brand-logo-for-light { display: block; }
 
-.topnav {
-  display: none;
-  gap: 16px;
-  margin-left: auto;
-}
-
-.topnav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  color: var(--light);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.topnav a.active {
-  color: var(--white);
-  border-bottom: 2px solid var(--primary);
-}
-
-.topnav svg {
-  width: 16px;
-  height: 16px;
-}
-
-.topbar .tb-search {
-  flex: 1 1 auto;
-  max-width: 520px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.topbar .icon-btn { flex: 0 0 auto; }
-
-.bottomnav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+/* One row that scrolls sideways when it does not fit. The padding leaves room for the focus ring. */
+.site-nav {
+  grid-area: nav;
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--card);
-  z-index: 50;
-  min-height: 70px;
-  padding-bottom: env(safe-area-inset-bottom);
+  gap: 20px;
+  min-width: 0;
+  margin-inline: -8px;
+  padding: 4px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.bottomnav a {
-  flex: 1;
-  text-align: center;
-  text-decoration: none;
-  color: var(--gray);
-  padding-top: 6px;
-  padding-bottom: 8px;
-  font-size: 22px;
-}
+.site-nav::-webkit-scrollbar { display: none; }
 
-.bottomnav a svg {
-  width: 22px;
-  height: 22px;
-  display: block;
-  margin: 0 auto 2px;
-}
-
-.bottomnav a span {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.bottomnav a.active { color: var(--primary); }
-
-.icon-btn {
-  background: transparent;
-  color: var(--white);
-  border: 0;
-  border-radius: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 22px;
-  cursor: pointer;
-  padding: 8px;
+.site-nav a {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.icon-btn svg {
-  width: 22px;
-  height: 22px;
-}
-
-/* Language switch: the button shows the language code it switches to (IT or EN). */
-.icon-btn.lang-btn {
-  font-size: 13px;
+  min-width: 44px;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  text-decoration: none;
 }
 
-/* Attribuzione TMDb (obbligatoria da ToS, uso non commerciale) */
-.attrib {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 16px 16px 110px;
-  text-align: center;
+.site-nav a[aria-current="page"] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
 }
 
-.attrib p {
-  color: var(--gray);
-  font-size: 11px;
-  margin: 0;
+.site-search {
+  grid-area: search;
+  position: relative;
+  min-width: 0;
 }
 
-.attrib a { color: var(--light); }
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surf);
+}
+
+.search-field svg { color: var(--muted); }
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+}
+
+.search-field input::placeholder { color: var(--muted); }
+
+/* The ring goes around the whole field. */
+.search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.search-field:focus-within,
+.city-control:focus-within {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--focus-edge);
+}
+
+.site-controls {
+  grid-area: controls;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.control {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.city-control {
+  position: relative;
+  cursor: pointer;
+}
+
+.city-control select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  /* 16px keeps phones from zooming in when the list opens. */
+  font-size: 16px;
+}
+
+.city-control select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.city-control option {
+  background: var(--surf);
+  color: var(--ink);
+}
+
+/* Phones show the two controls as icons only. The two class selectors win over the rule for every svg.icon. */
+.city-control .city-name,
+.city-control .city-chevron,
+.lang-control .lang-code { display: none; }
+
+.theme-control svg { width: 22px; height: 22px; }
+
+/* --- Footer --- */
+.site-footer {
+  margin-top: 64px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 40px;
+  padding-top: 28px;
+}
+
+.footer-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.footer-tagline { color: var(--muted); }
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 28px;
+  font-weight: 700;
+}
+
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.footer-nav a:hover { text-decoration: underline; }
+
+.footer-credits {
+  padding-top: 12px;
+  padding-bottom: 40px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.footer-credits p { margin: 0; }
+
+/* The English notice of TMDB starts on its own line. */
+.footer-credits [lang="en"] { display: block; }
+
+.tmdb-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  vertical-align: middle;
+}
 
 /* TMDB logo (official file, unchanged): its terms want it less prominent than the logo of the application. */
-.attrib .tmdb-logo {
-  display: inline-block;
-  height: 11px;
+.tmdb-logo {
   width: auto;
-  vertical-align: middle;
+  height: 11px;
 }

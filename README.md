@@ -121,9 +121,10 @@ is deployed to Azure. You need Docker with the Compose plugin
    ```
 
 4. **Open the web app.** Go to <http://localhost:8080> (the port is `API_PORT`).
-   The API serves the frontend, so it is one container on one address. The
-   button in the top bar switches between Italian and English; the browser
-   language is used the first time.
+   The API serves the frontend, so it is one container on one address. The page
+   is in Italian by default; the button in the header switches to English and the
+   choice is remembered. The fonts are served by the app itself
+   (`web/assets/fonts`, SIL Open Font License), so no font service is called.
 
    The saved responses are dated 2026-09-22 and 2026-09-25, which is in the
    past. The home therefore opens on the closest day that has data and shows

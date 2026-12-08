@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" preserveAspectRatio="xMidYMid slice">
+<rect width="1200" height="900" fill="#F2EFE9"/>
+<ellipse cx="821" cy="154" rx="150" ry="90" fill="#DDE9C8"/>
+<ellipse cx="726" cy="694" rx="170" ry="80" fill="#D4E6BC"/>
+<ellipse cx="253" cy="754" rx="120" ry="90" fill="#DDE9C8"/>
+<ellipse cx="1042" cy="411" rx="120" ry="130" fill="#CDE2B4"/>
+<ellipse cx="379" cy="43" rx="110" ry="60" fill="#DDE9C8"/>
+<ellipse cx="568" cy="523" rx="90" ry="70" fill="#E3EDD0"/>
+<path d="M222 263 Q234 213 292 217 Q350 227 346 271 Q324 303 270 297 Q228 289 222 263Z" fill="#AAD3DF" stroke="#8FBFCF" stroke-width="2"/>
+<path d="M379 -0 Q411 154 429 227 Q448 300 477 356 Q505 411 483 476 Q461 540 436 617 Q411 694 436 789 L461 883" fill="none" stroke="#AAD3DF" stroke-width="7" stroke-linecap="round"/>
+<path d="M884 609 Q758 694 698 716 Q638 737 572 784 L505 831" fill="none" stroke="#AAD3DF" stroke-width="6" stroke-linecap="round"/>
+<path d="M695 9 Q663 154 638 210 L613 266" fill="none" stroke="#AAD3DF" stroke-width="4" stroke-linecap="round"/>
+<path d="M467 274 Q316 249 253 266 L189 283" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M467 274 Q316 249 253 266 L189 283" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M467 274 Q379 154 373 64 L366 -26" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M467 274 Q379 154 373 64 L366 -26" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M613 309 Q758 240 837 219 L916 197" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M613 309 Q758 240 837 219 L916 197" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M688 591 Q821 583 900 596 L979 609" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M688 591 Q821 583 900 596 L979 609" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M480 557 Q291 609 208 639 L126 669" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M480 557 Q291 609 208 639 L126 669" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M663 411 Q821 454 916 463 L1011 471" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M663 411 Q821 454 916 463 L1011 471" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M625 746 L537 883" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M625 746 L537 883" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M587 69 L726 43" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M587 69 L726 43" fill="none" stroke="#DDD6CA" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+<path d="M587 69 Q524 180 496 227 L467 274" fill="none" stroke="#E8A87C" stroke-width="12" stroke-linecap="round"/><path d="M587 69 Q524 180 496 227 L467 274" fill="none" stroke="#FCD6A4" stroke-width="8" stroke-linecap="round"/>
+<path d="M467 274 Q480 411 480 484 Q480 557 493 634 Q505 711 508 780 L512 849" fill="none" stroke="#E8A87C" stroke-width="12" stroke-linecap="round"/><path d="M467 274 Q480 411 480 484 Q480 557 493 634 Q505 711 508 780 L512 849" fill="none" stroke="#FCD6A4" stroke-width="8" stroke-linecap="round"/>
+<path d="M467 274 Q613 309 638 360 L663 411" fill="none" stroke="#E8A87C" stroke-width="12" stroke-linecap="round"/><path d="M467 274 Q613 309 638 360 L663 411" fill="none" stroke="#FCD6A4" stroke-width="8" stroke-linecap="round"/>
+<path d="M663 411 Q688 591 657 669 L625 746" fill="none" stroke="#E8A87C" stroke-width="12" stroke-linecap="round"/><path d="M663 411 Q688 591 657 669 L625 746" fill="none" stroke="#FCD6A4" stroke-width="8" stroke-linecap="round"/>
+<path d="M467 274 L404 257" fill="none" stroke="#E8A87C" stroke-width="12" stroke-linecap="round"/><path d="M467 274 L404 257" fill="none" stroke="#FCD6A4" stroke-width="8" stroke-linecap="round"/>
+<path d="M221 840 Q347 609 414 583 L480 557" fill="none" stroke="#E892A2" stroke-width="12" stroke-linecap="round"/><path d="M221 840 Q347 609 414 583 L480 557" fill="none" stroke="#F9B29C" stroke-width="8" stroke-linecap="round"/>
+<text x="467" y="227" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Perugia</text>
+<text x="625" y="707" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Terni</text>
+<text x="663" y="377" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Foligno</text>
+<text x="613" y="274" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Assisi</text>
+<text x="688" y="626" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Spoleto</text>
+<text x="587" y="34" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Gubbio</text>
+<text x="480" y="587" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Todi</text>
+<text x="291" y="639" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Orvieto</text>
+<text x="373" y="223" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Corciano</text>
+<text x="366" y="-47" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#2B2B2B" text-anchor="middle"  stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Città di Castello</text>
+<text x="284" y="257" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#4C86A0" text-anchor="middle" font-style="italic" stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Lago Trasimeno</text>
+<text x="884" y="780" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#6B7F52" text-anchor="middle" font-style="italic" stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Valnerina</text>
+<text x="789" y="103" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#C9C2B4" text-anchor="middle" letter-spacing="10" stroke="#F2EFE9" stroke-width="4" paint-order="stroke" stroke-linejoin="round">UMBRIA</text>
+</svg>

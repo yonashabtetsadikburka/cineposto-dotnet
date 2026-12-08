@@ -117,8 +117,8 @@ async function renderDetail(view, slug, { showLoading, showError }) {
           </div>
         </div>
       </div>
-      <div class="datebar" id="cinemaDates" role="tablist" aria-label="${esc(t('date.list'))}">
-        ${dates.map((d) => `<button class="pill ${d === selected ? 'active' : ''}" data-date="${d}">${esc(dayLabel(d))}</button>`).join('')}
+      <div class="datebar" id="cinemaDates" role="group" aria-label="${esc(t('date.list'))}">
+        ${dates.map((d) => `<button type="button" class="pill" data-date="${d}"${d === selected ? ' aria-current="date"' : ''}>${esc(dayLabel(d))}</button>`).join('')}
       </div>
       <div id="cinemaFilms"></div>`;
 
@@ -157,7 +157,8 @@ async function renderDetail(view, slug, { showLoading, showError }) {
     paintFilms();
     view.querySelectorAll('#cinemaDates .pill').forEach((pill) => pill.addEventListener('click', () => {
       selected = pill.dataset.date;
-      view.querySelectorAll('#cinemaDates .pill').forEach((p) => p.classList.toggle('active', p === pill));
+      view.querySelectorAll('#cinemaDates .pill').forEach((p) => p.removeAttribute('aria-current'));
+      pill.setAttribute('aria-current', 'date');
       paintFilms();
     }));
   } catch (e) {

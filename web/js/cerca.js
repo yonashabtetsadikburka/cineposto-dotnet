@@ -1,6 +1,6 @@
 // Search page. The search runs in the browser over the films already loaded: no request per keystroke.
 import { loadCatalog } from './data.js';
-import { searchFilms, MIN_QUERY_LENGTH } from './search.js';
+import { searchFilms, searchCinemas, MIN_QUERY_LENGTH } from './search.js';
 import { t, getLocale } from './i18n.js';
 import { esc, ICONS } from './util.js';
 
@@ -34,12 +34,19 @@ export async function renderCerca(view, query, { showLoading, showError }) {
       return;
     }
     const films = searchFilms(catalog.films, text, getLocale());
-    box.innerHTML = films.length ? films.map((f) => `
+    const cinemaResults = searchCinemas(catalog.cinemas, text, getLocale()).map((c) => `
+      <a class="result" href="#/cinema?slug=${encodeURIComponent(c.slug)}">
+        <span class="result-poster ph" aria-hidden="true">${esc(c.name[0])}</span>
+        <div class="result-info"><p class="result-title">${esc(c.name)}</p><p class="result-meta">${esc(c.city)}</p></div>
+        <span class="result-arrow" aria-hidden="true">${ICONS.chevR}</span>
+      </a>`).join('');
+    const filmResults = films.map((f) => `
       <a class="result" href="#/film?id=${f.id}">
         ${f.poster ? `<img class="result-poster" src="${esc(f.poster)}" alt="" data-initial="${esc(f.title[0])}" loading="lazy" />` : `<div class="result-poster ph">${esc(f.title[0])}</div>`}
         <div class="result-info"><p class="result-title">${esc(f.title)}</p><p class="result-meta">${esc(f.durationMinutes ? t('film.minutes', { n: f.durationMinutes }) : '')}</p></div>
         <span class="result-arrow" aria-hidden="true">${ICONS.chevR}</span>
-      </a>`).join('') : `<p class="state-sub">${esc(t('search.noResults'))}</p>`;
+      </a>`).join('');
+    box.innerHTML = (filmResults + cinemaResults) || `<p class="state-sub">${esc(t('search.noResults'))}</p>`;
   }
 
   if (initial) {

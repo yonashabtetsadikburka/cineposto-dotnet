@@ -89,10 +89,10 @@ test('a missing key falls back to the default language, then shows the key', () 
   assert.equal(translate('nothing.here'), 'nothing.here');
 });
 
-test('pickLanguage prefers the stored choice, then the browser, then Italian', () => {
-  assert.equal(pickLanguage('en', ['it-IT']), 'en');
-  assert.equal(pickLanguage(null, ['fr-FR', 'en-GB', 'it']), 'en');
-  assert.equal(pickLanguage('xx', ['de']), DEFAULT_LANGUAGE);
+test('pickLanguage takes the stored choice, else Italian', () => {
+  assert.equal(pickLanguage('en'), 'en');
+  assert.equal(pickLanguage('xx'), DEFAULT_LANGUAGE);
+  assert.equal(pickLanguage(null), 'it');
   assert.equal(pickLanguage(undefined), 'it');
   assert.deepEqual(SUPPORTED_LANGUAGES, ['it', 'en']);
 });

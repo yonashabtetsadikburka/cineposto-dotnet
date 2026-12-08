@@ -1,33 +1,462 @@
-/* CinePosto — pages.css (Stili per pagina, livello 5/6)
-   Home (hero), Films (griglia), Film (dettaglio), Cinema, Mappa.
-   Niente @media qui: breakpoint in responsive.css. */
+/* CinePosto — pages.css (one block per page). Mobile first: larger widths are in responsive.css. */
 
-/* --- HOME: hero --- */
-.hero { position: relative; background: var(--surface); }
+/* ===== HOME: hero ===== */
+.hero { padding-top: 16px; }
 
-.hero-track {
+.hero-card {
+  /* Always dark: inside the hero the shared names take the hero colors, in both themes. */
+  --ink: var(--hero-ink);
+  --muted: var(--hero-meta);
+  --line: var(--hero-past-line);
+  --redline: var(--hero-red);
+  --onred: var(--hero-bg);
+  --past: var(--hero-past);
+  --past-line: var(--hero-past-line);
+  --focus-edge: transparent;
+
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+}
+
+/* On phones the image is on top and the content below it: no text lies on the image. */
+.hero-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+
+.hero-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+
+.hero-art.is-blurred {
+  filter: blur(24px) brightness(0.45);
+  transform: scale(1.15);
+}
+
+.hero-poster {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  height: calc(100% - 24px);
+  width: auto;
+  border-radius: 8px;
+  transform: translateX(-50%);
+}
+
+.hero-content { padding: 20px 16px 16px; }
+
+.hero-meta {
+  margin: 0;
+  color: var(--hero-meta);
+  font-size: 17px;
+}
+
+.hero-title {
+  margin: 8px 0 14px;
+  font-size: clamp(34px, 5vw, 58px);
+  line-height: 1.08;
+  hyphens: auto;
+}
+
+.hero-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 56ch;
+  margin: 0 0 20px;
+  color: var(--hero-text);
+  font-size: 17px;
+}
+
+.hero-lead {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Gold is only for the countdown. */
+.hero-lead.is-countdown { color: var(--gold); }
+
+.hero-rows {
   display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phones: the name of the cinema above its tickets. */
+.hero-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-cinema { font-weight: 700; }
+
+/* Phones: full width buttons, "all showtimes" first. */
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cta:hover { text-decoration: none; }
+
+.cta-primary {
+  background: var(--hero-red);
+  color: var(--hero-bg);
+}
+
+.cta-ghost { border: 1.5px solid var(--hero-outline); }
+
+.hero-actions .text-link {
+  justify-content: center;
+  font-size: 17px;
+}
+
+/* The dots are hidden on small screens, where there is no swipe: responsive.css shows them. */
+.hero-dots { display: none; }
+
+.hero-dot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.hero-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hero-dot);
+}
+
+.hero-dot[aria-current="true"]::before {
+  width: 26px;
+  background: var(--hero-ink);
+}
+
+/* ===== HOME: day bar. It sticks right below the header, whose height js/app.js measures. ===== */
+.day-bar {
+  position: sticky;
+  top: var(--header-height, 0px);
+  z-index: 20;
+  margin-top: 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.day-scroll {
+  display: flex;
+  gap: 10px;
+  margin-inline: -8px;
+  padding: 10px 8px;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 8px;
   scrollbar-width: none;
 }
 
-.hero-track::-webkit-scrollbar { display: none; }
+.day-scroll::-webkit-scrollbar { display: none; }
 
-.hero-slide {
-  position: relative;
-  flex: 0 0 100%;
-  scroll-snap-align: start;
-  aspect-ratio: 16/9;
-  max-height: 320px;
-  min-height: 150px;
+.day {
+  flex: 0 0 auto;
   display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-  background: var(--surface);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 74px;
+  height: 62px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  scroll-snap-align: start;
 }
 
-.hero-bg {
+.day[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.day-name { font-size: 14px; font-weight: 700; line-height: 1.1; }
+
+.day-number {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* ===== HOME: films of the day ===== */
+.section-films { padding-top: 32px; }
+
+.section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+
+.section-films h2,
+.section-cinemas h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.2vw, 36px);
+  line-height: 1.15;
+}
+
+.section-title .text-link { font-size: 17px; }
+
+.legend {
+  max-width: 80ch;
+  margin: 8px 0 24px;
+  color: var(--muted);
+}
+
+.film-grid {
+  --grid-gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 28px var(--grid-gap);
+}
+
+.film {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.film-art { position: relative; }
+.film-art .poster-frame { border-radius: 10px; }
+
+.vo-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.film-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.film-title a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.film-title a:hover { text-decoration: underline; }
+.film-title + .film-meta { margin-top: 0; }
+
+.film-done {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* ===== HOME: programme by cinema ===== */
+.section-cinemas { padding-top: 56px; }
+.section-cinemas h2 { margin-bottom: 10px; }
+
+.cinema-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cinema-block {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+
+.cinema-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding: 14px 16px 8px;
+}
+
+.cinema-block-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.cinema-block-name h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.cinema-block-name span { color: var(--muted); }
+
+.screenings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phones: thumbnail and title side by side, the tickets below them across the whole width. */
+.screening {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.screening .tickets { grid-column: 1 / -1; }
+
+.thumb {
+  width: 48px;
+  height: 72px;
+  border-radius: 6px;
+}
+
+.thumb .poster-art.placeholder { font-size: 20px; }
+
+.screening-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.screening-info .film-meta { margin-top: 0; }
+
+.cinema-block-empty {
+  margin: 0;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.cinema-block-empty .text-link { margin-left: 8px; color: var(--ink); }
+
+/* ===== Other pages: a narrower column ===== */
+.films-toolbar,
+.films-chips,
+.films-grid,
+.view > .carousel,
+.city-group,
+.view > .cinema-list-flat,
+#results,
+.view > .searchbar,
+.view > .map-legend,
+.view > .cinema-list,
+.view > .back-link,
+.cinema-head,
+#cinemaDates,
+#cinemaFilms {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.view > .carousel { margin-top: 16px; }
+
+/* --- FILMS --- */
+.films-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.films-count {
+  margin-right: auto;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.films-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.films-toolbar select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surf);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.films-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 24px 12px;
+}
+
+/* --- FILM: detail --- */
+.detail-hero {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  background: var(--hero-bg);
+}
+
+.detail-hero-ph { width: 100%; height: 300px; }
+
+.detail-hero .hero-bg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -37,289 +466,60 @@
   transform: scale(1.15);
 }
 
-.hero-slide .hero-bg { filter: none; transform: none; }
-
-.hero-slide.poster-only .hero-bg {
-  filter: blur(24px) brightness(0.45);
-  transform: scale(1.15);
-}
-
-.hero-slide.poster-only .hero-body { display: flex; gap: 12px; align-items: flex-end; }
-
-.hero-slide .hero-fg {
-  position: relative;
-  z-index: 1;
-  height: 110px;
-  flex: 0 0 auto;
-  border-radius: 6px;
-  box-shadow: var(--shadow-md);
-}
-
-.hero-text { flex: 1; min-width: 0; }
-
-.hero-slide::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.2) 60%, transparent);
-}
-
-.hero-body { position: relative; z-index: 1; padding: 0 16px 20px; width: 100%; }
-
-.hero-body h2 {
-  margin: 0 0 4px;
-  color: var(--white);
-  font-size: 24px;
-  font-weight: bold;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-
-.hero-genres {
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 600;
-  margin: 0 0 6px;
-}
-
-.hero-cinemas { color: var(--light); font-size: 11px; margin: 0 0 6px; opacity: 0.8; }
-.hero-overview { color: var(--light); font-size: 13px; line-height: 18px; margin: 0 0 16px; }
-
-:root[data-theme="light"] .hero-body h2 { color: #fff; }
-:root[data-theme="light"] .hero-cinemas,
-:root[data-theme="light"] .hero-overview { color: #e4e4e7; }
-
-.hero-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
-.hero-dots {
-  position: absolute;
-  bottom: 16px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  z-index: 2;
-}
-
-.hero-dots button {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.3);
-  cursor: pointer;
-  padding: 0;
-}
-
-.hero-dots button.active { background: var(--primary); width: 20px; }
-
-.rows { padding-top: 16px; }
-.section { margin-bottom: 24px; }
-
-/* Sezioni cinema: bordo laterale nel colore del cinema + badge 40px con anello.
-   Il colore arriva da --cinema-color (js/cinema-theme.js, coerente in tutta l'app). */
-.cinema-section {
-  border-left: 4px solid var(--cinema-color, #e50914);
-  padding-left: 12px;
-}
-
-.cinema-section .section-head { margin-left: 4px; }
-
-.cinema-badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: 0 0 auto;
-  border: 2px solid var(--cinema-color, #e50914);
-}
-
-.cinema-badge.initial {
-  background: var(--cinema-color, #e50914);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 18px;
-}
-
-/* --- FILMS: toolbar + griglia fluida (riuso .card) --- */
-.films-toolbar {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 50px auto 12px;
-  max-width: 960px;
-  padding: 0 16px;
-}
-
-.films-count { font-size: 18px; font-weight: bold; margin-right: auto; }
-
-.films-toolbar label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--gray);
-  font-weight: 600;
-}
-
-.films-toolbar select {
-  background: var(--surface);
-  color: var(--white);
-  border: 1px solid var(--card);
-  border-radius: 8px;
-  padding: 10px 12px;
-  min-height: 44px;
-  font-size: 14px;
-  max-width: 160px;
-}
-
-.films-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 14px 10px;
-  padding: 0 16px;
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.films-grid .card { width: auto; margin: 0; }
-
-.films-grid .card img.poster,
-.films-grid .card .placeholder { width: 100%; height: auto; aspect-ratio: 2/3; }
-
-/* Chip filtri nel tab Films: allineati alla griglia centrata (Home invariata) */
-.films-chips {
-  max-width: 960px;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 0 16px;
-}
-
-.film-cinemas { margin: 4px 0 0; }
-
-.film-cinemas span {
-  display: inline-block;
-  background: var(--primary);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 12px;
-  padding: 2px 10px;
-  white-space: nowrap;
-}
-
-/* --- FILM: dettaglio --- */
-.detail-hero {
-  position: relative;
-  height: 300px;
-  background: var(--card);
-  margin: 0;
-  overflow: hidden;
-}
-
-.detail-hero-ph { width: 100%; height: 300px; }
-
 .detail-hero .hero-fg {
   position: relative;
-  z-index: 1;
   width: 100%;
   height: 300px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.6));
 }
 
 .back-btn {
   position: absolute;
-  top: 50px;
+  top: 16px;
   left: 16px;
   z-index: 2;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
-  border-radius: 20px;
-  padding: 8px 14px 8px 12px;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
-  min-width: 44px;
-  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-}
-
-.back-btn svg {
-  width: 20px;
-  height: 20px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  background: var(--hero-shade-low);
+  color: var(--hero-ink);
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .detail-body {
-  padding: 16px;
-  margin-top: -20px;
-  background: var(--background);
-  border-radius: 12px 12px 0 0;
-  position: relative;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px var(--gutter);
 }
 
-.detail-head-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: 4px;
-  margin-bottom: 16px;
-}
+.detail-head-info { margin-bottom: 16px; }
 
 .detail-head-info h1 {
-  color: var(--white);
-  font-size: 20px;
-  font-weight: bold;
-  line-height: 24px;
+  margin: 0 0 8px;
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.15;
+}
+
+.meta-line,
+.detail-genres {
   margin: 0 0 4px;
+  color: var(--muted);
 }
 
-.meta-line { color: var(--light); font-size: 13px; margin: 0 0 4px; }
-.detail-genres { color: var(--light); font-size: 12px; margin: 0 0 4px; }
-
-/* Barra chip cinema in cima agli Orari (solo se > 5 cinema): scroll alla card */
-.cinema-chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 0 0 12px;
-  margin-bottom: 4px;
-  scrollbar-width: none;
-}
-
-.cinema-chips::-webkit-scrollbar { display: none; }
-
-.chip-cinema {
-  flex: 0 0 auto;
-  background: transparent;
-  border: 1px solid var(--cinema-color, #e50914);
-  color: var(--white);
-  border-radius: 16px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  min-height: 36px;
-  cursor: pointer;
-}
 .detail-section { margin-bottom: 24px; }
 
 .detail-section h2 {
-  color: var(--white);
-  font-size: 18px;
-  font-weight: bold;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+  font-size: 22px;
 }
 
-.overview { color: var(--light); font-size: 14px; line-height: 22px; margin: 0; }
+.overview { margin: 0; }
 
 .overview.collapsed {
   display: -webkit-box;
@@ -329,188 +529,236 @@
 }
 
 .read-more {
-  background: none;
-  border: 0;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
+  min-height: 44px;
   margin-top: 6px;
-  cursor: pointer;
-  padding: 8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
-/* --- CINEMA: lista + dettaglio programmazione --- */
-.cinema-link { display: flex; gap: 12px; align-items: center; text-decoration: none; }
+.cinema-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -8px 8px;
+  padding: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 
-.cinema-link.cinema-accent { border-left: 4px solid var(--cinema-color, #e50914); }
-a.result-title { display: block; text-decoration: none; }
+.cinema-chips::-webkit-scrollbar { display: none; }
+
+.chip-cinema {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--cinema-color, var(--line));
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* --- CINEMA: list and detail --- */
+.cinema-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.cinema-link.cinema-accent { border-left: 4px solid var(--cinema-color, var(--line)); }
 .cinema-link .result-arrow { margin-left: auto; }
 
+.cinema-badge {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--cinema-color, var(--line));
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* The initial is drawn on the page colors, so it is readable whatever the color of the cinema. */
+.cinema-badge.initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surf2);
+  font-size: 18px;
+  font-weight: 700;
+}
+
 .cinema-logo {
+  flex: 0 0 auto;
   width: 48px;
   height: 48px;
   border-radius: 50%;
   object-fit: cover;
-  flex: 0 0 auto;
 }
 
-.cinema-head { display: flex; gap: 14px; align-items: center; margin: 50px 16px 4px; }
-.cinema-logo.lg { width: 72px; height: 72px; }
-
-.cinema-head .cinema-logo { border: 3px solid var(--cinema-color, #e50914); }
-.cinema-head h1 { margin: 0 0 4px; font-size: 22px; }
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 50px 16px 0;
-  color: var(--light);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.back-link svg {
-  width: 16px;
-  height: 16px;
-}
-
-.cinema-head + .datebar { margin-top: 12px; }
-#cinemaFilms { padding: 0 16px; }
-
-:root[data-theme="light"] .cinema-card strong { color: #141414; }
-
-/* --- MAPPA --- */
-#map {
-  height: 60vh;
-  min-height: 320px;
-  background: #000;
-  margin: 50px 16px 0;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.cinema-list { display: grid; gap: 10px; margin: 12px 16px 0; }
-
-/* Cluster marker (leaflet.markercluster, icona custom brand) */
-.cp-cluster-wrap { background: none; border: 0; }
-
-.cp-cluster {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 16px;
-  border: 3px solid #fff;
-  box-shadow: var(--shadow-md);
-}
-
-/* Tooltip nome cinema sui marker */
-.leaflet-tooltip.cp-tip {
-  background: var(--surface);
-  color: var(--white);
-  border: 1px solid var(--card);
-  border-radius: 8px;
-  font-weight: 600;
-  box-shadow: var(--shadow-md);
-}
-
-.leaflet-tooltip-top.cp-tip::before { border-top-color: var(--surface); }
-
-/* Legenda cinema sotto la mappa (chip cliccabili → centrano il marker) */
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 16px 0;
-}
-
-.legend-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--surface);
-  border: 1px solid var(--card);
-  border-radius: 16px;
-  padding: 4px 12px 4px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--light);
-  cursor: pointer;
-  min-height: 32px;
-}
-
-.legend-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: #fff;
-  flex: 0 0 auto;
-}
-
-/* Card riepilogo cliccabili (centrano la mappa, non duplicano il tab Cinema) */
-.cinema-card.map-focus { cursor: pointer; }
-
-/* Gruppi città (tab Cinema): intestazione + griglia per gruppo.
-   La griglia 1col/3col di .cinema-list vale dentro ogni gruppo. */
-.city-group { margin: 16px 16px 0; }
-
-.city-group .section-head { margin-left: 0; }
-
-.city-group .cinema-list { margin: 0; }
-
-/* Cinema senza proiezioni: attenuato + badge dedicato */
-.cinema-card.is-empty { opacity: 0.55; }
-
-.cinema-empty {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 2px 10px;
-  white-space: nowrap;
-}
-
-/* Badge iniziale grande per l'header dettaglio dei cinema senza logo */
+.cinema-logo.lg,
 .cinema-badge.initial.lg {
   width: 72px;
   height: 72px;
   font-size: 32px;
 }
 
-.cinema-card {
-  background: var(--surface);
-  border: 1px solid var(--card);
-  border-radius: 10px;
-  padding: 14px;
+.cinema-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
 }
 
-.cinema-card strong { color: #fff; }
+.cinema-head .cinema-logo { border: 3px solid var(--cinema-color, var(--line)); }
+.cinema-head h1 { margin: 0 0 4px; font-size: clamp(22px, 4vw, 32px); line-height: 1.2; }
 
-.link-btn {
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  display: inline-flex;
+.cinema-head .hero-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.back-link {
+  display: flex;
   align-items: center;
   gap: 4px;
+  min-height: 44px;
+  margin-top: 16px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.link-btn svg {
-  width: 14px;
-  height: 14px;
+.city-group { margin-top: 20px; }
+
+.city-group .section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
 }
+
+.city-group h3 { margin: 0; font-size: 22px; }
+.city-group .cinema-list { margin: 0; }
+
+.cinema-list {
+  display: grid;
+  gap: 10px;
+}
+
+.cinema-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surf);
+}
+
+.cinema-card .btn { margin: 10px 8px 0 0; }
+
+.cinema-empty {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* --- MAP (the map tiles stay dark in both themes) --- */
+#map {
+  height: 60vh;
+  min-height: 320px;
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 960px;
+  margin: 24px auto 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--hero-bg);
+}
+
+.cp-cluster-wrap { background: none; border: 0; }
+
+.cp-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--hero-ink);
+  border-radius: 50%;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cp-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 3px solid var(--cinema-color, var(--hero-ink));
+  border-radius: 50%;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  font-weight: 700;
+}
+
+.cp-pin img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.leaflet-tooltip.cp-tip {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surf);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.leaflet-tooltip-top.cp-tip::before { border-top-color: var(--surf); }
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surf);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.legend-dot {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--cinema-color, var(--line));
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.view > .cinema-list { margin-top: 12px; }

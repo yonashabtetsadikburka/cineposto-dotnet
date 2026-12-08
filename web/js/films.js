@@ -1,8 +1,9 @@
 // Films catalog: every film showing on the chosen day, with genre, city and cinema filters.
 import { loadCatalog } from './data.js';
 import { t, getLocale } from './i18n.js';
-import { esc, ICONS } from './util.js';
-import { filmCard } from './home.js';
+import { esc, ICONS, scrollBehavior } from './util.js';
+import { filmCard } from './film-card.js';
+import { bindPosterFit } from './poster.js';
 import {
   weekDates, pillLabel, dayMonth, pickDefaultDate, todayStr, getSelectedDate, setSelectedDate,
 } from './dates.js';
@@ -62,10 +63,10 @@ export async function renderFilms(view, { showLoading, showError, showEmpty, sho
     const options = (items, selected) => items.map(([value, label]) => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
 
     view.innerHTML = `
-      <div class="carousel" aria-label="${esc(t('date.list'))}">
+      <div class="carousel">
         <button class="car-arrow" data-scroll="#filmsDates" data-dir="-1" aria-label="${esc(t('date.previous'))}">${ICONS.chevL}</button>
-        <div class="datebar" id="filmsDates" role="tablist">
-          ${dayPills.map((d) => `<button class="pill ${d === state.date ? 'active' : ''}" data-date="${d}">${esc(week.includes(d) ? pillLabel(d, week.indexOf(d)) : dayMonth(d))}</button>`).join('')}
+        <div class="datebar" id="filmsDates" role="group" aria-label="${esc(t('date.list'))}">
+          ${dayPills.map((d) => `<button type="button" class="pill" data-date="${d}"${d === state.date ? ' aria-current="date"' : ''}>${esc(week.includes(d) ? pillLabel(d, week.indexOf(d)) : dayMonth(d))}</button>`).join('')}
         </div>
         <button class="car-arrow" data-scroll="#filmsDates" data-dir="1" aria-label="${esc(t('date.next'))}">${ICONS.chevR}</button>
       </div>
@@ -86,7 +87,7 @@ export async function renderFilms(view, { showLoading, showError, showEmpty, sho
       </div>
       ${(state.genre || state.city || state.cinema) ? `<div class="active-filters films-chips">${chips}<button id="clearFilters" class="clear-all">${esc(t('filters.clearAll'))}</button></div>` : ''}
       ${filtered.length ? `<div class="films-grid">${filtered.map((f) => filmCard(f, {
-    extra: `<p class="film-cinemas"><span>${esc(t('film.cinemasCount', { count: f.cinemaSlugs.length }))}</span></p>`,
+    extra: `<span class="film-meta">${esc(t('film.cinemasCount', { count: f.cinemaSlugs.length }))}</span>`,
   })).join('')}</div>` : ''}`;
 
     if (!filtered.length) {
@@ -94,6 +95,8 @@ export async function renderFilms(view, { showLoading, showError, showEmpty, sho
       view.appendChild(empty);
       showEmpty(empty);
     }
+
+    bindPosterFit(view);
 
     const repaint = () => paint(catalog);
     view.querySelectorAll('#filmsDates .pill').forEach((pill) => pill.addEventListener('click', () => {
@@ -108,7 +111,7 @@ export async function renderFilms(view, { showLoading, showError, showEmpty, sho
       Object.assign(state, { genre: '', city: '', cinema: '', sort: 'title' }); repaint();
     });
     view.querySelectorAll('.car-arrow').forEach((b) => b.addEventListener('click', () => {
-      view.querySelector(b.dataset.scroll).scrollBy({ left: Number(b.dataset.dir) * 220, behavior: 'smooth' });
+      view.querySelector(b.dataset.scroll).scrollBy({ left: Number(b.dataset.dir) * 220, behavior: scrollBehavior() });
     }));
   }
 

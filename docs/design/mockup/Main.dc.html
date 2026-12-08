@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CinePosto, home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&amp;family=Dela+Gothic+One&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #E2AE1C;outline-offset:2px}
+label:focus-within{outline:3px solid #E2AE1C;outline-offset:2px}
+.disp{font-family:'Dela Gothic One',sans-serif;font-weight:400}
+.tk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:70px;padding:0 16px;border:2px solid;border-radius:6px;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;text-decoration:none;-webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 6px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat}
+.tk:hover{text-decoration:none;filter:brightness(1.12)}
+.hsi,.hb,.hsr,.hmp{display:none}
+@media (max-width:720px){
+.hd{padding:10px 16px!important;gap:8px!important}
+.hn,.hs,.hx,.hc{display:none!important}
+.hsi,.hb{display:grid!important}
+.hsr,.hmp{display:block!important}
+.hr{margin-left:auto;gap:8px!important}
+.lg{height:26px!important}
+.hct{padding:0 12px!important}
+main>section:not(.hero){padding-left:16px!important;padding-right:16px!important}
+.hp{padding:28px 16px 64px!important}
+.hdots{right:8px!important}
+.dy{padding:12px 16px!important}
+.fg{grid-template-columns:repeat(2,1fr)!important;gap:28px 16px!important}
+.ft{padding:28px 16px 40px!important}
+}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+
+<header style="position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)">
+<div class="hd" style="padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px">
+<a href="Main.dc.html" aria-label="CinePosto, vai alla home" style="display:block;flex:none">
+<sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><img class="lg" src="{{logoDark}}" alt="CinePosto" style="display:block;height:34px;width:auto"></sc-if>
+<sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><img class="lg" src="{{logoLight}}" alt="CinePosto" style="display:block;height:34px;width:auto"></sc-if>
+</a>
+<nav class="hn" aria-label="Principale" style="display:flex;gap:26px;font-weight:700;font-size:17px">
+<a href="#" aria-current="page" style="padding:8px 0;border-bottom:3px solid var(--ink)">Oggi</a>
+<a href="Film.dc.html" style="padding:8px 0;border-bottom:3px solid transparent;color:var(--muted)">Film</a>
+<a href="Cinemas.dc.html" style="padding:8px 0;border-bottom:3px solid transparent;color:var(--muted)">Cinema</a>
+</nav>
+<label class="hs" style="flex:1 1 260px;max-width:520px;margin-left:auto;display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--surf)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cerca un film o un cinema</span>
+<input type="search" placeholder="Cerca un film o un cinema" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px">
+</label>
+<div class="hr" style="display:flex;align-items:center;gap:10px">
+<button type="button" class="hsi" onClick="{{toggleSearch}}" aria-label="Cerca" aria-expanded="{{srchOpen}}" style="width:44px;height:44px;place-items:center;border:1.5px solid var(--line);border-radius:999px;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+<button type="button" class="hct" aria-label="Cambia località, ora Perugia" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Perugia<svg class="hc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<button type="button" class="hx" aria-label="Lingua: italiano" style="width:44px;height:44px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:15px">IT</button>
+<button type="button" class="hx" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:44px;height:44px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:999px;background:transparent">
+<sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"></path></svg></sc-if>
+</button>
+<button type="button" class="hb" onClick="{{toggleMenu}}" aria-label="Menu" aria-expanded="{{menuOpen}}" style="width:44px;height:44px;place-items:center;border:1.5px solid var(--line);border-radius:999px;background:transparent">
+<sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></sc-if>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+</button>
+</div>
+</div>
+<sc-if value="{{srchOpen}}" hint-placeholder-val="{{ false }}"><div class="hsr" style="padding:0 16px 12px"><label style="display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--surf)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cerca un film o un cinema</span>
+<input type="search" placeholder="Cerca un film o un cinema" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px">
+</label></div></sc-if>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><div class="hmp" style="border-top:1px solid var(--line);padding:0 16px 14px">
+<nav aria-label="Menu" style="display:flex;flex-direction:column;font-weight:700;font-size:18px">
+<a href="Main.dc.html" aria-current="page" style="display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line)">Oggi</a>
+<a href="Film.dc.html" style="display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line);color:var(--muted)">Film</a>
+<a href="Cinemas.dc.html" style="display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line);color:var(--muted)">Cinema</a>
+</nav>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">
+<button type="button" style="min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px">Lingua: italiano</button>
+<button type="button" onClick="{{toggleTheme}}" style="min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px">{{themeLabel}}</button>
+</div></div></sc-if>
+</header>
+
+<main>
+<section class="hero" aria-label="Film in evidenza" style="position:relative;overflow:hidden;background:#0C0B0B;color:#F3EEE7">
+<img src="{{heroArt}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center">
+<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,11,11,.94) 0%,rgba(12,11,11,.74) 46%,rgba(12,11,11,0) 82%),linear-gradient(0deg,rgba(12,11,11,.8) 0%,rgba(12,11,11,0) 55%)"></div>
+<div class="hp" style="position:relative;max-width:1360px;margin:0 auto;padding:32px 40px 40px">
+<div style="max-width:880px">
+<div style="font-size:17px;color:#D6CEC5">Animazione, 98 minuti, in 4 cinema</div>
+<h1 class="disp" style="margin:6px 0 10px;font-size:clamp(28px,3.4vw,44px);line-height:1.08">HEXE: il Regno delle Streghe</h1>
+<p style="margin:0 0 14px;font-size:17px;line-height:1.5;color:#E6DFD6;max-width:56ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Hexe: Il Regno delle Streghe presenta Billie, un’adolescente impulsiva e anticonformista, e sua madre Alice…</p>
+<div style="font-weight:700;font-size:17px;color:#E2AE1C;margin-bottom:6px">{{heroLead}}</div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px">
+<sc-for list="{{heroRows}}" as="h" hint-placeholder-count="2">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px">
+<div style="flex:0 0 210px;font-weight:700;font-size:16px;color:#F3EEE7">{{h.name}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{h.tickets}}" as="k" hint-placeholder-count="3"><a href="#" class="tk" aria-label="{{k.label}}" style="{{k.style}}">{{k.t}}</a></sc-for>
+</div>
+</div>
+</sc-for>
+<a href="Film.dc.html" style="display:inline-flex;align-items:center;align-self:flex-start;min-height:44px;font-weight:700;font-size:16px;color:#F3EEE7;text-decoration:underline;text-underline-offset:4px">{{heroMore}}</a>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px">
+<a href="#" style="display:inline-flex;align-items:center;height:52px;padding:0 28px;border-radius:999px;background:#FF3333;color:#0C0B0B;font-weight:700;font-size:17px">Vedi tutti gli orari</a>
+<a href="#" style="display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 22px;border-radius:999px;border:1.5px solid rgba(243,238,231,.55);font-weight:700;font-size:17px"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>Trailer</a>
+<a href="Film.dc.html" style="font-weight:700;font-size:17px;text-decoration:underline;text-underline-offset:4px">Scheda del film</a>
+</div>
+</div>
+<div class="hdots" role="group" aria-label="Film in evidenza" style="position:absolute;right:32px;bottom:10px;display:flex;gap:0">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="5"><button type="button" aria-label="{{d.label}}" aria-current="{{d.current}}" style="{{d.style}}"></button></sc-for>
+</div>
+</div>
+</section>
+
+<div style="position:sticky;top:69px;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);margin-top:24px">
+<div class="dy" style="max-width:1360px;margin:0 auto;padding:12px 40px">
+<div role="group" aria-label="Scegli il giorno" style="display:flex;gap:10px;overflow-x:auto;padding:2px 0">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<button type="button" aria-pressed="{{d.pressed}}" onClick="{{d.pick}}" style="{{d.style}}"><span style="font-size:14px;font-weight:700">{{d.top}}</span><span class="disp" style="font-size:22px;line-height:1">{{d.num}}</span></button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<section style="max-width:1360px;margin:0 auto;padding:48px 40px 0">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px">
+<h2 class="disp" style="margin:0;font-size:clamp(26px,3.2vw,36px);line-height:1.15">In sala {{dateTitle}}</h2>
+<a href="#" style="font-weight:700;font-size:17px;text-decoration:underline;text-underline-offset:4px">Vedi tutti i film</a>
+</div>
+<p style="margin:10px 0 28px;color:var(--muted);font-size:16px;line-height:1.5;max-width:80ch">Rosso pieno: prossimo spettacolo. Contorno: più tardi. Grigio: già iniziato. Orari aggiornati oggi alle 03:00 dai siti dei cinema.</p>
+<div class="fg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:36px 22px">
+<sc-for list="{{films}}" as="f" hint-placeholder-count="6">
+<article style="display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="position:relative">
+<img src="{{f.poster}}" alt="" style="display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--surf2)">
+<sc-if value="{{f.vo}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:8px;top:8px;padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:700">Lingua originale</span></sc-if>
+</div>
+<div>
+<a href="#" style="font-weight:700;font-size:18px;line-height:1.2;display:block">{{f.title}}</a>
+<div style="margin-top:4px;color:var(--muted);font-size:15px">{{f.meta}}</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{f.tickets}}" as="k" hint-placeholder-count="3"><a href="#" class="tk" aria-label="{{k.label}}" style="{{k.style}}">{{k.t}}</a></sc-for>
+<sc-if value="{{f.hasMore}}" hint-placeholder-val="{{ false }}"><a href="#" class="tk" aria-label="{{f.moreLabel}}" style="background:transparent;border-color:var(--line);color:var(--muted);min-width:56px">+{{f.more}}</a></sc-if>
+</div>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width:1360px;margin:0 auto;padding:72px 40px 0">
+<h2 class="disp" style="margin:0 0 18px;font-size:clamp(26px,3.2vw,36px);line-height:1.15">Programmazione per cinema</h2>
+<div role="group" aria-label="Filtra per città" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px">
+<sc-for list="{{cities}}" as="c" hint-placeholder-count="4"><button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.name}}</button></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:28px">
+<sc-for list="{{cinemas}}" as="c" hint-placeholder-count="3">
+<article style="background:var(--surf);border:1px solid var(--line);border-radius:16px;overflow:hidden">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:20px 24px 18px">
+<div style="display:flex;align-items:center;gap:14px;min-width:0">
+<span aria-hidden="true" style="{{c.badge}}">{{c.ini}}</span>
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;min-width:0"><h3 style="margin:0;font-size:24px;line-height:1.2;font-weight:700">{{c.name}}</h3><span style="color:var(--muted);font-size:16px">{{c.city}}</span></div>
+</div>
+<a href="#" style="font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px">Scheda del cinema</a>
+</div>
+<ul style="list-style:none;margin:0;padding:0">
+<sc-for list="{{c.rows}}" as="r" hint-placeholder-count="3">
+<li style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:18px 24px;border-top:1px solid var(--line)">
+<img src="{{r.poster}}" alt="" style="flex:none;width:56px;height:84px;border-radius:6px;object-fit:cover">
+<div style="flex:0 1 300px;min-width:200px">
+<a href="#" style="display:block;font-weight:700;font-size:19px;line-height:1.25">{{r.title}}</a>
+<div style="margin-top:2px;color:var(--muted);font-size:15px">{{r.meta}}</div>
+</div>
+<div style="flex:1 1 320px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start">
+<sc-for list="{{r.tickets}}" as="k" hint-placeholder-count="4"><a href="#" class="tk" aria-label="{{k.label}}" style="{{k.style}}">{{k.t}}</a></sc-for>
+</div>
+</li>
+</sc-for>
+</ul>
+</article>
+</sc-for>
+</div>
+</section>
+</main>
+
+<footer class="ft" style="max-width:1360px;margin:80px auto 0;padding:32px 40px 56px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+<sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><img src="{{logoDark}}" alt="CinePosto" style="display:block;height:28px;width:auto"></sc-if>
+<sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><img src="{{logoLight}}" alt="CinePosto" style="display:block;height:28px;width:auto"></sc-if>
+<span style="color:var(--muted);font-size:16px">Tutti i cinema d’Umbria in un posto</span>
+</div>
+<nav aria-label="Informazioni" style="display:flex;flex-wrap:wrap;gap:12px 28px;font-weight:700;font-size:16px">
+<a href="#">Come funziona</a>
+<a href="#">Segnala un errore</a>
+<a href="#">Informazioni sui dati</a>
+</nav>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":3400}}'>
+class Component extends DCLogic {
+  state = { theme: null, menu: false, srch: false, day: 0, city: 'Tutti' };
+  renderVals() {
+    const S = this.state, P = this.props;
+    const theme = S.theme || P.theme || 'dark';
+    const dark = theme === 'dark';
+    const vars = dark
+      ? '--bg:#0C0B0B;--surf:#161312;--surf2:#211D1B;--line:#332D2A;--ink:#F3EEE7;--muted:#A8A099;--red:#FF3333;--redline:#FF3333;--past:#8A837C;--onred:#0C0B0B;--chip:#F3EEE7;--onchip:#0C0B0B'
+      : '--bg:#F6F3EE;--surf:#FFFFFF;--surf2:#EFEAE2;--line:#DDD5CA;--ink:#151212;--muted:#5E5750;--red:#FF3333;--redline:#D81E25;--past:#6E675F;--onred:#151212;--chip:#151212;--onchip:#F6F3EE';
+    const rootStyle = vars + ";background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:16px;min-height:100%";
+
+    const U = {
+      logoDark: 'assets/logo_dark.svg', logoLight: 'assets/logo_light.svg',
+      hero: 'assets/hero.svg',
+      p1: 'assets/p1.svg', p2: 'assets/p2.svg',
+      p3: 'assets/p3.svg', p4: 'assets/p4.svg',
+      p5: 'assets/p5.svg', p6: 'assets/p6.svg'
+    };
+
+    const NOW = 14 * 60 + 37;
+    const today = S.day === 0;
+    const mins = (t) => { const a = t.split(':'); return Number(a[0]) * 60 + Number(a[1]); };
+    const ST = {
+      next: 'background:var(--red);border-color:var(--red);color:var(--onred)',
+      later: 'background:transparent;border-color:var(--redline);color:var(--ink)',
+      past: 'background:transparent;border-color:var(--line);color:var(--past)'
+    };
+    const STD = {
+      next: 'background:#FF3333;border-color:#FF3333;color:#0C0B0B',
+      later: 'background:transparent;border-color:#FF3333;color:#F3EEE7',
+      past: 'background:transparent;border-color:#4A4240;color:#A19A93'
+    };
+    const tix = (times, allowNext, onDark) => {
+      let used = false;
+      const SS = onDark ? STD : ST;
+      return times.map((t) => {
+        let k = today && mins(t) < NOW ? 'past' : 'later';
+        if (k === 'later' && allowNext && !used) { k = 'next'; used = true; }
+        const label = t + (k === 'next' ? ', prossimo spettacolo' : k === 'past' ? ', già iniziato' : '');
+        return { t: t, style: SS[k], label: label };
+      });
+    };
+
+    const DAYS = [['Oggi', 28, 'oggi, sabato 28 novembre'], ['Dom', 29, 'domenica 29 novembre'], ['Lun', 30, 'lunedì 30 novembre'], ['Mar', 1, 'martedì 1 dicembre'], ['Mer', 2, 'mercoledì 2 dicembre'], ['Gio', 3, 'giovedì 3 dicembre'], ['Ven', 4, 'venerdì 4 dicembre']];
+    const days = DAYS.map((d, i) => ({
+      top: d[0], num: d[1], pressed: i === S.day,
+      pick: () => this.setState({ day: i }),
+      style: 'display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:78px;height:66px;padding:0 14px;border-radius:14px;' +
+        (i === S.day ? 'border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)' : 'border:1.5px solid var(--line);background:transparent;color:var(--ink)')
+    }));
+
+    const FILMS = [
+      { title: 'Se domani non torno', dur: 107, n: 3, poster: U.p1, times: ['14:10', '15:20', '17:00', '19:00', '19:40', '21:20', '22:10'] },
+      { title: 'Ti presento i Fotter', dur: 106, n: 4, poster: U.p2, times: ['14:40', '14:55', '15:10', '16:30', '17:15', '18:40', '19:20', '21:40'] },
+      { title: 'Un tranquillo funerale di famiglia', dur: 98, n: 2, poster: U.p3, times: ['18:30', '20:45', '23:40'] },
+      { title: 'Un weekend artificiale', dur: 100, n: 4, poster: U.p4, times: ['14:15', '16:25', '16:45', '18:50', '19:10', '21:10'] },
+      { title: 'Wild Horse Nine', dur: 119, n: 1, poster: U.p5, times: ['23:30'] },
+      { title: 'You can see everything', dur: 174, n: 1, poster: U.p6, vo: true, times: ['20:30'] }
+    ];
+    const films = FILMS.map((f) => {
+      const up = f.times.filter((t) => !today || mins(t) >= NOW);
+      const more = Math.max(0, up.length - 3);
+      return {
+        title: f.title, poster: f.poster, vo: !!f.vo,
+        meta: f.dur + ' min, in ' + f.n + ' cinema',
+        tickets: tix(up.slice(0, 3), true), more: more, hasMore: more > 0,
+        moreLabel: 'Altri ' + more + ' orari'
+      };
+    });
+
+    const rowOf = (title, dur, poster, times, vo) => ({
+      title: title, poster: poster, meta: dur + ' min' + (vo ? ', lingua originale' : ''), tickets: tix(times, false)
+    });
+    const CIN = [
+      { name: 'Multiplex Politeama Clarici', city: 'Terni', ini: 'MP', chain: 'ind', rows: [
+        rowOf('Se domani non torno', 107, U.p1, ['14:10', '15:20', '19:00', '21:30']),
+        rowOf('Ti presento i Fotter', 106, U.p2, ['14:40', '14:55', '15:10', '17:15', '19:20', '21:40']),
+        rowOf('Un weekend artificiale', 100, U.p4, ['14:15', '16:25', '16:45', '18:50', '21:10']),
+        rowOf('Wild Horse Nine', 119, U.p5, ['23:30'])
+      ] },
+      { name: 'The Space Cinema Corciano', city: 'Corciano', ini: 'TS', chain: 'ts', rows: [
+        rowOf('Un tranquillo funerale di famiglia', 98, U.p3, ['18:30', '20:45', '23:40']),
+        rowOf('Ti presento i Fotter', 106, U.p2, ['16:00', '18:10', '20:30']),
+        rowOf('You can see everything', 174, U.p6, ['20:30'], true)
+      ] },
+      { name: 'UCI Cinemas Perugia', city: 'Perugia', ini: 'UCI', chain: 'uci', rows: [
+        rowOf('Se domani non torno', 107, U.p1, ['15:10', '17:30', '20:00']),
+        rowOf('Un weekend artificiale', 100, U.p4, ['16:20', '18:45', '21:15'])
+      ] }
+    ];
+    const bb = 'flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:999px;font-weight:700;font-size:15px;';
+    const badge = (ch) => (ch === 'uci' ? bb + 'background:#1F5FBF;color:#FFFFFF' : ch === 'ts' ? bb + 'background:#B8400C;color:#FFFFFF' : bb + 'background:var(--surf2);color:var(--ink);border:1px solid var(--line)');
+    const cinemas = CIN.filter((c) => S.city === 'Tutti' || c.city === S.city).map((c) => Object.assign({}, c, { badge: badge(c.chain) }));
+
+    const CITIES = ['Tutti', 'Perugia', 'Terni', 'Corciano'];
+    const cities = CITIES.map((c) => ({
+      name: c, pressed: S.city === c, pick: () => this.setState({ city: c }),
+      style: 'min-height:44px;padding:0 20px;border-radius:999px;font-weight:700;font-size:16px;' +
+        (S.city === c ? 'border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)' : 'border:1.5px solid var(--line);background:transparent;color:var(--ink)')
+    }));
+
+    const heroRows = [
+      { name: 'UCI Cinemas Perugia', tickets: tix(['15:10', '17:30', '20:00'], true, true) },
+      { name: 'The Space Corciano', tickets: tix(['16:00', '18:20', '21:05'], false, true) }
+    ];
+    const heroMore = '+ altri 2 cinema';
+    const heroLead = today ? 'Prossimo spettacolo tra 33 minuti, UCI Cinemas Perugia' : 'Primo spettacolo alle 15:10, UCI Cinemas Perugia';
+
+    const dots = [0, 1, 2, 3, 4].map((i) => ({
+      label: 'Film in evidenza ' + (i + 1) + ' di 5', current: i === 0 ? 'true' : 'false',
+      style: 'box-sizing:content-box;width:' + (i === 0 ? 26 : 8) + 'px;height:8px;border:8px solid transparent;background-clip:padding-box;border-radius:999px;padding:0;background-color:' + (i === 0 ? '#F3EEE7' : 'rgba(243,238,231,.5)')
+    }));
+
+    return {
+      rootStyle: rootStyle, isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Passa al tema chiaro' : 'Passa al tema scuro',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      menuOpen: !!S.menu, menuClosed: !S.menu, srchOpen: !!S.srch,
+      toggleMenu: () => this.setState({ menu: !S.menu }),
+      toggleSearch: () => this.setState({ srch: !S.srch }),
+      heroMore: heroMore,
+      logoDark: U.logoDark, logoLight: U.logoLight, heroArt: U.hero,
+      days: days, dateTitle: DAYS[S.day][2], films: films, cities: cities, cinemas: cinemas,
+      heroRows: heroRows, heroLead: heroLead, dots: dots
+    };
+  }
+}
+</script>
+</body>
+</html>
