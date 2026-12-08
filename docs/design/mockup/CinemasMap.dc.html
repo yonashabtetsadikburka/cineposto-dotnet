@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Cinema, mappa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&amp;family=Dela+Gothic+One&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #E2AE1C;outline-offset:2px}
+label:focus-within{outline:3px solid #E2AE1C;outline-offset:2px}
+.disp{font-family:'Dela Gothic One',sans-serif;font-weight:400}
+.tk{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;min-width:70px;padding:5px 14px;border:2px solid;border-radius:6px;font-weight:700;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;text-decoration:none;-webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 6px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat}
+.tk small{font-size:12.5px;font-weight:400;line-height:1.2}
+.tk:hover{text-decoration:none;filter:brightness(1.12)}
+.hsi,.hb,.hsr,.hmp{display:none}
+@media (max-width:720px){
+.hd{padding:10px 16px!important;gap:8px!important}
+.hn,.hs,.hx,.hc{display:none!important}
+.hsi,.hb{display:grid!important}
+.hsr,.hmp{display:block!important}
+.hr{margin-left:auto;gap:8px!important}
+.lg{height:26px!important}
+.hct{padding:0 12px!important}
+.mn{padding-left:16px!important;padding-right:16px!important}
+.ft{padding:28px 16px 40px!important}
+}
+@media (max-width:860px){.mp{order:-1;flex:none!important;width:100%;height:56vh!important}.lp{max-width:none!important;height:auto!important;overflow:visible!important;border-right:0!important}.pn{height:auto!important}}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+<header style="position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)">
+<div class="hd" style="padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px">
+<a href="Main.dc.html" aria-label="CinePosto, vai alla home" style="display:block;flex:none">
+<sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><img class="lg" src="{{logoDark}}" alt="CinePosto" style="display:block;height:34px;width:auto"></sc-if>
+<sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><img class="lg" src="{{logoLight}}" alt="CinePosto" style="display:block;height:34px;width:auto"></sc-if>
+</a>
+<nav class="hn" aria-label="Principale" style="display:flex;gap:26px;font-weight:700;font-size:17px">
+<a href="Main.dc.html" style="padding:6px 0;border-bottom:3px solid transparent;color:var(--muted)">Oggi</a>
+<a href="Film.dc.html" style="padding:6px 0;border-bottom:3px solid transparent;color:var(--muted)">Film</a>
+<a href="Cinemas.dc.html" aria-current="page" style="padding:6px 0;border-bottom:3px solid var(--ink)">Cinema</a>
+</nav>
+<label class="hs" style="flex:1 1 240px;max-width:560px;margin-left:auto;display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--surf)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cerca un film o un cinema</span>
+<input type="search" placeholder="Cerca un film o un cinema" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px">
+</label>
+<div class="hr" style="display:flex;align-items:center;gap:10px">
+<button type="button" class="hsi" onClick="{{toggleSearch}}" aria-label="Cerca" aria-expanded="{{srchOpen}}" style="width:44px;height:44px;place-items:center;border:1.5px solid var(--line);border-radius:999px;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+<button type="button" class="hct" aria-label="Cambia località, ora Perugia" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Perugia<svg class="hc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<button type="button" class="hx" aria-label="Lingua: italiano" style="width:44px;height:44px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:15px">IT</button>
+<button type="button" class="hx" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:44px;height:44px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:999px;background:transparent">
+<sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"></path></svg></sc-if>
+</button>
+<button type="button" class="hb" onClick="{{toggleMenu}}" aria-label="Menu" aria-expanded="{{menuOpen}}" style="width:44px;height:44px;place-items:center;border:1.5px solid var(--line);border-radius:999px;background:transparent">
+<sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></sc-if>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+</button>
+</div>
+</div>
+<sc-if value="{{srchOpen}}" hint-placeholder-val="{{ false }}"><div class="hsr" style="padding:0 16px 12px"><label style="display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--surf)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cerca un film o un cinema</span>
+<input type="search" placeholder="Cerca un film o un cinema" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px">
+</label></div></sc-if>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><div class="hmp" style="border-top:1px solid var(--line);padding:0 16px 14px">
+<nav aria-label="Menu" style="display:flex;flex-direction:column;font-weight:700;font-size:18px">
+<a href="Main.dc.html" style="display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line);color:var(--muted)">Oggi</a>
+<a href="Film.dc.html" style="display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line);color:var(--muted)">Film</a>
+<a href="Cinemas.dc.html" aria-current="page" style="display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line);">Cinema</a>
+</nav>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">
+<button type="button" style="min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px">Lingua: italiano</button>
+<button type="button" onClick="{{toggleTheme}}" style="min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px">{{themeLabel}}</button>
+</div></div></sc-if>
+</header>
+<div style="border-bottom:1px solid var(--line)">
+<div style="padding:14px 24px 14px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px">
+<label style="flex:1 1 280px;max-width:460px;display:flex;align-items:center;gap:10px;height:48px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:var(--surf)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cerca un cinema o una città</span>
+<input type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Cerca un cinema o una città" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px">
+</label>
+<button type="button" style="display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:700;font-size:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>Usa la mia posizione</button>
+<nav aria-label="Vista" style="display:flex;padding:4px;border:1.5px solid var(--line);border-radius:999px;margin-left:auto">
+<a href="Cinemas.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 20px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;background:transparent;color:var(--ink)">Elenco</a>
+<a href="CinemasMap.dc.html" aria-current="page" style="display:flex;align-items:center;min-height:40px;padding:0 20px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;background:var(--ink);color:var(--bg)">Mappa</a>
+</nav>
+</div>
+<div role="group" aria-label="Filtri" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
+<sc-for list="{{chains}}" as="c" hint-placeholder-count="4"><button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.name}}</button></sc-for>
+<button type="button" aria-pressed="{{openChip.pressed}}" onClick="{{openChip.pick}}" style="{{openChip.style}}">{{openChip.name}}</button>
+</div>
+</div>
+</div>
+<div class="pn" style="display:flex;flex-wrap:wrap;align-items:stretch;height:max(560px,calc(100vh - 250px))">
+<div class="lp" style="flex:1 1 400px;max-width:440px;height:100%;overflow-y:auto;border-right:1px solid var(--line)">
+<p aria-live="polite" style="margin:0;padding:16px 20px;font-weight:700;font-size:18px;border-bottom:1px solid var(--line)">{{count}}</p>
+<ul style="list-style:none;margin:0;padding:0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<li style="border-bottom:1px solid var(--line)">
+<button type="button" aria-pressed="{{r.pressed}}" onClick="{{r.pick}}" style="{{r.style}}">
+<span aria-hidden="true" style="flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;background:var(--surf2);border:1px solid var(--line);font-weight:700;font-size:14px">{{r.ini}}</span>
+<span style="display:block;min-width:0;text-align:left"><span style="display:block;font-weight:700;font-size:17px;line-height:1.25">{{r.name}}</span><span style="display:block;color:var(--muted);font-size:15px;margin-top:2px">{{r.sub}}</span><span style="display:block;font-size:15px;margin-top:2px">{{r.today}}</span></span>
+</button>
+</li>
+</sc-for>
+</ul>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 20px"><p style="margin:0 0 6px;font-weight:700;font-size:18px">Nessun cinema in quest’area</p><p style="margin:0 0 14px;color:var(--muted);font-size:16px;line-height:1.5">Togli un filtro o sposta la mappa.</p><button type="button" onClick="{{resetAll}}" style="min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-weight:700;font-size:16px">Azzera ricerca e filtri</button></div></sc-if>
+</div>
+<div class="mp" style="position:relative;flex:999 1 520px;min-width:0;height:100%;background:#AAD3DF">
+<div style="position:absolute;inset:0;container-type:size;overflow:hidden">
+<div style="position:absolute;left:50%;top:50%;width:max(100cqw,133.34cqh);aspect-ratio:4/3;transform:translate(-50%,-50%)">
+<img src="{{mapArt}}" alt="Mappa dell’Umbria con i cinema" style="position:absolute;inset:0;width:100%;height:100%">
+<sc-for list="{{clusters}}" as="m" hint-placeholder-count="2">
+<button type="button" aria-label="{{m.label}}" onClick="{{m.pick}}" style="position:absolute;left:{{m.left}};top:{{m.top}};transform:translate(-50%,-50%);width:48px;height:48px;border-radius:999px;border:3px solid #FFFFFF;background:#151212;color:#F3EEE7;font-weight:700;font-size:18px;box-shadow:0 1px 6px rgba(0,0,0,.35);padding:0">{{m.count}}</button>
+</sc-for>
+<sc-for list="{{closers}}" as="m" hint-placeholder-count="1">
+<button type="button" aria-label="{{m.label}}" onClick="{{m.pick}}" style="position:absolute;left:{{m.left}};top:{{m.top}};transform:translate(-50%,-50%);width:44px;height:44px;border-radius:999px;border:2px solid #151212;background:#FFFFFF;color:#151212;font-weight:700;font-size:20px;padding:0">×</button>
+</sc-for>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="3">
+<button type="button" aria-label="{{p.label}}" aria-pressed="{{p.sel}}" onClick="{{p.pick}}" style="{{p.btnStyle}}"><svg width="44" height="52" viewBox="0 0 44 52" aria-hidden="true" style="display:block;overflow:visible"><path d="M22 50C22 50 4 31 4 20A18 18 0 0 1 40 20C40 31 22 50 22 50Z" style="{{p.svgStyle}}"></path><circle cx="22" cy="20" r="7" fill="#FFFFFF"></circle></svg></button>
+</sc-for>
+</div>
+</div>
+<div style="position:absolute;left:16px;top:16px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.3)">
+<button type="button" aria-label="Ingrandisci" style="width:44px;height:44px;border:0;border-bottom:1px solid #D6D0C4;background:#FFFFFF;color:#151212;font-size:24px;font-weight:700">+</button>
+<button type="button" aria-label="Riduci" style="width:44px;height:44px;border:0;background:#FFFFFF;color:#151212;font-size:24px;font-weight:700">−</button>
+</div>
+<button type="button" style="position:absolute;left:50%;top:16px;transform:translateX(-50%);min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#FFFFFF;color:#151212;font-weight:700;font-size:16px;box-shadow:0 1px 6px rgba(0,0,0,.3)">Cerca in quest’area</button>
+<button type="button" aria-label="Vai alla mia posizione" style="position:absolute;right:16px;top:16px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:999px;background:#FFFFFF;color:#151212;box-shadow:0 1px 6px rgba(0,0,0,.3)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg></button>
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:16px;right:16px;bottom:34px;max-width:440px;background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 4px 18px rgba(0,0,0,.28)">
+<div style="font-weight:700;font-size:19px;line-height:1.2">{{selName}}</div>
+<div style="margin-top:2px;color:var(--muted);font-size:15px">{{selSub}}</div>
+<div style="margin-top:2px;color:var(--muted);font-size:15px">{{selAddr}}</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px">
+<sc-if value="{{selHasNext}}" hint-placeholder-val="{{ true }}"><span class="tk" style="{{selTicket}}">{{selNext}}<small>prossimo</small></span></sc-if>
+<span style="font-size:16px;font-weight:700">{{selFilms}}</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">
+<a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--ink);font-weight:700;font-size:16px">Programmazione</a>
+<a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px">Indicazioni</a>
+</div>
+</div>
+</sc-if>
+<a href="#" style="position:absolute;right:0;bottom:0;padding:3px 8px;background:rgba(255,255,255,.85);color:#333;font-size:12px;text-decoration:none">© OpenStreetMap contributors</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { theme: null, menu: false, srch: false, q: '', chain: 'Tutte', open: false, sel: 'uci', expPg: false, expTr: false };
+  renderVals() {
+    const S = this.state, P = this.props;
+    const theme = S.theme || P.theme || 'dark';
+    const dark = theme === 'dark';
+    const vars = dark
+      ? '--bg:#0C0B0B;--surf:#161312;--surf2:#211D1B;--line:#332D2A;--ink:#F3EEE7;--muted:#A8A099;--red:#FF3333;--redline:#FF3333;--past:#8A837C;--onred:#0C0B0B;--gold:#E2AE1C'
+      : '--bg:#F6F3EE;--surf:#FFFFFF;--surf2:#EFEAE2;--line:#DDD5CA;--ink:#151212;--muted:#5E5750;--red:#FF3333;--redline:#D81E25;--past:#6E675F;--onred:#151212;--gold:#7A5500';
+    const rootStyle = vars + ";background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:16px;min-height:100%";
+    const U = {"logoDark": "assets/logo_dark.svg", "logoLight": "assets/logo_light.svg", "p1": "assets/p1.svg", "p2": "assets/p2.svg", "p3": "assets/p3.svg", "p4": "assets/p4.svg", "p5": "assets/p5.svg", "p6": "assets/p6.svg", "p7": "assets/p7.svg", "map": "assets/map.svg"};
+    const NOW = 12 * 60 + 46;
+    const mins = (t) => { const a = t.split(':'); return Number(a[0]) * 60 + Number(a[1]); };
+    const ST = {
+      next: 'background:var(--red);border-color:var(--red);color:var(--onred)',
+      later: 'background:transparent;border-color:var(--redline);color:var(--ink)',
+      past: 'background:transparent;border-color:var(--line);color:var(--past)'
+    };
+    const kmTxt = (k) => (k < 10 ? k.toFixed(1).replace('.', ',') : String(Math.round(k)));
+    const chipStyle = (on) => 'min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;font-size:16px;' +
+      (on ? 'border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)' : 'border:1.5px solid var(--line);background:transparent;color:var(--ink)');
+    const BASE = {
+      rootStyle: rootStyle, isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Passa al tema chiaro' : 'Passa al tema scuro',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      menuOpen: !!S.menu, menuClosed: !S.menu, srchOpen: !!S.srch,
+      toggleMenu: () => this.setState({ menu: !S.menu }),
+      toggleSearch: () => this.setState({ srch: !S.srch }),
+      logoDark: U.logoDark, logoLight: U.logoLight
+    };
+
+    const CIN = [
+      { id: 'pm', name: 'PostModernissimo', city: 'Perugia', km: 0.9, chain: 'Indipendenti', addr: 'Perugia PG', films: 4, next: '15:30', x: 38.7, y: 30.0, g: 'pg', ini: 'PM' },
+      { id: 'ze', name: 'Cinema Zenith', city: 'Perugia', km: 1.2, chain: 'Indipendenti', addr: 'Perugia PG', films: 3, next: '16:00', x: 39.3, y: 31.2, g: 'pg', ini: 'Z' },
+      { id: 'uci', name: 'UCI Cinemas Perugia', city: 'Perugia', km: 2.1, chain: 'UCI', addr: 'Viale Centova, 1/D, 06132 Perugia PG', films: 9, next: '13:10', x: 40.0, y: 33.4, g: 'pg', ini: 'UCI' },
+      { id: 'sc', name: 'The Space Cinema Corciano', city: 'Corciano', km: 9.4, chain: 'The Space', addr: 'Via Trasimeno Ovest 164, 06073 Corciano PG', films: 7, next: '14:30', x: 33.7, y: 28.6, g: 'pg', ini: 'TS' },
+      { id: 'cl', name: 'Multiplex Politeama Clarici', city: 'Foligno', km: 36, chain: 'Indipendenti', addr: 'Via Giuseppe Garibaldi, 137, 06034 Foligno PG', films: 6, next: '15:00', x: 55.3, y: 45.7, g: null, ini: 'MP' },
+      { id: 'pt', name: 'Politeama Terni', city: 'Terni', km: 58, chain: 'Indipendenti', addr: 'Terni TR', films: 0, next: '', x: 52.7, y: 82.0, g: 'tr', ini: 'P' },
+      { id: 'st', name: 'The Space Cinema Terni', city: 'Terni', km: 59, chain: 'The Space', addr: 'Viale Donato Bramante, Snc, 05100 Terni TR', films: 6, next: '14:15', x: 51.8, y: 83.6, g: 'tr', ini: 'TS' }
+    ];
+    const nextTxt = (c) => (c.films ? 'Oggi ' + c.films + ' film, il prossimo alle ' + c.next : 'Oggi nessuno spettacolo');
+
+    const q = (S.q || '').trim().toLowerCase();
+    const chains = ['Tutte', 'UCI', 'The Space', 'Indipendenti'].map((n) => ({ name: n, pressed: S.chain === n, style: chipStyle(S.chain === n), pick: () => this.setState({ chain: n }) }));
+    const openChip = { name: 'Con spettacoli oggi', pressed: S.open, style: chipStyle(S.open), pick: () => this.setState({ open: !S.open }) };
+    const filtered = CIN.filter((c) => (S.chain === 'Tutte' || c.chain === S.chain) && (!S.open || c.films > 0) && (!q || (c.name + ' ' + c.city).toLowerCase().indexOf(q) >= 0));
+    const onQ = (e) => this.setState({ q: e.target.value });
+    const resetAll = () => this.setState({ q: '', chain: 'Tutte', open: false });
+
+    const list = filtered.slice().sort((a, b) => a.km - b.km);
+    const ids = list.map((c) => c.id);
+    const sel = list.filter((c) => c.id === S.sel)[0] || null;
+    const grp = { pg: [], tr: [] };
+    list.forEach((c) => { if (c.g) grp[c.g].push(c); });
+    const expd = { pg: !!S.expPg, tr: !!S.expTr };
+    const key = { pg: 'expPg', tr: 'expTr' };
+    const names = { pg: 'Perugia e dintorni', tr: 'Terni' };
+    const clusters = [], closers = [], pins = [];
+    const pinOf = (c, tf) => {
+      const on = c.id === S.sel;
+      return {
+        label: c.name + ', a ' + kmTxt(c.km) + ' km', sel: on,
+        pick: () => this.setState({ sel: c.id }),
+        btnStyle: 'position:absolute;left:' + c.x + '%;top:' + c.y + '%;transform:' + tf + (on ? ' scale(1.2)' : '') + ';transform-origin:50% 100%;width:44px;height:52px;padding:0;border:0;background:transparent;z-index:' + (on ? 3 : 2),
+        svgStyle: on ? 'fill:#FF3333;stroke:#151212;stroke-width:3' : 'fill:#FF3333;stroke:#FFFFFF;stroke-width:2.5'
+      };
+    };
+    ['pg', 'tr'].forEach((g) => {
+      const m = grp[g];
+      if (m.length === 0) return;
+      if (m.length === 1) { pins.push(pinOf(m[0], 'translate(-50%,-100%)')); return; }
+      const cx = m.reduce((a, c) => a + c.x, 0) / m.length, cy = m.reduce((a, c) => a + c.y, 0) / m.length;
+      if (!expd[g]) {
+        clusters.push({ label: m.length + ' cinema a ' + names[g] + ', tocca per espandere', count: m.length, left: cx + '%', top: cy + '%', pick: () => this.setState({ [key[g]]: true }) });
+      } else {
+        closers.push({ label: 'Comprimi i cinema di ' + names[g], left: cx + '%', top: cy + '%', pick: () => this.setState({ [key[g]]: false }) });
+        m.forEach((c, i) => {
+          const ang = (2 * Math.PI * i) / m.length - Math.PI / 2;
+          const dx = Math.round(Math.cos(ang) * 78), dy = Math.round(Math.sin(ang) * 78);
+          const px = (v) => (v < 0 ? '- ' + Math.abs(v) + 'px' : '+ ' + v + 'px');
+          pins.push(Object.assign(pinOf(c, 'translate(calc(-50% ' + px(dx) + '), calc(-100% ' + px(dy) + '))'), {
+            btnStyle: 'position:absolute;left:' + cx + '%;top:' + cy + '%;transform:translate(calc(-50% ' + px(dx) + '), calc(-100% ' + px(dy) + '))' + (c.id === S.sel ? ' scale(1.2)' : '') + ';transform-origin:50% 100%;width:44px;height:52px;padding:0;border:0;background:transparent;z-index:' + (c.id === S.sel ? 3 : 2)
+          }));
+        });
+      }
+    });
+    list.filter((c) => !c.g).forEach((c) => pins.push(pinOf(c, 'translate(-50%,-100%)')));
+    const rows = list.map((c) => {
+      const on = c.id === S.sel;
+      return {
+        name: c.name, ini: c.ini, sub: c.city + ', a ' + kmTxt(c.km) + ' km', today: nextTxt(c), pressed: on,
+        pick: () => this.setState({ sel: c.id, expPg: c.g === 'pg' ? true : S.expPg, expTr: c.g === 'tr' ? true : S.expTr }),
+        style: 'display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 20px;border:0;border-left:4px solid ' + (on ? 'var(--red)' : 'transparent') + ';background:' + (on ? 'var(--surf2)' : 'transparent') + ';color:var(--ink);text-align:left'
+      };
+    });
+    return Object.assign({}, BASE, {
+      q: S.q, onQ: onQ, chains: chains, openChip: openChip, rows: rows, noResults: list.length === 0, resetAll: resetAll,
+      count: list.length + (list.length === 1 ? ' cinema' : ' cinema') + ' in quest’area',
+      mapArt: U.map, clusters: clusters, closers: closers, pins: pins,
+      hasSel: !!sel, selName: sel ? sel.name : '', selSub: sel ? sel.city + ', a ' + kmTxt(sel.km) + ' km' : '', selAddr: sel ? sel.addr : '',
+      selHasNext: !!(sel && sel.films), selNext: sel ? sel.next : '', selTicket: ST.next, selFilms: sel ? (sel.films ? sel.films + ' film oggi' : 'Oggi nessuno spettacolo') : ''
+    });
+
+  }
+}
+</script>
+</body>
+</html>
