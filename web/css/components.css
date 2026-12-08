@@ -1,671 +1,518 @@
-/* CinePosto — components.css (Componenti riusabili, livello 4/6)
-   Bottoni, pill/datebar, card, search/live, bottom-sheet filtri,
-   stati vuoti/errore, showtimes, section-head, carousel.
-   Niente @media qui: breakpoint in responsive.css. */
+/* CinePosto — components.css (reusable pieces: tickets, buttons, chips, posters, search results, states). */
 
-/* --- Bottoni --- */
-.btn {
-  border: 0;
-  cursor: pointer;
-  text-decoration: none;
+/* --- Showtime ticket --- */
+.tickets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ticket {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  min-height: 36px;
-  touch-action: manipulation;
-}
-
-.btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.btn.play { background: var(--white); color: var(--dark); font-weight: bold; }
-.btn.info { background: rgba(109, 109, 110, 0.7); color: var(--white); font-size: 14px; }
-.btn.trailer {
-  background: rgba(40, 40, 40, 0.85);
-  color: var(--white);
-  border: 1px solid #ff0000;
-  padding: 8px 10px;
-}
-.btn.primary {
-  background: var(--primary);
-  color: #fff;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 14px;
+  justify-content: center;
+  gap: 6px;
+  min-width: 70px;
   min-height: 44px;
+  padding: 0 14px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
 }
-.btn.ghost {
+
+.ticket:hover { text-decoration: none; }
+
+/* The paper of the ticket, with its two notches, is drawn by a pseudo element: a mask on the link itself would
+   also cut away its focus ring. */
+.ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--redline);
+  border-radius: 6px;
+  -webkit-mask:
+    radial-gradient(circle 6px at 0 50%, transparent 97%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle 6px at 100% 50%, transparent 97%, black) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 6px at 0 50%, transparent 97%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle 6px at 100% 50%, transparent 97%, black) right / 51% 100% no-repeat;
+}
+
+.ticket:hover::before { filter: brightness(1.12); }
+
+.ticket.is-next { color: var(--onred); }
+.ticket.is-next::before { border-color: var(--red); background: var(--red); }
+
+.ticket.is-past { color: var(--past); }
+.ticket.is-past::before { border-color: var(--past-line); }
+
+.ticket.is-more { min-width: 56px; color: var(--muted); }
+.ticket.is-more::before { border-color: var(--line); }
+
+.ticket-vo { font-size: 12px; letter-spacing: 0.04em; }
+
+/* --- Links and buttons --- */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
   background: transparent;
-  color: var(--light);
-  border: 1px solid var(--card);
-  padding: 12px 16px;
-  border-radius: 8px;
-  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-:root[data-theme="light"] .btn.trailer { color: #fff; }
+.btn.primary {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--onred);
+}
 
-/* --- Filtri attivi (chip) --- */
+/* --- Chips (city filter of the home, active filters of the Films page) --- */
+.chips {
+  display: flex;
+  gap: 10px;
+  margin: 0 -8px 20px;
+  padding: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar { display: none; }
+
+.chip,
+.filter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+}
+
+.chip[aria-pressed="true"],
+.filter-chip {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
 .active-filters {
   display: flex;
-  align-items: center;
-  margin: 0 16px 12px;
-  gap: 8px;
   flex-wrap: wrap;
-}
-
-.filter-chip {
-  display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--primary);
-  color: var(--white);
-  border: 0;
-  border-radius: 16px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 32px;
-}
-
-.filter-chip svg {
-  width: 14px;
-  height: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .clear-all {
-  background: none;
-  border: 0;
-  color: var(--gray);
-  font-size: 13px;
-  margin-left: auto;
-  cursor: pointer;
   min-height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
 }
 
-/* --- DateBar / pill --- */
+/* --- Date strip of the Films, film and cinema pages --- */
+.carousel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .datebar {
   display: flex;
   gap: 10px;
+  min-width: 0;
+  padding: 8px;
   overflow-x: auto;
-  margin-top: 12px;
-  margin-bottom: 4px;
-  padding: 0 16px;
   scrollbar-width: none;
 }
 
 .datebar::-webkit-scrollbar { display: none; }
 
+.carousel .datebar { flex: 1; }
+
 .pill {
-  flex: 1 1 0;
-  background: var(--card);
-  color: var(--light);
-  border: 0;
-  border-radius: 20px;
-  padding: 10px 8px;
+  flex: 1 0 auto;
   min-width: 64px;
   min-height: 44px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.pill.active { background: var(--primary); color: var(--white); }
-
-:root[data-theme="light"] .filter-chip,
-:root[data-theme="light"] .pill.active { color: #fff; }
-
-/* Variante date-tab del dettaglio film */
-#filmDates .pill { background: var(--surface); padding: 8px 14px; }
-#filmDates .pill.today { border: 1px solid var(--primary); }
-#filmDates .pill.active { background: var(--primary); }
-
-/* --- Carousel con frecce (DateBar, Top 10) --- */
-.carousel {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.pill[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
 }
-
-.carousel .datebar { flex: 1; min-width: 0; }
-.carousel .row { flex: 1 1 auto; min-width: 0; max-width: 844px; margin: 0 auto; }
 
 .car-arrow {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   height: 44px;
+  border: 1.5px solid var(--line);
   border-radius: 50%;
-  border: 1px solid var(--card);
-  background: var(--surface);
-  color: #fff;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  background: transparent;
 }
 
-.car-arrow svg {
-  width: 20px;
-  height: 20px;
-}
-
-:root[data-theme="light"] .car-arrow { color: #141414; }
-
-/* --- Section head / righe --- */
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px 16px;
-}
-
-.section-head .section-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  object-fit: cover;
-}
-
-.section-initial {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--light);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  flex: 0 0 auto;
-}
-
-.linklike { background: none; border: 0; font: inherit; cursor: pointer; padding: 8px 0; }
-
-.section-head h3 { margin: 0; color: var(--white); font-size: 18px; font-weight: bold; }
-
-.section-head h3 svg {
-  width: 20px;
-  height: 20px;
-  color: var(--primary);
-  vertical-align: -4px;
-}
-
-.show-all-link {
-  margin-left: auto;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.show-all-link svg {
-  width: 14px;
-  height: 14px;
-}
-
-.row {
-  display: flex;
-  gap: 0;
-  overflow-x: auto;
-  padding: 0 8px 6px 16px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.row::-webkit-scrollbar { display: none; }
-
-/* --- Card film --- */
-.card {
-  flex: 0 0 auto;
-  width: 130px;
-  margin-right: 8px;
-  scroll-snap-align: start;
-  text-decoration: none;
-}
-
-.card img.poster {
-  width: 130px;
-  height: 195px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: var(--card);
-}
-
-.card .placeholder {
-  width: 130px;
-  height: 195px;
-  border-radius: 6px;
-  background: var(--card);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--light);
-  font-size: 12px;
-  padding: 8px;
-  text-align: center;
-}
-
-.card .title {
-  color: var(--white);
-  font-size: 12px;
-  font-weight: 600;
-  margin: 4px 0 0;
-  line-height: 16px;
-}
-
-.card .sub { color: var(--gray); font-size: 11px; margin: 2px 0 0; }
-
-.card .times {
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
-  margin: 2px 0 0;
-  white-space: nowrap;
+/* --- Posters: whole by default, cropped only when nearly 2:3 (js/poster.js) --- */
+.poster-frame {
+  display: block;
   overflow: hidden;
-  text-overflow: ellipsis;
+  aspect-ratio: 2 / 3;
+  background: var(--surf2);
 }
 
-.no-results { color: var(--gray); text-align: center; padding: 24px; }
+.poster-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 
-/* --- Search globale + live results --- */
-.tb-search {
-  position: relative;
-  flex: 1;
+.poster-art.fit-cover { object-fit: cover; }
+
+.poster-art.placeholder {
   display: flex;
   align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--white);
-  border-radius: 12px;
-  padding: 0 12px;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* --- Film card of the Films page --- */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
+  text-decoration: none;
 }
 
-.tb-search:focus-within { border-color: var(--primary); }
+.card .poster-frame { border-radius: 10px; }
 
-.tb-search-icon {
-  margin-right: 8px;
-  display: inline-flex;
-  color: var(--gray);
+.card-title {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.tb-search-icon svg {
-  width: 18px;
-  height: 18px;
+.card:hover { text-decoration: none; }
+.card:hover .card-title { text-decoration: underline; }
+
+.film-meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.35;
 }
 
-.tb-search input {
-  flex: 1;
-  background: none;
-  border: 0;
-  color: #fff;
-  font-size: 14px;
-  padding: 12px 0;
-  outline: none;
-  min-width: 0;
-}
-
-.tb-search input::placeholder { color: var(--gray); }
-
-:root[data-theme="light"] .tb-search input { color: #141414; }
-
+/* --- Search results under the header field --- */
 .live-results {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
+  top: calc(100% + 8px);
   right: 0;
-  background: var(--surface);
-  border: 1px solid var(--card);
-  border-radius: 12px;
-  max-height: 320px;
+  left: 0;
+  z-index: 40;
+  max-height: min(360px, 60vh);
   overflow: hidden auto;
-  z-index: 60;
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surf);
 }
 
 .live-item {
   display: flex;
-  gap: 10px;
   align-items: center;
+  gap: 10px;
+  min-height: 56px;
   padding: 8px 12px;
   text-decoration: none;
 }
 
 .live-item.active,
-.live-item:hover { background: var(--card); }
+.live-item:hover {
+  background: var(--surf2);
+  text-decoration: none;
+}
+
+.live-item.active { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 .live-item img,
 .live-ph {
-  width: 36px;
-  height: 54px;
-  border-radius: 4px;
-  object-fit: cover;
-  background: var(--card);
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--light);
-  font-weight: bold;
+  width: 36px;
+  height: 54px;
+  border-radius: 4px;
+  background: var(--surf2);
+  color: var(--ink);
+  font-weight: 700;
+  object-fit: contain;
 }
 
-.live-item strong { font-size: 13px; }
-.live-item small { color: var(--gray); font-size: 11px; }
-.live-empty { padding: 12px; color: var(--gray); font-size: 13px; margin: 0; }
+.live-item strong { font-size: 15px; }
+.live-item small { color: var(--ink); font-size: 13px; }
 
-/* --- Searchbar pagina cerca --- */
+.live-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+}
+
+/* --- Search page --- */
 .searchbar {
   display: flex;
   align-items: center;
-  background: var(--surface);
-  margin: 50px 16px 12px;
-  border: 1px solid var(--white);
-  border-radius: 12px;
-  padding: 0 12px;
+  gap: 8px;
+  margin: 24px 0 12px;
+  padding: 0 4px 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surf);
 }
 
-.searchbar:focus-within { border-color: var(--primary); }
-
-.search-icon {
-  margin-right: 8px;
-  display: inline-flex;
-  color: var(--gray);
-}
-
-.search-icon svg {
-  width: 20px;
-  height: 20px;
+.searchbar:focus-within {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--focus-edge);
 }
 
 .searchbar input {
   flex: 1;
-  background: none;
-  border: 0;
-  color: var(--white);
-  font-size: 16px;
-  padding: 12px 0;
-  outline: none;
   min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
 }
 
-.searchbar input::placeholder { color: var(--gray); }
+.searchbar input:focus-visible { outline: none; box-shadow: none; }
+.searchbar input::placeholder { color: var(--muted); }
+.search-icon { display: inline-flex; color: var(--muted); }
 
-#results { padding: 0 16px; }
+.icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
 
 .result {
   display: flex;
   align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--card);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
   text-decoration: none;
-  gap: 0;
 }
 
 .result-poster {
-  width: 45px;
-  height: 67px;
-  border-radius: 4px;
-  margin-right: 12px;
-  object-fit: cover;
-  background: var(--card);
+  flex: 0 0 auto;
+  width: 48px;
+  height: 72px;
+  border-radius: 6px;
+  background: var(--surf2);
+  object-fit: contain;
 }
 
 .result-poster.ph {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--light);
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .result-info { flex: 1; min-width: 0; }
 
 .result-title {
-  color: var(--white);
-  font-size: 15px;
-  font-weight: 600;
   margin: 0 0 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: break-word;
 }
 
-.result-meta { color: var(--gray); font-size: 12px; margin: 0 0 2px; }
-.result-arrow { color: var(--gray); }
-
-.result-arrow svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* --- Bottom-sheet filtri --- */
-.filters-sheet {
-  background: var(--surface);
-  color: #fff;
-  border: 0;
-  margin: auto 0 0;
-  width: 100%;
-  max-width: 640px;
-  border-radius: 20px 20px 0 0;
-  padding: 0 0 32px;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.filters-sheet::backdrop { background: rgba(0, 0, 0, 0.7); }
-
-:root[data-theme="light"] .state-title,
-:root[data-theme="light"] .filters-sheet { color: #141414; }
-
-.sheet-head {
+a.result-title {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 16px;
-  border-bottom: 1px solid var(--card);
+  min-height: 44px;
+  text-decoration: none;
 }
 
-.sheet-head h2 { margin: 0; color: var(--white); font-size: 18px; font-weight: bold; }
-
-.sheet-section {
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: bold;
-  padding: 16px 16px 6px;
+.result-meta {
   margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
-.sheet-list { list-style: none; margin: 0; padding: 0; }
+.result-arrow { color: var(--muted); }
 
-.sheet-option {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--card);
-  color: var(--white);
-  font-size: 16px;
-  padding: 14px 16px;
-  cursor: pointer;
-  min-height: 52px;
-  text-align: left;
+/* --- States (loading, error, empty) and the notice for old data --- */
+.state {
+  padding: 48px 24px;
+  text-align: center;
 }
 
-.sheet-option.active { background: var(--card); }
-.sheet-option.active span:first-child { color: var(--primary); font-weight: 600; }
-.sheet-option .check { color: var(--primary); font-size: 20px; }
+.state-title { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+.state-sub { color: var(--muted); font-size: 15px; }
+.empty-text { color: var(--muted); }
+.empty-text .text-link { margin-left: 8px; color: var(--ink); }
 
-/* --- Stati (loading / errore / vuoto) --- */
-.state { text-align: center; padding: 48px 24px; color: var(--light); }
-.state-title { color: #fff; font-size: 20px; font-weight: bold; margin: 0 0 8px; }
-.state-sub { color: var(--light); font-size: 14px; }
-.error-icon { font-size: 48px; margin-bottom: 12px; }
-
-/* --- Banner dati stale --- */
 .stale-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--primary);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin: 0 16px 12px;
-  color: var(--light);
-  font-size: 13px;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 4px 4px 4px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surf);
+  font-size: 15px;
 }
 
+.stale-banner span { flex: 1; }
+
 .stale-banner button {
-  margin-left: auto;
-  background: none;
-  border: 0;
-  color: var(--light);
-  font-size: 16px;
-  cursor: pointer;
-  min-width: 44px;
-  min-height: 44px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
 }
 
-.stale-banner button svg {
-  width: 16px;
-  height: 16px;
-}
-
-.stale-banner span svg {
-  width: 18px;
-  height: 18px;
-  vertical-align: -3px;
-}
-
-/* --- Showtimes (riuso card/result/times) --- */
+/* --- Showtimes of the film and cinema pages --- */
 .show-card {
-  background: var(--surface);
-  border-radius: 10px;
-  padding: 14px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surf);
 }
 
-.show-card.cinema-accent { border-left: 4px solid var(--cinema-color, #e50914); scroll-margin-top: 70px; }
+.show-card.cinema-accent { border-left: 4px solid var(--cinema-color, var(--line)); }
 
 .show-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 10px;
   gap: 8px;
+  margin-bottom: 12px;
 }
 
-.show-head strong {
-  color: var(--white);
-  font-size: 15px;
-  text-transform: uppercase;
-}
+.show-head strong { font-size: 17px; }
 
-.show-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  object-fit: cover;
-  flex: 0 0 auto;
-}
-
-.show-lang { color: var(--gray); font-size: 11px; }
-
-/* Badge lingua/formato standard (ITA · 2D) nell'header degli orari */
 .show-tag {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  color: var(--light);
-  border: 1px solid var(--card);
+  padding: 2px 8px;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  padding: 2px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.times-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-
-.time-chip {
-  background: var(--card);
-  padding: 8px 12px;
-  border-radius: 6px;
-  min-width: 80px;
-  text-decoration: none;
-  display: inline-block;
+.times-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
-.time-text { color: var(--white); font-size: 15px; font-weight: 600; display: block; }
-.time-detail { color: var(--gray); font-size: 11px; }
+.time-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid var(--redline);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.time-text { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.time-detail { color: var(--muted); font-size: 12px; }
 
 .buy-link {
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
 }
-
-.buy-link svg {
-  width: 14px;
-  height: 14px;
-}
-
-.empty-text { color: var(--gray); font-size: 14px; text-align: center; margin-top: 8px; }
 
 .trailer-button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: transparent;
-  border: 1px solid var(--card);
-  border-radius: 10px;
-  padding: 12px;
-  color: var(--light);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
+  min-height: 48px;
   margin-bottom: 24px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.trailer-button svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* CTA primaria acquisto: bottone pieno sotto gli orari di ogni cinema */
 .buy-cta {
   width: 100%;
-  justify-content: center;
   margin-top: 4px;
-}
-
-.buy-cta svg {
-  width: 16px;
-  height: 16px;
 }

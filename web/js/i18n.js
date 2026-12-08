@@ -5,14 +5,9 @@ export const SUPPORTED_LANGUAGES = ['it', 'en'];
 export const DEFAULT_LANGUAGE = 'it';
 const LOCALES = { it: 'it-IT', en: 'en-GB' };
 
-/** Picks the language: a stored choice first, then the browser preferences, then Italian. */
-export function pickLanguage(stored, preferred = []) {
-  if (SUPPORTED_LANGUAGES.includes(stored)) return stored;
-  for (const tag of preferred) {
-    const base = String(tag).toLowerCase().split('-')[0];
-    if (SUPPORTED_LANGUAGES.includes(base)) return base;
-  }
-  return DEFAULT_LANGUAGE;
+/** Picks the language: the choice the user stored, else Italian. The browser language is not used. */
+export function pickLanguage(stored) {
+  return SUPPORTED_LANGUAGES.includes(stored) ? stored : DEFAULT_LANGUAGE;
 }
 
 /**

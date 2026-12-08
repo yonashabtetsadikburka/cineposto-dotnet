@@ -1,7 +1,7 @@
 // Film detail: backdrop, plot, trailer link and the showtimes of the film, cinema by cinema.
 import { loadCatalog } from './data.js';
 import { t } from './i18n.js';
-import { esc, ICONS } from './util.js';
+import { esc, ICONS, scrollBehavior } from './util.js';
 import { cinemaColor, cinemaLogo, normLang, splitScreen } from './cinema-theme.js';
 import { dayLabel, todayStr } from './dates.js';
 
@@ -59,8 +59,8 @@ export async function renderFilm(view, query, { showLoading, showError }) {
         ${film.genres.length ? `<p class="detail-genres">${esc(film.genres.join(', '))}</p>` : ''}
         ${film.description ? `<div class="detail-section"><h2>${esc(t('film.plot'))}</h2><p class="overview ${longPlot ? 'collapsed' : ''}" id="plot">${esc(film.description)}</p>${longPlot ? `<button class="read-more" id="morePlot">${esc(t('film.readMore'))}</button>` : ''}</div>` : ''}
         <a class="trailer-button" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer`)}">${ICONS.play} ${esc(t('film.watchTrailer'))}</a>
-        <div class="detail-section"><h2>${esc(t('film.showtimes'))}</h2>
-        <div class="datebar" id="filmDates">${dates.map((d) => `<button class="pill ${d === selected ? 'active' : ''} ${d === today ? 'today' : ''}" data-date="${d}">${esc(dayLabel(d))}</button>`).join('') || `<p class="state-sub">${esc(t('film.noShowings'))}</p>`}</div>
+        <div class="detail-section"${query.get('orari') ? ' data-autoscroll' : ''}><h2>${esc(t('film.showtimes'))}</h2>
+        <div class="datebar" id="filmDates" role="group" aria-label="${esc(t('date.list'))}">${dates.map((d) => `<button type="button" class="pill ${d === today ? 'today' : ''}" data-date="${d}"${d === selected ? ' aria-current="date"' : ''}>${esc(dayLabel(d))}</button>`).join('') || `<p class="state-sub">${esc(t('film.noShowings'))}</p>`}</div>
         <div id="filmTimes"></div></div>
       </div>`;
 
@@ -95,13 +95,14 @@ export async function renderFilm(view, query, { showLoading, showError }) {
         return `<div class="show-card cinema-accent" id="show-${esc(s.cinemaSlug)}" style="--cinema-color:${cinemaColor(s.cinemaSlug)}"><div class="show-head">${badge}<strong>${esc(name)}</strong>${tags}</div><div class="times-row">${times}</div>${s.sourceUrl ? `<a class="btn primary buy-cta" target="_blank" rel="noopener" href="${esc(s.sourceUrl)}">${esc(t('film.buy'))} ${ICONS.arrowR}</a>` : ''}</div>`;
       }).join('') : `<p class="empty-text">${esc(t('film.noTimesForDate'))}</p>`);
       timesBox.querySelectorAll('.chip-cinema').forEach((b) => b.addEventListener('click', () => {
-        timesBox.querySelector(`#${CSS.escape(b.dataset.target)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        timesBox.querySelector(`#${CSS.escape(b.dataset.target)}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
       }));
     };
     paintTimes();
     view.querySelectorAll('#filmDates .pill').forEach((pill) => pill.addEventListener('click', () => {
       selected = pill.dataset.date;
-      view.querySelectorAll('#filmDates .pill').forEach((p) => p.classList.toggle('active', p === pill));
+      view.querySelectorAll('#filmDates .pill').forEach((p) => p.removeAttribute('aria-current'));
+      pill.setAttribute('aria-current', 'date');
       paintTimes();
     }));
   } catch (e) {

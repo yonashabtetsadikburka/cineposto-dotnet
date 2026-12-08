@@ -1,59 +1,154 @@
-/* CinePosto — responsive.css (Breakpoint, livello 6/6, ultimo caricato)
-   Unico file autorizzato a contenere @media.
-   Ordine: mobile-first adjustments → tablet → desktop. */
+/* CinePosto — responsive.css: the only file with @media rules, loaded last.
+   Mobile first. Phones are below 640px, tablets from 640px to 1023px, desktops from 1024px. */
 
-/* Hero overview nascosta su schermi molto piccoli */
-@media (max-width: 479px) {
-  .hero-overview { display: none; }
-  /* Films: sempre 2 colonne leggibili, mai 1 colonna gigante */
-  .films-grid { grid-template-columns: repeat(2, 1fr); }
-  /* Logo and the three header buttons stay on one row */
-  .brand { --brand-height: 32px; }
-}
-
-@media (max-width: 359px) {
-  .brand { --brand-height: 24px; }
-}
-
-/* Header compatto: wrap della search sotto i 640px */
-@media (max-width: 639px) {
-  .topbar { flex-wrap: wrap; }
-  .topbar .tb-search { order: 5; flex-basis: 100%; }
-}
-
-/* Topbar visibile da 640px in su */
+/* ===== Tablet and up ===== */
 @media (min-width: 640px) {
-  .topnav { display: flex; }
+  :root { --gutter: 24px; }
+
+  /* Two rows: logo, navigation and controls; then the search field across the whole width. */
+  .site-header {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "brand nav controls"
+      "search search search";
+    column-gap: 16px;
+    row-gap: 4px;
+    padding: 8px 24px 10px;
+  }
+
+  .site-nav { justify-content: flex-start; gap: 14px; }
+
+  .lang-control .lang-globe { display: none; }
+  .lang-control .lang-code { display: inline; }
+
+  .hero-media { aspect-ratio: 21 / 9; }
+  .hero-content { padding: 24px; }
+  .hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+  .hero-dots {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    z-index: 2;
+    display: flex;
+    border-radius: 999px;
+    background: var(--hero-shade-low);
+  }
+
+  .chips { flex-wrap: wrap; }
+
+  /* At most four columns on tablets, as many cards of 160px as fit below that. */
+  .film-grid {
+    --grid-gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(max(160px, calc((100% - 3 * var(--grid-gap)) / 4)), 1fr));
+  }
+
+  .cinema-block-head { padding: 18px 24px 12px; }
+
+  /* Title on the left, tickets aligned to the right. */
+  .screening {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    padding: 16px 24px;
+  }
+
+  .thumb { flex: 0 0 auto; width: 56px; height: 84px; }
+  .screening-info { flex: 1 1 200px; min-width: 0; }
+  .screening .tickets { flex: 1 1 300px; justify-content: flex-end; }
+  .cinema-block-empty { padding: 10px 24px 14px; }
+
+  .view > .cinema-list,
+  .city-group .cinema-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Fascia 640-900px: 5 link + search + 2 bottoni, compattati */
-@media (min-width: 640px) and (max-width: 899px) {
-  .topbar { gap: 8px; padding: 10px; }
-  .brand { --brand-height: 27px; }
-  .topnav { gap: 8px; }
-  .topnav a { font-size: 13px; }
-  .topbar .tb-search { max-width: 260px; }
-}
-
-/* Sotto 1100px nascondi "Cerca" (ridondante: search bar + bottomnav) */
-@media (max-width: 1099px) {
-  .topnav a[data-route="cerca"] { display: none; }
-}
-
-/* Desktop ≥768px: bottomnav nascosta, card più grandi, cinema a 3 colonne */
-@media (min-width: 768px) {
-  .topbar { gap: 16px; }
-  .bottomnav { display: none; }
-  .view { padding-bottom: 40px; }
-  .hero-slide { max-height: 320px; }
-  .hero-slide .hero-fg { height: 170px; }
-  .card { width: 150px; }
-  .card img.poster,
-  .card .placeholder { width: 150px; height: 225px; }
-  .cinema-list { grid-template-columns: repeat(3, 1fr); }
-  .carousel .row { max-width: 964px; }
-}
-
+/* ===== Desktop ===== */
 @media (min-width: 1024px) {
-  .hero-body h2 { font-size: 26px; }
+  :root { --gutter: 40px; }
+
+  /* One row: logo, navigation, search in the free space, then the controls. */
+  .site-header {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 12px 24px;
+  }
+
+  .brand .brand-logo { height: 34px; }
+  .site-nav { flex: 0 0 auto; gap: 26px; }
+  .site-search { flex: 1 1 auto; }
+  .site-controls { flex: 0 0 auto; gap: 10px; }
+
+  .city-control { padding: 0 16px; }
+  .city-control .city-pin { display: none; }
+  .city-control .city-name { display: inline; }
+  .city-control .city-chevron { display: inline-block; width: 16px; height: 16px; }
+
+  /* The wide image fills the hero, with the text on its shaded left side. */
+  .hero { padding-top: 24px; }
+
+  .hero-card {
+    display: flex;
+    align-items: flex-end;
+    min-height: 520px;
+    border-radius: 20px;
+  }
+
+  .hero-media {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+
+  /* The shade stays at least 0.86 up to 640px, which is as far as the text goes. */
+  .hero-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--hero-shade-strong) 0, var(--hero-shade-strong) 420px, var(--hero-shade-text) 640px, var(--hero-shade-none) max(900px, 86%)),
+      linear-gradient(0deg, var(--hero-shade-low) 0%, var(--hero-shade-none) 55%);
+  }
+
+  .hero-poster { display: none; }
+
+  .hero-content {
+    position: relative;
+    max-width: 660px;
+    padding: 48px 48px 40px;
+  }
+
+  .hero-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .hero-cinema { flex: 0 0 200px; }
+
+  .section-films { padding-top: 48px; }
+  .section-cinemas { padding-top: 72px; }
+
+  .film-grid {
+    --grid-gap: 22px;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    row-gap: 36px;
+  }
+
+  .view > .cinema-list,
+  .city-group .cinema-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ===== Short screens (a phone held sideways, or a page zoomed to 400%) =====
+   A header and a day bar that both stick would cover most of the screen: only the day bar stays. */
+@media (max-height: 500px) {
+  .site-header { position: static; }
+  .day-bar { top: 0; }
+  html { scroll-padding-top: calc(var(--daybar-height, 0px) + 8px); }
+}
+
+/* ===== Less motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

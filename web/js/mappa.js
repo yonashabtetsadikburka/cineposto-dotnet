@@ -2,7 +2,7 @@
 // if the API has no cinemas, the page says so instead of showing places that are not in the data.
 import { loadCatalog } from './data.js';
 import { t } from './i18n.js';
-import { esc, ICONS } from './util.js';
+import { esc, ICONS, scrollBehavior } from './util.js';
 import { cinemaColor, cinemaLogo } from './cinema-theme.js';
 
 // Tile providers: Esri dark gray, which needs no key, with an automatic switch to OpenStreetMap. Esri Dark Gray
@@ -36,14 +36,15 @@ export async function renderMappa(view, { showLoading, showError, showNoData }) 
     <div class="map-legend" aria-label="${esc(t('map.legend'))}">
       ${points.map((c) => `
         <button class="legend-chip" data-focus="${esc(c.slug)}" aria-label="${esc(t('map.show', { name: c.name }))}">
-          <span class="legend-dot" style="background:${c.color}" aria-hidden="true">${esc(c.name[0])}</span>${esc(c.name)}
+          <span class="legend-dot" style="--cinema-color:${c.color}" aria-hidden="true">${esc(c.name[0])}</span>${esc(c.name)}
         </button>`).join('')}
     </div>
     <div class="cinema-list">
       ${points.map((c) => `
-        <div class="cinema-card map-focus" data-focus="${esc(c.slug)}" role="button" tabindex="0" aria-label="${esc(t('map.show', { name: c.name }))}">
+        <div class="cinema-card">
           <strong>${esc(c.name)}</strong><br />
           <span class="state-sub">${esc(c.address || '')}</span><br />
+          <button type="button" class="btn ghost" data-focus="${esc(c.slug)}" aria-label="${esc(t('map.showOnMapOf', { name: c.name }))}">${esc(t('map.showOnMap'))}</button>
           <a class="btn ghost link-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c.latitude},${c.longitude}">${esc(t('map.openInMaps'))} ${ICONS.arrowR}</a>
         </div>`).join('')}
     </div>`;
@@ -83,8 +84,8 @@ export async function renderMappa(view, { showLoading, showError, showNoData }) 
   for (const c of points) {
     const icon = leaflet.divIcon({
       className: 'cp-marker',
-      html: `<div style="position:relative;width:34px;height:34px;border-radius:50%;background:#1f1f1f;border:3px solid ${c.color};overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">`
-        + (c.logo ? `<img src="${esc(c.logo)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()" />` : '')
+      html: `<div class="cp-pin" style="--cinema-color:${c.color}">`
+        + (c.logo ? `<img src="${esc(c.logo)}" alt="" onerror="this.remove()" />` : '')
         + `<span>${esc(c.name[0])}</span></div>`,
       iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18],
     });
@@ -97,22 +98,16 @@ export async function renderMappa(view, { showLoading, showError, showNoData }) 
   }
   map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
 
-  // Clicking the legend or a card centers the marker (opening its cluster) and shows the popup.
+  // The buttons of the legend and of the cards center the marker (opening its cluster) and show the popup.
   function focusCinema(slug) {
     const marker = markers[slug];
     if (!marker) return;
-    document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('map')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     if (typeof group.zoomToShowLayer === 'function') group.zoomToShowLayer(marker, () => marker.openPopup());
     else { map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 14), { duration: 0.6 }); marker.openPopup(); }
   }
-  view.querySelectorAll('[data-focus]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (e.target.closest('a')) return; // the Google Maps link stays a link
-      focusCinema(el.dataset.focus);
-    });
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusCinema(el.dataset.focus); }
-    });
+  view.querySelectorAll('[data-focus]').forEach((button) => {
+    button.addEventListener('click', () => focusCinema(button.dataset.focus));
   });
 
   map.on('focus', () => map.scrollWheelZoom.enable());
