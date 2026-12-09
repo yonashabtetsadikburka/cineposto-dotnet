@@ -7,22 +7,13 @@
   :root { --gutter: 24px; }
 
   .hero-media { aspect-ratio: 21 / 9; }
-  .hero-content { padding: 24px; }
   .hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-
-  .hero-dots {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    z-index: 2;
-    display: flex;
-    border-radius: 999px;
-    background: var(--hero-shade-low);
-  }
+  .hero-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .hero-cinema { flex: 0 0 200px; }
 
   .chips { flex-wrap: wrap; }
 
-  /* At most four columns on tablets, as many cards of 160px as fit below that. */
+  /* Four columns on tablets, as many cards of 160px as fit below that. */
   .film-grid {
     --grid-gap: 16px;
     grid-template-columns: repeat(auto-fill, minmax(max(160px, calc((100% - 3 * var(--grid-gap)) / 4)), 1fr));
@@ -30,17 +21,14 @@
 
   .cinema-block-head { padding: 18px 24px 12px; }
 
-  /* Title on the left, tickets aligned to the right. */
+  /* Poster, then a column of about 300px for title and length, then the tickets right after it, from the left. */
   .screening {
-    display: flex;
-    flex-wrap: wrap;
+    grid-template-columns: 56px minmax(0, 300px) minmax(0, 1fr);
     gap: 16px 24px;
     padding: 16px 24px;
   }
 
-  .thumb { flex: 0 0 auto; width: 56px; height: 84px; }
-  .screening-info { flex: 1 1 200px; min-width: 0; }
-  .screening .tickets { flex: 1 1 300px; justify-content: flex-end; }
+  .screening .tickets { grid-column: auto; justify-content: flex-start; }
   .cinema-block-empty { padding: 10px 24px 14px; }
 
   .view > .cinema-list,
@@ -86,15 +74,15 @@
   .site-nav { gap: 26px; }
   .site-controls { gap: 10px; }
 
-  /* The wide image fills the hero, with the text on its shaded left side. */
-  .hero { padding-top: 24px; }
-
-  .hero-card {
+  /* The wide image fills the hero, with the text on its shaded left side, in the column of the page. */
+  .hero-slide {
     display: flex;
     align-items: flex-end;
-    min-height: 520px;
-    border-radius: 20px;
+    min-height: 460px;
   }
+
+  /* Without a picture the hero is as tall as its text. */
+  .hero-slide:not(:has(.hero-media)) { min-height: 0; }
 
   .hero-media {
     position: absolute;
@@ -116,12 +104,24 @@
 
   .hero-content {
     position: relative;
-    max-width: 660px;
-    padding: 48px 48px 40px;
+    padding-top: 40px;
+    padding-bottom: 36px;
   }
 
-  .hero-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-  .hero-cinema { flex: 0 0 200px; }
+  .hero-content > * { max-width: 640px; }
+
+  /* The dots sit on the image, bottom right of the column. */
+  .hero-dots-row {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    z-index: 2;
+    padding-bottom: 0;
+    pointer-events: none;
+  }
+
+  .hero-dots { pointer-events: auto; background: var(--hero-shade-low); }
 
   .section-films { padding-top: 48px; }
   .section-cinemas { padding-top: 72px; }

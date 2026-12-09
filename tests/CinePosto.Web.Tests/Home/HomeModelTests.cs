@@ -1,0 +1,264 @@
+using System.Globalization;
+using CinePosto.Web.Catalog;
+using CinePosto.Web.Home;
+using CinePosto.Web.Texts;
+
+namespace CinePosto.Web.Tests.Home;
+
+// The cases of web/tests/home.test.mjs, where these rules lived before the home was drawn on the server, with the same
+// data; then the changes of the redesign (two cinemas in the hero, distances).
+public sealed class HomeModelTests
+{
+    private static readonly DateOnly Today = new(2026, 11, 28);
+    private static readonly DateOnly Tomorrow = new(2026, 11, 29);
+
+    // 14:37 in Rome, as in the mockup.
+    private static readonly RomeNow Now = new(Today, (14 * 60) + 37);
+
+    private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
+
+    private static readonly CinemaInfo Uno = new("uno", "Cinema Uno", "Perugia");
+    private static readonly CinemaInfo Due = new("due", "Cinema Due", "Terni");
+    private static readonly CinemaInfo Tre = new("tre", "Cinema Tre", "Foligno");
+    private static readonly IReadOnlyList<CinemaInfo> Cinemas = [Uno, Due, Tre];
+
+    private static readonly IReadOnlyList<FilmInfo> Films = [Film(1, "Alba"), Film(2, "Brezza"), Film(3, "Cielo"), Film(4, "Duna")];
+
+    private static readonly IReadOnlyList<ShowingInfo> Showings =
+    [
+        Show(1, "uno", Today, ["14:10", "15:20", "19:00", "21:30"]),
+        Show(1, "due", Today, ["15:20", "17:00"]),
+        Show(2, "uno", Today, ["16:00"], language: "VO"),
+        Show(3, "due", Today, ["09:00", "11:00"]),
+        Show(4, "uno", Tomorrow, ["15:10"]),
+        Show(4, "due", Tomorrow, ["18:00"]),
+        Show(1, "tre", Tomorrow, ["20:00"]),
+    ];
+
+    private static readonly IReadOnlyList<CalendarInfo> Calendar =
+    [
+        new("2026-11-28", ["due", "uno"]),
+        new("2026-11-29", ["due", "tre", "uno"]),
+    ];
+
+    [Fact]
+    public void AStartTime_IsPastOnlyTodayAndOnlyOnceItHasGoneBy()
+    {
+        Assert.Equal(TicketState.Past, HomeModel.StateOf("14:10", Today, Now));
+        Assert.Equal(TicketState.Later, HomeModel.StateOf("14:37", Today, Now));
+        Assert.Equal(TicketState.Later, HomeModel.StateOf("00:10", Tomorrow, Now));
+        Assert.Equal(TicketState.Later, HomeModel.StateOf("00:10", new DateOnly(2026, 9, 22), Now));
+    }
+
+    [Fact]
+    public void OnlyTodayHasANextShowing_TheFirstOneThatHasNotStarted()
+    {
+        Ticket[] tickets = [new("14:10", TicketState.Past), new("15:20", TicketState.Later), new("17:00", TicketState.Later)];
+
+        Assert.Equal([TicketState.Past, TicketState.Next, TicketState.Later], HomeModel.MarkNext(tickets, Today, Now).Select(t => t.State));
+        Assert.Equal([TicketState.Past, TicketState.Later, TicketState.Later], HomeModel.MarkNext(tickets, Tomorrow, Now).Select(t => t.State));
+    }
+
+    [Fact]
+    public void AGridCard_ShowsTheNextThreeStartTimesOnceEach_AndCountsTheOthers()
+    {
+        GridCard alba = Cards(Today).Single(c => c.Film.Id == 1);
+
+        Assert.Equal(["15:20 Next", "17:00 Later", "19:00 Later"], alba.Tickets.Select(t => $"{t.Time} {t.State}"));
+        Assert.Equal(1, alba.More);
+        Assert.Equal(2, alba.CinemaCount);
+        Assert.False(alba.Finished);
+        Assert.False(alba.AllOriginal);
+    }
+
+    [Fact]
+    public void FilmsWithNothingLeftTodayGoLast_AndAFilmAllInTheOriginalLanguageIsFlagged()
+    {
+        IReadOnlyList<GridCard> cards = Cards(Today);
+
+        Assert.Equal(["Alba", "Brezza", "Cielo"], cards.Select(c => c.Film.Title));
+        Assert.True(cards[2].Finished);
+        Assert.Empty(cards[2].Tickets);
+        Assert.True(cards[1].AllOriginal);
+    }
+
+    [Fact]
+    public void OnAnotherDay_NoStartTimeIsPastOrNext()
+    {
+        Assert.All(Cards(Tomorrow).SelectMany(c => c.Tickets), t => Assert.Equal(TicketState.Later, t.State));
+    }
+
+    [Fact]
+    public void TheCityFilter_KeepsOnlyTheShowingsOfItsCinemas()
+    {
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(Showings, Films, Cinemas, Today, "Terni");
+
+        Assert.Equal(["Alba", "Cielo"], programme.Select(e => e.Film.Title).Order());
+        Assert.Single(programme.Single(e => e.Film.Id == 1).Rows);
+    }
+
+    [Fact]
+    public void CinemaBlocks_NeverMarkANextTicket_AndShowPastOnes()
+    {
+        IReadOnlyList<CinemaBlock> blocks = Blocks(Cinemas);
+
+        Assert.Equal(["due", "uno", "tre"], blocks.Select(b => b.Cinema.Slug));
+        List<TicketState> states = [.. blocks.SelectMany(b => b.Films.SelectMany(f => f.Tickets.Select(t => t.State)))];
+        Assert.Contains(TicketState.Past, states);
+        Assert.DoesNotContain(TicketState.Next, states);
+    }
+
+    [Fact]
+    public void ACinemaWithNothingOnTheDay_ComesLastAndPointsToItsNextDay()
+    {
+        CinemaBlock tre = Blocks(Cinemas)[^1];
+
+        Assert.Empty(tre.Films);
+        Assert.Equal(Tomorrow, tre.NextDate);
+    }
+
+    [Fact]
+    public void WithDistances_TheNearestCinemaComesFirst_StillAfterThoseWithShowings()
+    {
+        CinemaInfo[] measured = [Uno with { DistanceKm = 30 }, Due with { DistanceKm = 5 }, Tre with { DistanceKm = 1 }];
+
+        Assert.Equal(["due", "uno", "tre"], Blocks(measured).Select(b => b.Cinema.Slug));
+
+        CinemaInfo[] reversed = [Uno with { DistanceKm = 2 }, Due with { DistanceKm = 9 }, Tre with { DistanceKm = 1 }];
+        Assert.Equal(["uno", "due", "tre"], Blocks(reversed).Select(b => b.Cinema.Slug));
+    }
+
+    [Fact]
+    public void TwoShowingsWithTheSameTime_BecomeOneTicket_ThatKeepsOnlyWhatTheyShare()
+    {
+        ShowingInfo[] twice =
+        [
+            Show(1, "uno", Today, ["18:00"], language: "VO", format: "3D", room: "Sala 1"),
+            Show(1, "uno", Today, ["18:00"], language: "ITA", format: "3D", room: "Sala 2"),
+        ];
+
+        ProgrammeEntry entry = Assert.Single(HomeModel.DayProgramme(twice, Films, Cinemas, Today));
+
+        Assert.Equal(new Ticket("18:00", TicketState.Later, null, "3D", null), Assert.Single(entry.Rows[0].Times));
+    }
+
+    [Fact]
+    public void AShowingWithoutStartTimes_DoesNotPutItsFilmOnTheDay()
+    {
+        Assert.Empty(HomeModel.DayProgramme([Show(1, "uno", Today, [])], Films, Cinemas, Today));
+    }
+
+    [Fact]
+    public void FeaturedFilms_MostScreeningsStillToStart_ThenMostCinemas_ThenTitle()
+    {
+        // Alba has 5 screenings left (3 in uno, 2 in due), Brezza 1, Cielo none.
+        Assert.Equal(["Alba", "Brezza"], Featured(Today, Now).Select(e => e.Film.Title));
+        // Tomorrow Duna has two screenings in two cinemas and Alba one.
+        Assert.Equal(["Duna", "Alba"], Featured(Tomorrow, Now).Select(e => e.Film.Title));
+    }
+
+    [Fact]
+    public void LateInTheDay_AllTheScreeningsOfTheDayAreCounted()
+    {
+        RomeNow night = new(Today, (23 * 60) + 30);
+
+        Assert.Equal(["Alba", "Cielo", "Brezza"], Featured(Today, night).Select(e => e.Film.Title));
+    }
+
+    [Fact]
+    public void FeaturedFilms_StopAtFive()
+    {
+        List<FilmInfo> films = [.. Enumerable.Range(1, 8).Select(i => Film(i, $"Film {i}"))];
+        List<ShowingInfo> showings = [.. films.Select(f => Show(f.Id, "uno", Tomorrow, ["20:00"]))];
+
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(showings, films, Cinemas, Tomorrow);
+
+        Assert.Equal(HomeModel.FeaturedLimit, HomeModel.FeaturedFilms(programme, Tomorrow, Now, Italian).Count);
+    }
+
+    [Fact]
+    public void TheHero_PutsTheCinemaThatStartsFirstOnTop_AndMarksOneNextTicket()
+    {
+        HeroSlide hero = HomeModel.Hero(Featured(Today, Now)[0], Today, Now, Italian);
+
+        // Both cinemas start at 15:20: the name decides.
+        Assert.Equal(["due", "uno"], hero.Rows.Select(r => r.Cinema.Slug));
+        Assert.Equal([TicketState.Next, TicketState.Later], hero.Rows[0].Times.Select(t => t.State));
+        Assert.Equal([TicketState.Later, TicketState.Later, TicketState.Later], hero.Rows[1].Times.Select(t => t.State));
+        Assert.Equal(new HeroLead(HeroLeadKind.Countdown, "15:20", 43, "Cinema Due"), hero.Lead);
+        Assert.Equal(2, hero.CinemaCount);
+        Assert.Equal(0, hero.MoreCinemas);
+    }
+
+    [Fact]
+    public void TheHero_ShowsAtMostTwoCinemas_AndCountsTheOthers()
+    {
+        ShowingInfo[] four = [.. new[] { "uno", "due", "tre", "quattro" }.Select((slug, i) => Show(1, slug, Today, [$"1{6 + i}:00"]))];
+        CinemaInfo[] cinemas = [Uno, Due, Tre, new("quattro", "Cinema Quattro", "Spoleto")];
+
+        HeroSlide hero = HomeModel.Hero(Assert.Single(HomeModel.DayProgramme(four, Films, cinemas, Today)), Today, Now, Italian);
+
+        Assert.Equal(["uno", "due"], hero.Rows.Select(r => r.Cinema.Slug));
+        Assert.Equal(2, hero.MoreCinemas);
+        Assert.Equal(4, hero.CinemaCount);
+    }
+
+    [Fact]
+    public void WithDistances_TheHeroShowsTheNearestCinemas()
+    {
+        ShowingInfo[] four = [.. new[] { "uno", "due", "tre" }.Select((slug, i) => Show(1, slug, Today, [$"1{6 + i}:00"]))];
+        CinemaInfo[] cinemas = [Uno with { DistanceKm = 40 }, Due with { DistanceKm = 12 }, Tre with { DistanceKm = 3 }];
+
+        HeroSlide hero = HomeModel.Hero(Assert.Single(HomeModel.DayProgramme(four, Films, cinemas, Today)), Today, Now, Italian);
+
+        Assert.Equal(["tre", "due"], hero.Rows.Select(r => r.Cinema.Slug));
+        // The next ticket and the sentence are those of the nearest cinema.
+        Assert.Equal(TicketState.Next, hero.Rows[0].Times[0].State);
+        // 18:00 is 203 minutes away: the sentence names the time.
+        Assert.Equal(new HeroLead(HeroLeadKind.NextAt, "18:00", Cinema: "Cinema Tre"), hero.Lead);
+        Assert.Equal(1, hero.MoreCinemas);
+    }
+
+    [Fact]
+    public void TheHero_NamesTheTimeWhenTheNextShowingIsMoreThanTwoHoursAway()
+    {
+        RomeNow morning = new(Today, 8 * 60);
+        ProgrammeEntry brezza = HomeModel.DayProgramme(Showings, Films, Cinemas, Today).Single(e => e.Film.Id == 2);
+
+        Assert.Equal(new HeroLead(HeroLeadKind.NextAt, "16:00", Cinema: "Cinema Uno"), HomeModel.Hero(brezza, Today, morning, Italian).Lead);
+    }
+
+    [Fact]
+    public void TheHeroOfAnotherDay_NamesTheFirstShowing_AndHasNoNextTicket()
+    {
+        HeroSlide hero = HomeModel.Hero(Featured(Tomorrow, Now)[0], Tomorrow, Now, Italian);
+
+        Assert.Equal(new HeroLead(HeroLeadKind.FirstAt, "15:10", Cinema: "Cinema Uno"), hero.Lead);
+        Assert.All(hero.Rows.SelectMany(r => r.Times), t => Assert.Equal(TicketState.Later, t.State));
+    }
+
+    [Fact]
+    public void TheHeroOfAFilmThatIsOver_ShowsItsTimesAsStarted()
+    {
+        ProgrammeEntry cielo = HomeModel.DayProgramme(Showings, Films, Cinemas, Today).Single(e => e.Film.Id == 3);
+
+        HeroSlide hero = HomeModel.Hero(cielo, Today, Now, Italian);
+
+        Assert.Equal(new HeroLead(HeroLeadKind.None), hero.Lead);
+        Assert.Equal([TicketState.Past, TicketState.Past], hero.Rows[0].Times.Select(t => t.State));
+    }
+
+    private static IReadOnlyList<GridCard> Cards(DateOnly date) =>
+        HomeModel.GridCards(HomeModel.DayProgramme(Showings, Films, Cinemas, date), date, Now, Italian);
+
+    private static IReadOnlyList<CinemaBlock> Blocks(IReadOnlyList<CinemaInfo> cinemas) =>
+        HomeModel.CinemaBlocks(cinemas, HomeModel.DayProgramme(Showings, Films, cinemas, Today), Calendar, Today, Now, Italian);
+
+    private static IReadOnlyList<ProgrammeEntry> Featured(DateOnly date, RomeNow now) =>
+        HomeModel.FeaturedFilms(HomeModel.DayProgramme(Showings, Films, Cinemas, date), date, now, Italian);
+
+    private static FilmInfo Film(int id, string title) => new(id, $"film-{id}", title, DurationMinutes: 100);
+
+    private static ShowingInfo Show(int filmId, string cinema, DateOnly date, string[] times, string? language = "ITA", string? format = null, string? room = null) =>
+        new(filmId, cinema, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), times, language, format, room);
+}

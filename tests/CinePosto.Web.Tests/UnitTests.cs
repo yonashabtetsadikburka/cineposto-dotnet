@@ -87,3 +87,104 @@ public sealed class FilmPageTests
         Assert.EndsWith("parola…", cut);
     }
 }
+
+public sealed class PositionTests
+{
+    [Theory]
+    [InlineData("43.1107,12.3882", 43.11, 12.39)]
+    [InlineData("-33.86,151.21", -33.86, 151.21)]
+    [InlineData("43,12", 43, 12)]
+    public void ParsePosition_ReadsTwoInvariantDecimals_Rounded(string text, double latitude, double longitude)
+    {
+        Assert.Equal(new CinePosto.Web.Catalog.GeoPoint(latitude, longitude), SitePreferences.ParsePosition(text));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("43.1")]
+    [InlineData("43,1;12,4")]
+    [InlineData("91,12")]
+    [InlineData("43,181")]
+    [InlineData("NaN,12")]
+    [InlineData("1e2,12")]
+    [InlineData("43.1,12.4,7")]
+    public void ParsePosition_RejectsAnythingElse(string? text)
+    {
+        Assert.Null(SitePreferences.ParsePosition(text));
+    }
+
+    [Fact]
+    public void FormatPosition_WritesAboutOneKilometre()
+    {
+        Assert.Equal("43.11,12.39", SitePreferences.FormatPosition(new CinePosto.Web.Catalog.GeoPoint(43.1107, 12.3882)));
+        Assert.Equal("-0.5,0", SitePreferences.FormatPosition(new CinePosto.Web.Catalog.GeoPoint(-0.5, 0)));
+    }
+}
+
+public sealed class DisplayTitleTests
+{
+    // The cases of web/tests/home.test.mjs: the server and the scripts write a title the same way.
+    [Theory]
+    [InlineData("SE DOMANI NON TORNO", "Se domani non torno")]
+    [InlineData("L'AMORE È CIECO", "L'amore è cieco")]
+    [InlineData("DUNE: PARTE III", "Dune: Parte III")]
+    [InlineData("ROCKY IV", "Rocky IV")]
+    [InlineData("IO VI AMO", "Io vi amo")]
+    [InlineData("GODZILLA 3D - LA FINE", "Godzilla 3D - La fine")]
+    [InlineData("M.A.S.H.", "M.A.S.H.")]
+    [InlineData("HEXE: il Regno delle Streghe", "HEXE: il Regno delle Streghe")]
+    [InlineData("Wild Horse Nine", "Wild Horse Nine")]
+    [InlineData("M", "M")]
+    [InlineData("", "")]
+    public void Of_WritesCapitalTitlesInSentenceCase_AndLeavesTheOthers(string title, string expected)
+    {
+        Assert.Equal(expected, DisplayTitle.Of(title));
+    }
+}
+
+public sealed class RomeClockTests
+{
+    private sealed class Clock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Theory]
+    // Summer time: UTC+2. Late in the evening in UTC is already the next day in Rome.
+    [InlineData("2026-09-22T12:37:00Z", "2026-09-22", 877)]
+    [InlineData("2026-09-22T22:30:00Z", "2026-09-23", 30)]
+    // Winter time: UTC+1.
+    [InlineData("2026-12-08T23:15:00Z", "2026-12-09", 15)]
+    public void Now_IsTheDayAndTheMinutesInRome(string utc, string day, int minutes)
+    {
+        RomeNow now = RomeClock.Now(new Clock(DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture)));
+
+        Assert.Equal(new RomeNow(DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture), minutes), now);
+    }
+
+    [Fact]
+    public void DefaultDay_IsToday_ElseTheNextDayWithShowings_ElseTheLastOne()
+    {
+        DateOnly today = new(2026, 9, 23);
+
+        Assert.Equal(today, RomeClock.DefaultDay([today.AddDays(-1), today], today));
+        Assert.Equal(today.AddDays(2), RomeClock.DefaultDay([today.AddDays(-1), today.AddDays(2)], today));
+        Assert.Equal(today.AddDays(-1), RomeClock.DefaultDay([today.AddDays(-2), today.AddDays(-1)], today));
+        Assert.Equal(today, RomeClock.DefaultDay([], today));
+    }
+
+    [Fact]
+    public void TheNamesOfADay_FollowTheLanguage()
+    {
+        DateOnly day = new(2026, 9, 22);
+        System.Globalization.CultureInfo italian = System.Globalization.CultureInfo.GetCultureInfo("it-IT");
+        System.Globalization.CultureInfo english = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+        Assert.Equal("Mar", RomeClock.ShortWeekday(day, italian));
+        Assert.Equal("Tue", RomeClock.ShortWeekday(day, english));
+        Assert.Equal("martedì 22 settembre", RomeClock.LongDate(day, italian));
+        Assert.Equal("22 set", RomeClock.DayMonth(day, italian));
+        Assert.Equal("22/09/2026", RomeClock.FullDate(day, italian));
+    }
+}

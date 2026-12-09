@@ -122,7 +122,7 @@ internal static class ScraperApp
                 return ExitDatabase;
             }
 
-            SqliteShowtimeStore store = new(db);
+            SqliteShowtimeStore store = new(db, clock);
 
             // Done on every run, also without a token: what was looked up too long ago must not be kept.
             int expired = await store.ExpireBackdropsAsync(clock.GetUtcNow() - BackdropEnricher.MaxAge, cancellationToken).ConfigureAwait(false);

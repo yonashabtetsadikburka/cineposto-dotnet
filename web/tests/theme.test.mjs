@@ -65,6 +65,10 @@ test('the texts of the hero are readable on its dark background', () => {
   }
 });
 
+test('the initials on the color of a chain are readable', () => {
+  for (const chain of ['chain-uci', 'chain-thespace']) assertReadable(dark, 'chain', 'onchain', chain);
+});
+
 test('the gold countdown is readable text in both themes', () => {
   for (const surface of ['bg', 'surf']) {
     assertReadable(dark, 'dark', 'gold', surface);

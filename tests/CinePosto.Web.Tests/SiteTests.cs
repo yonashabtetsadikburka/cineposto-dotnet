@@ -148,7 +148,6 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         Assert.Contains("<html lang=\"en\" data-theme=\"light\">", body);
         Assert.Contains("<title>Films showing — CinePosto</title>", body);
         Assert.Contains("<option value=\"Città di Castello\" selected=\"selected\">Città di Castello</option>", body);
-        Assert.Contains("data-city=\"Città di Castello\"", body);
     }
 
     [Fact]
@@ -156,7 +155,6 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     {
         (_, string body, _) = await Site.GetAsync("/", "cp_city=Gubbio");
 
-        Assert.Contains("data-city=\"\"", body);
         Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Umbria</span>", body);
     }
 
@@ -165,9 +163,12 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     {
         HttpResponseMessage response = await PostPreferencesAsync(("citta", ""), ("ritorno", "/"));
 
-        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
-        Assert.StartsWith("cp_city=;", cookie);
-        Assert.Contains("expires=Thu, 01 Jan 1970", cookie);
+        // A city and a position exclude each other: both cookies go.
+        List<string> cookies = [.. response.Headers.GetValues("Set-Cookie").Order(StringComparer.Ordinal)];
+        Assert.Equal(2, cookies.Count);
+        Assert.StartsWith("cp_city=;", cookies[0]);
+        Assert.StartsWith("cp_pos=;", cookies[1]);
+        Assert.All(cookies, c => Assert.Contains("expires=Thu, 01 Jan 1970", c));
     }
 
     [Theory]
@@ -182,6 +183,39 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
 
         Assert.Equal(HttpStatusCode.SeeOther, response.StatusCode);
         Assert.Equal("/", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task NearMe_KeepsTheRoundedPosition_AndForgetsTheCity()
+    {
+        HttpResponseMessage response = await PostPreferencesAsync(("lat", "43.11074"), ("lon", "12.38823"), ("ritorno", "/"));
+
+        List<string> cookies = [.. response.Headers.GetValues("Set-Cookie").Order(StringComparer.Ordinal)];
+        Assert.Equal(2, cookies.Count);
+        Assert.StartsWith("cp_city=;", cookies[0]);
+        Assert.StartsWith("cp_pos=43.11%2C12.39;", cookies[1]);
+        Assert.Contains("max-age=2592000", cookies[1]);
+        Assert.Contains("httponly", cookies[1]);
+    }
+
+    [Theory]
+    [InlineData("91", "12")]
+    [InlineData("43.1", "")]
+    [InlineData("quarantatré", "12")]
+    public async Task AnInvalidPosition_IsIgnored(string lat, string lon)
+    {
+        HttpResponseMessage response = await PostPreferencesAsync(("lat", lat), ("lon", lon), ("ritorno", "/"));
+
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task TheNearMeOption_SentAsACity_ChangesNothing()
+    {
+        // Without the script the form of the header can send the option itself: it is not a city.
+        HttpResponseMessage response = await PostPreferencesAsync(("citta", "__vicino"), ("ritorno", "/"));
+
+        Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
     [Fact]

@@ -26,4 +26,13 @@ public sealed record Cinema
 
     /// <summary>Official website of the cinema, when known.</summary>
     public string? Website { get; init; }
+
+    /// <summary>The chain the cinema belongs to (<see cref="CinemaChains"/>), or <see langword="null"/> for an independent one.</summary>
+    public string? Chain { get; init; }
+
+    /// <summary>
+    /// When the showings of the cinema were last replaced by a successful scrape, or <see langword="null"/> when that never
+    /// happened. Set by the store, not by the catalog.
+    /// </summary>
+    public DateTimeOffset? ShowingsUpdatedAt { get; init; }
 }

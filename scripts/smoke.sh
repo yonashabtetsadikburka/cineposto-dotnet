@@ -185,6 +185,9 @@ expect_data "films (uci)" 22 /api/v1/films "Il Gatto del Faro"
 expect_data "showings" 23 /api/v1/showings "clarici-foligno"
 expect_data "showings (uci)" 23 /api/v1/showings "uci-perugia"
 expect_data "cinemas (the space)" 21 /api/v1/cinemas "the-space-terni"
+expect_data "cinemas (chain)" 21 /api/v1/cinemas '"chain":"uci"'
+expect_data "cinemas (distance)" 21 '/api/v1/cinemas?lat=43.11&lon=12.39' '"distanceKm":'
+expect_data "calendar" 23 /api/v1/calendar '"date":"2026-09-22"'
 expect_data "films (the space)" 22 /api/v1/films "La Mappa di Vetro"
 expect_data "showings (the space)" 23 /api/v1/showings "the-space-corciano"
 expect_data "films (backdrop)" 22 /api/v1/films "https://example.test/tmdb/w1280/mappa-search.jpg"
@@ -192,7 +195,11 @@ expect_data "films (backdrop)" 22 /api/v1/films "https://example.test/tmdb/w1280
 step "6/10 web app"
 BASE="$WEB"
 expect_data "home page" 30 / '/js/app.js'
-expect_data "web script" 30 /js/app.js "renderHome"
+# The home is drawn by the server: the hero, the day bar and the programme of each cinema are in the page itself.
+expect_data "home (hero)" 32 / '<section class="hero"'
+expect_data "home (cinemas)" 32 / 'class="cinema-avatar chain-uci"'
+expect_data "home (a day)" 32 '/?giorno=2026-09-22' '<div class="film-grid">'
+expect_data "web script" 30 /js/app.js "enhanceHome"
 expect_data "italian texts" 30 /i18n/it.json '"nav.home"'
 expect_data "english texts" 30 /i18n/en.json '"nav.home"'
 expect_data "tmdb logo" 30 /assets/tmdb.svg "<svg"

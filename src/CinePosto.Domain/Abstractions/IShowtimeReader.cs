@@ -20,6 +20,12 @@ public interface IShowtimeReader
     /// <summary>Returns the showings matching every filter that is set, ordered by date and cinema.</summary>
     Task<IReadOnlyList<Showing>> GetShowingsAsync(DateOnly? date, string? cinemaSlug, int? filmId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Returns the days that have showings with at least one start time, in date order, each with its cinemas ordered by
+    /// slug. Lets a page find "the next day with something" without reading every showing.
+    /// </summary>
+    Task<IReadOnlyList<CalendarDay>> GetCalendarAsync(CancellationToken cancellationToken);
+
     /// <summary>Returns the row counts of the stored catalog.</summary>
     Task<DatasetInfo> GetDatasetInfoAsync(CancellationToken cancellationToken);
 }

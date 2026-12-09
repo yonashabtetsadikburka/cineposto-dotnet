@@ -20,7 +20,7 @@ public sealed class CinemaModel(CatalogClient catalog, Translations translations
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        CinemaSummary? cinema = Cinemas.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.Ordinal));
+        CinemaInfo? cinema = Cinemas.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.Ordinal));
         if (cinema is null)
         {
             return NotFound();

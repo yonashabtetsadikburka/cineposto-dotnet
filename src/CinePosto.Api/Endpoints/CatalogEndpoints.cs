@@ -1,5 +1,6 @@
 using System.Globalization;
 using CinePosto.Domain.Abstractions;
+using CinePosto.Domain.Geo;
 using CinePosto.Domain.Models;
 
 namespace CinePosto.Api.Endpoints;
@@ -14,14 +15,39 @@ internal static class CatalogEndpoints
         api.MapGet("/films", GetFilmsAsync);
         api.MapGet("/films/{slug}", GetFilmAsync);
         api.MapGet("/showings", GetShowingsAsync);
+        api.MapGet("/calendar", GetCalendarAsync);
         api.MapGet("/admin/dataset-info", GetDatasetInfoAsync);
         return app;
     }
 
-    internal static async Task<IResult> GetCinemasAsync(IShowtimeReader reader, CancellationToken cancellationToken)
+    /// <summary>
+    /// Every cinema, ordered by name. With <c>lat</c> and <c>lon</c> (decimal degrees, both or neither) each cinema has its
+    /// distance from that point and the list is ordered by distance, then by name. 400 <c>invalid_position</c> otherwise.
+    /// </summary>
+    internal static async Task<IResult> GetCinemasAsync(IShowtimeReader reader, string? lat, string? lon, CancellationToken cancellationToken)
     {
+        if (!TryParsePosition(lat, lon, out (double Latitude, double Longitude)? from))
+        {
+            return Results.Json(new ErrorBody("invalid_position"), statusCode: StatusCodes.Status400BadRequest);
+        }
+
         IReadOnlyList<Cinema> cinemas = await reader.GetCinemasAsync(cancellationToken);
-        return Results.Ok(cinemas.Select(CinemaDto.From));
+        if (from is not (double latitude, double longitude))
+        {
+            return Results.Ok(cinemas.Select(c => CinemaDto.From(c)));
+        }
+
+        return Results.Ok(cinemas
+            .Select(c => CinemaDto.From(c, GeoDistance.Kilometres(latitude, longitude, c.Latitude, c.Longitude)))
+            .OrderBy(c => c.DistanceKm)
+            .ThenBy(c => c.Name, StringComparer.Ordinal));
+    }
+
+    /// <summary>The days that have showings, and the cinemas of each day.</summary>
+    internal static async Task<IResult> GetCalendarAsync(IShowtimeReader reader, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<CalendarDay> days = await reader.GetCalendarAsync(cancellationToken);
+        return Results.Ok(days.Select(CalendarDayDto.From));
     }
 
     internal static async Task<IResult> GetFilmsAsync(IShowtimeReader reader, string? date, CancellationToken cancellationToken)
@@ -87,6 +113,30 @@ internal static class CatalogEndpoints
         if (DateOnly.TryParseExact(value, ShowingDto.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly parsed))
         {
             date = parsed;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Parses an optional position given as two invariant decimal numbers. Neither is valid and yields
+    /// <see langword="null"/>; only one of them, a text that is not a number, or a point off the Earth is not valid.
+    /// </summary>
+    internal static bool TryParsePosition(string? lat, string? lon, out (double Latitude, double Longitude)? position)
+    {
+        position = null;
+        if (string.IsNullOrEmpty(lat) && string.IsNullOrEmpty(lon))
+        {
+            return true;
+        }
+
+        const NumberStyles style = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+        if (double.TryParse(lat, style, CultureInfo.InvariantCulture, out double latitude)
+            && double.TryParse(lon, style, CultureInfo.InvariantCulture, out double longitude)
+            && GeoDistance.IsValid(latitude, longitude))
+        {
+            position = (latitude, longitude);
             return true;
         }
 

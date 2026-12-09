@@ -2,6 +2,7 @@ using CinePosto.Domain.Abstractions;
 using CinePosto.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CinePosto.Infrastructure;
 
@@ -15,6 +16,7 @@ public static class ServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
 
         services.AddDbContext<CinePostoDbContext>(options => options.UseSqlite(CinePostoDatabase.BuildConnectionString(databasePath)));
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<SqliteShowtimeStore>();
         services.AddScoped<IShowtimeReader>(provider => provider.GetRequiredService<SqliteShowtimeStore>());
         services.AddScoped<IScrapeResultWriter>(provider => provider.GetRequiredService<SqliteShowtimeStore>());

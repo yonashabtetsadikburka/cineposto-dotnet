@@ -13,13 +13,17 @@ public sealed class SiteSettingsTests
         (HttpStatusCode filmStatus, string filmBody, _) = await site.GetAsync($"/film/{TestSite.KnownFilm}");
         (HttpStatusCode cinemaStatus, _, _) = await site.GetAsync("/cinema/uci-perugia");
         (HttpStatusCode homeStatus, string homeBody, _) = await site.GetAsync("/");
+        (HttpStatusCode listStatus, string listBody, _) = await site.GetAsync("/cinema");
         (HttpStatusCode proxyStatus, string proxyBody, _) = await site.GetAsync("/api/v1/films");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, filmStatus);
         Assert.Contains("Programmazione non disponibile", filmBody);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, cinemaStatus);
-        Assert.Equal(HttpStatusCode.OK, homeStatus);
-        Assert.Contains("<option value=\"\" selected=\"selected\">Tutta l’Umbria</option>", homeBody);
+        // The home is drawn here and needs the data; the list of cinemas is still drawn by its script.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, homeStatus);
+        Assert.Contains("Programmazione non disponibile", homeBody);
+        Assert.Equal(HttpStatusCode.OK, listStatus);
+        Assert.Contains("<option value=\"\" selected=\"selected\">Tutta l’Umbria</option>", listBody);
         Assert.Equal(HttpStatusCode.BadGateway, proxyStatus);
         Assert.Equal("{\"code\":\"api_unavailable\"}", proxyBody);
     }

@@ -20,8 +20,35 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     /// <summary>The cities that have a cinema, in alphabetical order. Empty when the Api could not be read.</summary>
     public IReadOnlyList<string> Cities { get; private set; } = [];
 
-    /// <summary>The chosen city, when it still has a cinema; empty for the whole region.</summary>
+    /// <summary>The chosen city, when it still has a cinema; empty for the whole region or a position.</summary>
     public string City => Cities.Contains(Preferences.City, StringComparer.Ordinal) ? Preferences.City : string.Empty;
+
+    /// <summary>True when the visitor chose "near me" and the position is known.</summary>
+    public bool NearMe => Preferences.Position is not null;
+
+    /// <summary>
+    /// Where distances are measured from: the position of the visitor, else the middle of the cinemas of the chosen city,
+    /// else nowhere (no distance is shown).
+    /// </summary>
+    public GeoPoint? ReferencePoint
+    {
+        get
+        {
+            if (Preferences.Position is GeoPoint position)
+            {
+                return position;
+            }
+
+            List<CinemaInfo> inCity = [.. Cinemas.Where(c => City.Length > 0 && string.Equals(c.City, City, StringComparison.Ordinal))];
+            return inCity.Count == 0 ? null : new GeoPoint(inCity.Average(c => c.Latitude), inCity.Average(c => c.Longitude));
+        }
+    }
+
+    /// <summary>What the location control of the header says: "near me", the city, or the region.</summary>
+    public string LocationLabel => NearMe ? T["topbar.nearMe"] : City.Length > 0 ? City : T["topbar.allRegionShort"];
+
+    /// <summary>The culture of the language of the visitor, for names of days and for sorting.</summary>
+    public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(Preferences.Language == "en" ? "en-GB" : "it-IT");
 
     /// <summary>Which script draws the content (<c>data-page</c> of the body).</summary>
     public abstract string PageName { get; }
@@ -56,7 +83,7 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     protected CatalogClient Catalog { get; } = catalog;
 
     /// <summary>The cinemas read by <see cref="PrepareAsync"/>; empty when the Api could not be read.</summary>
-    protected IReadOnlyList<CinemaSummary> Cinemas { get; private set; } = [];
+    protected IReadOnlyList<CinemaInfo> Cinemas { get; private set; } = [];
 
     /// <summary>True when the Api could not be read while preparing the page.</summary>
     protected bool CatalogUnavailable { get; private set; }
@@ -82,8 +109,7 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
             CatalogUnavailable = true;
         }
 
-        System.Globalization.CultureInfo culture = System.Globalization.CultureInfo.GetCultureInfo(Preferences.Language == "en" ? "en-GB" : "it-IT");
         Cities = [.. Cinemas.Select(c => c.City).Where(c => !string.IsNullOrEmpty(c)).Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Create(culture, ignoreCase: false))];
+            .Order(StringComparer.Create(Culture, ignoreCase: false))];
     }
 }

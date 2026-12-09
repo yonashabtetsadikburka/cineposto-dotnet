@@ -4,7 +4,7 @@
     var t = site.T;
     bool light = site.Preferences.Theme == CinePosto.Web.Preferences.SitePreferences.Light;
     string otherLanguage = site.Preferences.Language == "it" ? "en" : "it";
-    string cityLabel = site.City.Length > 0 ? site.City : t["topbar.allRegionShort"];
+    string cityLabel = site.LocationLabel;
     string? Current(string section) => site.Section == section ? "page" : null;
 }
 <!DOCTYPE html>
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="/css/responsive.css" />
   @await RenderSectionAsync("Head", required: false)
 </head>
-<body data-page="@site.PageName" data-slug="@site.Slug" data-city="@site.City">
+<body data-page="@site.PageName" data-slug="@site.Slug">
   <a class="skip-link" href="#main">@t["app.skip"]</a>
 
   <!-- One row at every width. The order of the elements is the order on screen, so the keyboard follows the eye. -->
@@ -78,8 +78,12 @@
             <svg class="icon city-pin" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5" stroke-width="2"/></svg>
             <span class="city-name" aria-hidden="true">@cityLabel</span>
             <svg class="icon city-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 9l6 6 6-6"/></svg>
-            <select id="citySelect" name="citta">
-              <option value="" selected="@(site.City.Length == 0)">@t["topbar.allRegion"]</option>
+            <select id="citySelect" name="citta" data-near-label="@t["topbar.nearMe"]">
+              @if (site.NearMe)
+              {
+              <option value="@CinePosto.Web.Preferences.SitePreferences.NearMeValue" selected>@t["topbar.nearMe"]</option>
+              }
+              <option value="" selected="@(!site.NearMe && site.City.Length == 0)">@t["topbar.allRegion"]</option>
               @foreach (string city in site.Cities)
               {
               <option value="@city" selected="@(city == site.City)">@city</option>
@@ -87,6 +91,13 @@
             </select>
           </label>
           <noscript><button type="submit" class="control control-text">@t["topbar.citySubmit"]</button></noscript>
+        </form>
+
+        <!-- "Near me": sent by the script only after the browser asked for consent and gave a position. -->
+        <form class="near-form" id="nearForm" method="post" action="/preferenze" hidden>
+          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
+          <input type="hidden" name="lat" />
+          <input type="hidden" name="lon" />
         </form>
 
         <form class="pref-form header-pref" method="post" action="/preferenze">
@@ -129,6 +140,8 @@
         </form>
       </div>
     </div>
+    <!-- Says what happened to "near me". Always in the page, so screen readers announce its changes. -->
+    <p class="location-status container" id="locationStatus" role="status"></p>
   </header>
 
   <main id="main" class="site-main" tabindex="-1">

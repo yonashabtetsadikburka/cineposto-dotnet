@@ -14,11 +14,13 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     private const string TimeFormat = "HH:mm";
 
     private readonly CinePostoDbContext _db;
+    private readonly TimeProvider _clock;
 
-    /// <summary>Creates a store over the given context.</summary>
-    public SqliteShowtimeStore(CinePostoDbContext db)
+    /// <summary>Creates a store over the given context. The clock dates the replacement of the showings of a cinema.</summary>
+    public SqliteShowtimeStore(CinePostoDbContext db, TimeProvider? clock = null)
     {
         _db = db;
+        _clock = clock ?? TimeProvider.System;
     }
 
     /// <inheritdoc />
@@ -29,7 +31,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        await UpsertCinemaAsync(cinema, cancellationToken).ConfigureAwait(false);
+        CinemaEntity cinemaRow = await UpsertCinemaAsync(cinema, cancellationToken).ConfigureAwait(false);
 
         bool failedWithoutFilms = result.Errors.Count > 0 && result.Films.Count == 0;
         if (failedWithoutFilms)
@@ -42,6 +44,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         }
 
         await _db.Showings.Where(s => s.CinemaSlug == cinema.Slug).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        cinemaRow.ShowingsUpdatedAtUtc = _clock.GetUtcNow().UtcDateTime;
 
         // Two scraped films can be the same film row, so their showings are gathered per row before being merged.
         Dictionary<string, FilmEntity> films = new(StringComparer.Ordinal);
@@ -110,7 +113,28 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             Latitude = c.Latitude,
             Longitude = c.Longitude,
             Website = c.Website,
+            Chain = c.Chain,
+            ShowingsUpdatedAt = c.ShowingsUpdatedAtUtc is DateTime updated
+                ? new DateTimeOffset(DateTime.SpecifyKind(updated, DateTimeKind.Utc))
+                : null,
         }).ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CalendarDay>> GetCalendarAsync(CancellationToken cancellationToken)
+    {
+        // A showing whose times are an empty list does not put its cinema on the day.
+        var pairs = await _db.Showings.AsNoTracking()
+            .Where(s => s.TimesJson != "[]")
+            .Select(s => new { s.Date, s.CinemaSlug })
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return pairs
+            .GroupBy(p => p.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new CalendarDay(g.Key, [.. g.Select(p => p.CinemaSlug).Order(StringComparer.Ordinal)]))
+            .ToList();
     }
 
     /// <inheritdoc />
@@ -243,12 +267,12 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         return JsonSerializer.Deserialize<List<string>>(json) ?? [];
     }
 
-    private async Task UpsertCinemaAsync(Cinema cinema, CancellationToken cancellationToken)
+    private async Task<CinemaEntity> UpsertCinemaAsync(Cinema cinema, CancellationToken cancellationToken)
     {
         CinemaEntity? entity = await _db.Cinemas.FindAsync([cinema.Slug], cancellationToken).ConfigureAwait(false);
         if (entity is null)
         {
-            _db.Cinemas.Add(new CinemaEntity
+            entity = new CinemaEntity
             {
                 Slug = cinema.Slug,
                 Name = cinema.Name,
@@ -258,8 +282,10 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
                 Latitude = cinema.Latitude,
                 Longitude = cinema.Longitude,
                 Website = cinema.Website,
-            });
-            return;
+                Chain = cinema.Chain,
+            };
+            _db.Cinemas.Add(entity);
+            return entity;
         }
 
         entity.Name = cinema.Name;
@@ -269,6 +295,9 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         entity.Latitude = cinema.Latitude;
         entity.Longitude = cinema.Longitude;
         entity.Website = cinema.Website ?? entity.Website;
+        // The chain comes from the catalog, which is the reference: a cinema that leaves a chain loses it.
+        entity.Chain = cinema.Chain;
+        return entity;
     }
 
     private async Task<FilmEntity> UpsertFilmAsync(ScrapedFilm scraped, Dictionary<string, FilmEntity> seen, CancellationToken cancellationToken)
