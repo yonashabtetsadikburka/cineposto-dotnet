@@ -209,6 +209,9 @@ function Invoke-Smoke {
     Test-Data 'showings' 23 '/api/v1/showings' 'clarici-foligno'
     Test-Data 'showings (uci)' 23 '/api/v1/showings' 'uci-perugia'
     Test-Data 'cinemas (the space)' 21 '/api/v1/cinemas' 'the-space-terni'
+    Test-Data 'cinemas (chain)' 21 '/api/v1/cinemas' '"chain":"uci"'
+    Test-Data 'cinemas (distance)' 21 '/api/v1/cinemas?lat=43.11&lon=12.39' '"distanceKm":'
+    Test-Data 'calendar' 23 '/api/v1/calendar' '"date":"2026-09-22"'
     Test-Data 'films (the space)' 22 '/api/v1/films' 'La Mappa di Vetro'
     Test-Data 'showings (the space)' 23 '/api/v1/showings' 'the-space-corciano'
     Test-Data 'films (backdrop)' 22 '/api/v1/films' 'https://example.test/tmdb/w1280/mappa-search.jpg'
@@ -217,7 +220,11 @@ function Invoke-Smoke {
     $script:Base = $web
     $script:Service = 'web'
     Test-Data 'home page' 30 '/' '/js/app.js'
-    Test-Data 'web script' 30 '/js/app.js' 'renderHome'
+    # The home is drawn by the server: the hero, the day bar and the programme of each cinema are in the page itself.
+    Test-Data 'home (hero)' 32 '/' '<section class="hero"'
+    Test-Data 'home (cinemas)' 32 '/' 'class="cinema-avatar chain-uci"'
+    Test-Data 'home (a day)' 32 '/?giorno=2026-09-22' '<div class="film-grid">'
+    Test-Data 'web script' 30 '/js/app.js' 'enhanceHome'
     Test-Data 'italian texts' 30 '/i18n/it.json' '"nav.home"'
     Test-Data 'english texts' 30 '/i18n/en.json' '"nav.home"'
     Test-Data 'tmdb logo' 30 '/assets/tmdb.svg' '<svg'
