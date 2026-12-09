@@ -98,7 +98,7 @@ User accounts, ticket purchase or payments, ratings and reviews, price data, nat
 - How long are past showings kept (if at all)?
 - ~~Is UCI included, given that its API is undocumented? Check its terms first.~~ Checked on 2026-11-28 and not cleared. Decided by the owner: the connector stays, and UCI does not run in live mode (section 9).
 - Local database: SQLite or a containerized server database? Decided in a later ADR.
-- Frontend framework: Blazor or React?
+- ~~Frontend framework: Blazor or React?~~ Neither: pages drawn on the server with ASP.NET Core Razor Pages, decided on 2026-12-08 (ADR 0004).
 - ~~Is the TMDb backdrop worth keeping, given the attribution and non-commercial constraints?~~ Yes, decided by the owner on 2026-11-27: see section 9.
 
 ## 9. Source terms checks (NFR-07)
