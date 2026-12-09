@@ -239,6 +239,15 @@ svg.menu-icon-close,
 
 .site-header.is-menu-open svg.menu-icon-close { display: inline-block; }
 
+/* What happened to "near me". Empty most of the time, but always there, so that its changes are announced. */
+.location-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.location-status:not(:empty) { padding-top: 6px; padding-bottom: 10px; }
+
 /* --- Menu of phones --- */
 .menu-panel {
   padding: 4px 16px 16px;

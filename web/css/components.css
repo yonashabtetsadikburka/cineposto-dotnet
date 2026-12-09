@@ -55,7 +55,7 @@
 .ticket.is-more { min-width: 56px; color: var(--muted); }
 .ticket.is-more::before { border-color: var(--line); }
 
-.ticket-vo { font-size: 12px; letter-spacing: 0.04em; }
+.ticket-mark { font-size: 12px; letter-spacing: 0.04em; }
 
 /* --- Links and buttons --- */
 .text-link {

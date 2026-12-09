@@ -31,7 +31,7 @@ function cinemaCard(cinema, showingCount) {
 
 export async function renderCinema(view, query, helpers) {
   const slug = query.get('slug');
-  return slug ? renderDetail(view, slug, helpers) : renderList(view, helpers);
+  return slug ? renderDetail(view, slug, helpers, query.get('giorno')) : renderList(view, helpers);
 }
 
 async function renderList(view, { showLoading, showError, showNoData }) {
@@ -90,7 +90,8 @@ async function renderList(view, { showLoading, showError, showNoData }) {
   await load();
 }
 
-async function renderDetail(view, slug, { showLoading, showError }) {
+/** `day` (yyyy-MM-dd) opens the page on that day when the cinema has showings then, as the start times of the home ask. */
+async function renderDetail(view, slug, { showLoading, showError }, day = null) {
   showLoading(view, t('state.loadingSchedule'));
   try {
     const catalog = await loadCatalog();
@@ -103,7 +104,7 @@ async function renderDetail(view, slug, { showLoading, showError }) {
     const showings = catalog.showingsOfCinema(slug);
     const dates = [...new Set(showings.map((s) => s.date))].sort();
     const today = todayStr();
-    let selected = dates.includes(today) ? today : (dates.find((d) => d >= today) ?? dates[dates.length - 1]);
+    let selected = dates.includes(day) ? day : dates.includes(today) ? today : (dates.find((d) => d >= today) ?? dates[dates.length - 1]);
 
     view.innerHTML = `
       <a class="back-link" href="${cinemasUrl()}">${ICONS.chevL} ${esc(t('cinema.all'))}</a>
@@ -143,7 +144,7 @@ async function renderDetail(view, slug, { showLoading, showError }) {
         }
         chips.sort((a, b) => a.time.localeCompare(b.time));
         const buy = list.find((s) => s.sourceUrl)?.sourceUrl;
-        return `<div class="result">
+        return `<div class="result" id="film-${esc(film.slug)}">
           ${film.poster ? `<img class="result-poster" src="${esc(film.poster)}" alt="" data-initial="${esc(film.title[0])}" loading="lazy" />` : `<div class="result-poster ph">${esc(film.title[0])}</div>`}
           <div class="result-info">
             <a class="result-title" href="${esc(filmUrl(film))}">${esc(film.title)}</a>
@@ -156,6 +157,8 @@ async function renderDetail(view, slug, { showLoading, showError }) {
       }).join('') : `<p class="empty-text">${esc(t('cinema.noShowingsOnDate'))}</p>`;
     };
     paintFilms();
+    // A start time of the home leads here with #film-{slug}: the film exists only once the script has drawn it.
+    if (location.hash.startsWith('#film-')) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'start' });
     view.querySelectorAll('#cinemaDates .pill').forEach((pill) => pill.addEventListener('click', () => {
       selected = pill.dataset.date;
       view.querySelectorAll('#cinemaDates .pill').forEach((p) => p.removeAttribute('aria-current'));
@@ -163,6 +166,6 @@ async function renderDetail(view, slug, { showLoading, showError }) {
       paintFilms();
     }));
   } catch (e) {
-    showError(view, e, () => renderDetail(view, slug, { showLoading, showError }));
+    showError(view, e, () => renderDetail(view, slug, { showLoading, showError }, day));
   }
 }

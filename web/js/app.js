@@ -2,7 +2,7 @@
 // <body data-page> which script draws the content; this module starts it, and runs what every page shares: the
 // header (search, menu, city, theme) and the shared states (loading, error, empty).
 // The language is the one of <html lang>: changing it is a form sent to the server, which draws the page again.
-import { renderHome } from './home.js';
+import { enhanceHome } from './home.js';
 import { renderFilm } from './film.js';
 import { renderCerca } from './cerca.js';
 import { renderMappa } from './mappa.js';
@@ -10,7 +10,6 @@ import { renderCinema } from './cinema.js';
 import { renderFilms } from './films.js';
 import { loadCatalog } from './data.js';
 import { searchFilms, searchCinemas, MIN_QUERY_LENGTH } from './search.js';
-import { setCity } from './city.js';
 import { t, getLocale, loadLanguage, pickLanguage } from './i18n.js';
 import { esc } from './util.js';
 import { filmUrl, cinemaUrl, searchUrl } from './urls.js';
@@ -45,7 +44,7 @@ async function renderPage() {
   const slug = document.body.dataset.slug;
   if (slug) params.set('slug', slug);
   const pages = {
-    home: () => renderHome(view, helpers),
+    home: () => enhanceHome(view),
     films: () => renderFilms(view, helpers),
     film: () => renderFilm(view, params, helpers),
     search: () => renderCerca(view, params, helpers),
@@ -100,9 +99,36 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
 }).observe(header);
 
-// ---- City: the select sends its form at once; the server remembers the choice. ----
+// ---- Location: a city, or "near me". The select sends its form at once; the server remembers the choice. ----
+// "Near me" asks the browser for the position only when the visitor picks it, never on load. The server receives it
+// rounded and computes the distances.
 const citySelect = document.getElementById('citySelect');
-citySelect.addEventListener('change', () => citySelect.form.requestSubmit());
+const nearForm = document.getElementById('nearForm');
+const locationStatus = document.getElementById('locationStatus');
+const NEAR_ME = '__vicino';
+let chosenLocation = citySelect.value;
+
+if ('geolocation' in navigator && !citySelect.querySelector(`option[value="${NEAR_ME}"]`)) {
+  citySelect.prepend(new Option(citySelect.dataset.nearLabel, NEAR_ME));
+}
+
+function askPosition() {
+  locationStatus.textContent = t('topbar.nearMeWorking');
+  navigator.geolocation.getCurrentPosition((position) => {
+    nearForm.elements.lat.value = position.coords.latitude.toFixed(2);
+    nearForm.elements.lon.value = position.coords.longitude.toFixed(2);
+    nearForm.requestSubmit();
+  }, () => {
+    // Refused or not available: the previous choice stays, and the visitor is told why nothing changed.
+    citySelect.value = chosenLocation;
+    locationStatus.textContent = t('topbar.nearMeDenied');
+  }, { maximumAge: 10 * 60 * 1000, timeout: 15 * 1000 });
+}
+
+citySelect.addEventListener('change', () => {
+  if (citySelect.value === NEAR_ME) askPosition();
+  else citySelect.form.requestSubmit();
+});
 
 // ---- Theme: switched without reloading; the same cookie as the form, so the server draws the next page in it. ----
 function paintTheme() {
@@ -221,9 +247,7 @@ liveBox.addEventListener('click', () => closeLive());
 // ---- Images ----
 // Posters and backdrops come from the data source, so an address can be broken. A failed poster is replaced by
 // the placeholder with the initial of the title, and a failed background is simply removed.
-document.addEventListener('error', (event) => {
-  const img = event.target;
-  if (!(img instanceof HTMLImageElement)) return;
+function replaceBrokenImage(img) {
   const initial = img.dataset.initial || '?';
   const replaceWith = (className) => {
     const placeholder = document.createElement('span');
@@ -235,8 +259,20 @@ document.addEventListener('error', (event) => {
   if (img.classList.contains('poster-art')) replaceWith('poster-art placeholder');
   else if (img.classList.contains('result-poster')) replaceWith('result-poster ph');
   else if (img.closest('.live-item')) replaceWith('live-ph');
-  else if (img.matches('.hero-art, .hero-poster, .hero-bg, .hero-fg')) img.remove();
+  else if (img.matches('.hero-art, .hero-poster, .hero-bg, .hero-fg')) {
+    // Without any picture left, the frame of the picture goes too: the hero is not an empty box.
+    const media = img.closest('.hero-media');
+    img.remove();
+    if (media && !media.querySelector('img')) media.remove();
+  }
+}
+document.addEventListener('error', (event) => {
+  if (event.target instanceof HTMLImageElement) replaceBrokenImage(event.target);
 }, true);
+// The pages drawn by the server can have images that failed before this script ran: they are replaced now.
+for (const img of document.querySelectorAll('img')) {
+  if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) replaceBrokenImage(img);
+}
 
 // ---- Start ----
 async function fetchMessages(language) {
@@ -251,7 +287,6 @@ async function start() {
   } catch {
     // Without translations the keys are shown as they are, which is visible and still usable.
   }
-  setCity(document.body.dataset.city ?? '');
   await renderPage();
 }
 start();

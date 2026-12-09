@@ -1,0 +1,321 @@
+using System.Globalization;
+using CinePosto.Web.Catalog;
+using CinePosto.Web.Texts;
+
+namespace CinePosto.Web.Home;
+
+/// <summary>How a start time looks: the next one (full red), a later one (outline), or one that has started (grey).</summary>
+public enum TicketState
+{
+    Later,
+    Next,
+    Past,
+}
+
+/// <summary>One start time, with what its showing says (language <c>ITA</c>/<c>VO</c>, format, room) when it is known.</summary>
+public sealed record Ticket(string Time, TicketState State, string? Language = null, string? Format = null, string? Room = null)
+{
+    /// <summary>True for a showing in the original language.</summary>
+    public bool IsOriginal => Language == "VO";
+}
+
+/// <summary>The cinemas of a film on a day, each with its start times (state not decided yet).</summary>
+public sealed record ProgrammeEntry(FilmInfo Film, IReadOnlyList<ProgrammeRow> Rows, bool AllOriginal);
+
+/// <summary>A cinema and the start times of one film there.</summary>
+public sealed record ProgrammeRow(CinemaInfo Cinema, IReadOnlyList<Ticket> Times);
+
+/// <summary>A card of the grid "In sala": the next start times of the film, once each whatever the cinema.</summary>
+public sealed record GridCard(FilmInfo Film, int CinemaCount, bool AllOriginal, IReadOnlyList<Ticket> Tickets, int More, bool Finished);
+
+/// <summary>A film in the programme of a cinema.</summary>
+public sealed record BlockFilm(FilmInfo Film, IReadOnlyList<Ticket> Tickets, bool AllOriginal);
+
+/// <summary>A cinema in "Programmazione per cinema", with its films of the day, or the next day that has some.</summary>
+public sealed record CinemaBlock(CinemaInfo Cinema, IReadOnlyList<BlockFilm> Films, DateOnly? NextDate);
+
+/// <summary>The sentence above the tickets of the hero.</summary>
+public sealed record HeroLead(HeroLeadKind Kind, string? Time = null, int Minutes = 0, string? Cinema = null);
+
+/// <summary>What the sentence of the hero says.</summary>
+public enum HeroLeadKind
+{
+    /// <summary>Nothing left to start today.</summary>
+    None,
+
+    /// <summary>Another day: the first showing of that day.</summary>
+    FirstAt,
+
+    /// <summary>Today, more than two hours away: the time of the next showing.</summary>
+    NextAt,
+
+    /// <summary>Today, within two hours: the minutes to the next showing (the only gold text).</summary>
+    Countdown,
+}
+
+/// <summary>A slide of the hero: at most two cinemas, then "+ N more cinemas".</summary>
+public sealed record HeroSlide(FilmInfo Film, IReadOnlyList<ProgrammeRow> Rows, int MoreCinemas, int CinemaCount, HeroLead Lead);
+
+/// <summary>
+/// The home as data: what is on a day, the state of every start time, the featured films and the programme of each
+/// cinema. No HTML and no text here, so every rule can be tested. A port of <c>web/js/home-model.js</c>, with two
+/// changes of the redesign: the hero shows at most <see cref="HeroRows"/> cinemas, the nearest first when a place is
+/// known, and the cinema blocks are ordered by distance when it is.
+/// </summary>
+public static class HomeModel
+{
+    public const int FeaturedLimit = 5;
+    public const int GridTickets = 3;
+    public const int HeroRows = 2;
+    public const int HeroTickets = 3;
+
+    /// <summary>Up to this many minutes the hero counts down. Further away it names the time.</summary>
+    public const int CountdownLimitMinutes = 120;
+
+    /// <summary>"Past" for a start time of today that has gone by. On any other day every time is "later".</summary>
+    public static TicketState StateOf(string time, DateOnly date, RomeNow now) =>
+        date == now.Date && RomeClock.MinutesOf(time) < now.Minutes ? TicketState.Past : TicketState.Later;
+
+    /// <summary>Marks the first ticket that has not started as next. Only today has a next showing.</summary>
+    public static IReadOnlyList<Ticket> MarkNext(IReadOnlyList<Ticket> tickets, DateOnly date, RomeNow now)
+    {
+        if (date != now.Date)
+        {
+            return tickets;
+        }
+
+        int index = tickets.ToList().FindIndex(t => t.State == TicketState.Later);
+        return [.. tickets.Select((t, i) => i == index ? t with { State = TicketState.Next } : t)];
+    }
+
+    /// <summary>
+    /// The films of a day, each with the cinemas that show it and their start times. <paramref name="city"/> keeps only
+    /// the cinemas of that city; empty means all. A showing without start times does not put its film on the day.
+    /// </summary>
+    public static IReadOnlyList<ProgrammeEntry> DayProgramme(
+        IReadOnlyList<ShowingInfo> showings,
+        IReadOnlyList<FilmInfo> films,
+        IReadOnlyList<CinemaInfo> cinemas,
+        DateOnly date,
+        string city = "")
+    {
+        string day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Dictionary<int, FilmInfo> filmById = films.GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First());
+        Dictionary<string, CinemaInfo> cinemaBySlug = cinemas.GroupBy(c => c.Slug).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        // Film, then cinema, in the order they first appear.
+        List<(int FilmId, List<(string Slug, List<ShowingInfo> Showings)> Cinemas)> byFilm = [];
+        foreach (ShowingInfo showing in showings)
+        {
+            if (showing.Date != day
+                || !filmById.ContainsKey(showing.FilmId)
+                || !cinemaBySlug.TryGetValue(showing.CinemaSlug, out CinemaInfo? cinema)
+                || (city.Length > 0 && !string.Equals(cinema.City, city, StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            int filmIndex = byFilm.FindIndex(f => f.FilmId == showing.FilmId);
+            if (filmIndex < 0)
+            {
+                byFilm.Add((showing.FilmId, []));
+                filmIndex = byFilm.Count - 1;
+            }
+
+            List<(string Slug, List<ShowingInfo> Showings)> list = byFilm[filmIndex].Cinemas;
+            int cinemaIndex = list.FindIndex(c => c.Slug == showing.CinemaSlug);
+            if (cinemaIndex < 0)
+            {
+                list.Add((showing.CinemaSlug, []));
+                cinemaIndex = list.Count - 1;
+            }
+
+            list[cinemaIndex].Showings.Add(showing);
+        }
+
+        List<ProgrammeEntry> programme = [];
+        foreach ((int filmId, List<(string Slug, List<ShowingInfo> Showings)> list) in byFilm)
+        {
+            List<ProgrammeRow> rows = [.. list
+                .Select(c => new ProgrammeRow(cinemaBySlug[c.Slug], MergeTimes(c.Showings)))
+                .Where(r => r.Times.Count > 0)];
+            if (rows.Count == 0)
+            {
+                continue;
+            }
+
+            List<Ticket> all = [.. rows.SelectMany(r => r.Times)];
+            programme.Add(new ProgrammeEntry(filmById[filmId], rows, all.Count > 0 && all.All(t => t.IsOriginal)));
+        }
+
+        return programme;
+    }
+
+    /// <summary>
+    /// One card per film. It shows the next start times, once each whatever the number of cinemas that have them; times
+    /// that have gone by are left out. Films with nothing left today go last, then by title.
+    /// </summary>
+    public static IReadOnlyList<GridCard> GridCards(IReadOnlyList<ProgrammeEntry> programme, DateOnly date, RomeNow now, CultureInfo culture)
+    {
+        StringComparer byTitle = StringComparer.Create(culture, ignoreCase: false);
+        return [.. programme
+            .Select(entry =>
+            {
+                // A time is in the original language only if every cinema that has it shows it so.
+                Dictionary<string, bool> times = new(StringComparer.Ordinal);
+                foreach (Ticket ticket in entry.Rows.SelectMany(r => r.Times))
+                {
+                    times[ticket.Time] = ticket.IsOriginal && (!times.TryGetValue(ticket.Time, out bool known) || known);
+                }
+
+                List<Ticket> upcoming = [.. times
+                    .OrderBy(t => t.Key, StringComparer.Ordinal)
+                    .Select(t => new Ticket(t.Key, StateOf(t.Key, date, now), t.Value ? "VO" : null))
+                    .Where(t => t.State != TicketState.Past)];
+                return new GridCard(
+                    entry.Film,
+                    entry.Rows.Count,
+                    entry.AllOriginal,
+                    MarkNext([.. upcoming.Take(GridTickets)], date, now),
+                    Math.Max(0, upcoming.Count - GridTickets),
+                    upcoming.Count == 0);
+            })
+            .OrderBy(card => card.Finished)
+            .ThenBy(card => card.Film.Title, byTitle)];
+    }
+
+    /// <summary>
+    /// One block per cinema (of the city, when one is given), with a row per film. No ticket is marked as next here. A
+    /// cinema with nothing on the day comes last, with the next day that has something. With distances the nearest
+    /// cinemas come first, else they are in the order of their names.
+    /// </summary>
+    public static IReadOnlyList<CinemaBlock> CinemaBlocks(
+        IReadOnlyList<CinemaInfo> cinemas,
+        IReadOnlyList<ProgrammeEntry> programme,
+        IReadOnlyList<CalendarInfo> calendar,
+        DateOnly date,
+        RomeNow now,
+        CultureInfo culture,
+        string city = "")
+    {
+        StringComparer byText = StringComparer.Create(culture, ignoreCase: false);
+        string day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return [.. cinemas
+            .Where(c => city.Length == 0 || string.Equals(c.City, city, StringComparison.Ordinal))
+            .Select(cinema =>
+            {
+                List<BlockFilm> films = [.. programme
+                    .Select(entry => (entry.Film, Row: entry.Rows.FirstOrDefault(r => r.Cinema.Slug == cinema.Slug)))
+                    .Where(x => x.Row is not null)
+                    .Select(x => new BlockFilm(
+                        x.Film,
+                        [.. x.Row!.Times.Select(t => t with { State = StateOf(t.Time, date, now) })],
+                        x.Row.Times.All(t => t.IsOriginal)))
+                    .OrderBy(f => f.Film.Title, byText)];
+                DateOnly? next = films.Count > 0 ? null : calendar
+                    .Where(d => string.CompareOrdinal(d.Date, day) > 0 && d.Cinemas.Contains(cinema.Slug, StringComparer.Ordinal))
+                    .Select(d => DateOnly.ParseExact(d.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture))
+                    .Order()
+                    .Cast<DateOnly?>()
+                    .FirstOrDefault();
+                return new CinemaBlock(cinema, films, next);
+            })
+            .OrderBy(b => b.Films.Count == 0)
+            .ThenBy(b => b.Cinema.DistanceKm ?? 0)
+            .ThenBy(b => b.Cinema.Name, byText)];
+    }
+
+    /// <summary>
+    /// The featured films of a day: most screenings (a start time in a cinema) still to start, then most cinemas, then
+    /// title. When nothing is left to start, all the screenings of the day are counted.
+    /// </summary>
+    public static IReadOnlyList<ProgrammeEntry> FeaturedFilms(IReadOnlyList<ProgrammeEntry> programme, DateOnly date, RomeNow now, CultureInfo culture, int limit = FeaturedLimit)
+    {
+        var counted = programme.Select(entry =>
+        {
+            List<Ticket> times = [.. entry.Rows.SelectMany(r => r.Times)];
+            return (Entry: entry, Total: times.Count, Upcoming: times.Count(t => StateOf(t.Time, date, now) != TicketState.Past));
+        }).ToList();
+        bool anyUpcoming = counted.Any(c => c.Upcoming > 0);
+        int Score((ProgrammeEntry Entry, int Total, int Upcoming) c) => anyUpcoming ? c.Upcoming : c.Total;
+        StringComparer byTitle = StringComparer.Create(culture, ignoreCase: false);
+        return [.. counted
+            .Where(c => Score(c) > 0)
+            .OrderByDescending(Score)
+            .ThenByDescending(c => c.Entry.Rows.Count)
+            .ThenBy(c => c.Entry.Film.Title, byTitle)
+            .Take(limit)
+            .Select(c => c.Entry)];
+    }
+
+    /// <summary>
+    /// The hero of one film: at most <see cref="HeroRows"/> cinemas with their next start times. With distances the
+    /// nearest come first, else the one that starts first. When nothing is left to start, the times of the day are
+    /// shown as already started. The first ticket of the first row that has not started is the next one.
+    /// </summary>
+    public static HeroSlide Hero(ProgrammeEntry entry, DateOnly date, RomeNow now, CultureInfo culture)
+    {
+        StringComparer byName = StringComparer.Create(culture, ignoreCase: false);
+        List<ProgrammeRow> rows = [.. entry.Rows.Select(r => r with { Times = [.. r.Times.Select(t => t with { State = StateOf(t.Time, date, now) })] })];
+        List<ProgrammeRow> open = [.. rows
+            .Select(r => r with { Times = [.. r.Times.Where(t => t.State != TicketState.Past)] })
+            .Where(r => r.Times.Count > 0)];
+        bool byDistance = rows.All(r => r.Cinema.DistanceKm is not null);
+        List<ProgrammeRow> shown = [.. (open.Count > 0 ? open : rows)
+            .OrderBy(r => byDistance ? r.Cinema.DistanceKm!.Value : 0)
+            .ThenBy(r => r.Times[0].Time, StringComparer.Ordinal)
+            .ThenBy(r => r.Cinema.Name, byName)
+            .Take(HeroRows)
+            .Select(r => r with { Times = [.. r.Times.Take(HeroTickets)] })];
+        if (open.Count > 0)
+        {
+            shown[0] = shown[0] with { Times = MarkNext(shown[0].Times, date, now) };
+        }
+
+        return new HeroSlide(entry.Film, shown, entry.Rows.Count - shown.Count, entry.Rows.Count, Lead(shown, open.Count > 0, date, now));
+    }
+
+    private static HeroLead Lead(IReadOnlyList<ProgrammeRow> rows, bool hasUpcoming, DateOnly date, RomeNow now)
+    {
+        if (!hasUpcoming)
+        {
+            return new HeroLead(HeroLeadKind.None);
+        }
+
+        string cinema = rows[0].Cinema.Name;
+        string time = rows[0].Times[0].Time;
+        if (date != now.Date)
+        {
+            return new HeroLead(HeroLeadKind.FirstAt, time, Cinema: cinema);
+        }
+
+        int minutes = RomeClock.MinutesOf(time) - now.Minutes;
+        return minutes <= CountdownLimitMinutes
+            ? new HeroLead(HeroLeadKind.Countdown, time, minutes, cinema)
+            : new HeroLead(HeroLeadKind.NextAt, time, Cinema: cinema);
+    }
+
+    // The start times of one film in one cinema on one day. A time listed by two showings (two rooms or formats) appears
+    // once: it keeps a language, format or room only when both showings say the same.
+    private static IReadOnlyList<Ticket> MergeTimes(IEnumerable<ShowingInfo> showings)
+    {
+        Dictionary<string, Ticket> merged = new(StringComparer.Ordinal);
+        foreach (ShowingInfo showing in showings)
+        {
+            foreach (string time in showing.Times)
+            {
+                Ticket ticket = new(time, TicketState.Later, showing.LanguageCode, showing.Format, showing.Room);
+                merged[time] = merged.TryGetValue(time, out Ticket? known)
+                    ? known with
+                    {
+                        Language = known.Language == ticket.Language ? known.Language : null,
+                        Format = known.Format == ticket.Format ? known.Format : null,
+                        Room = known.Room == ticket.Room ? known.Room : null,
+                    }
+                    : ticket;
+            }
+        }
+
+        return [.. merged.Values.OrderBy(t => t.Time, StringComparer.Ordinal)];
+    }
+}

@@ -23,6 +23,12 @@
   /* The focus ring has the color of the text, so it stands out on every surface of the theme. */
   --focus: #F3EEE7;
 
+  /* The color of a large chain, on its avatar only: an independent cinema stays neutral, and the name is always
+     written next to it. The same in both themes, with white text. */
+  --chain-uci: #1F5FBF;
+  --chain-thespace: #B8400C;
+  --onchain: #FFFFFF;
+
   /* The hero is dark in both themes. */
   --hero-bg: #0C0B0B;
   --hero-ink: #F3EEE7;

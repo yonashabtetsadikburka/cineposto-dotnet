@@ -18,7 +18,7 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
     public async Task<IActionResult> OnGetAsync(string slug, CancellationToken cancellationToken)
     {
         await PrepareAsync(cancellationToken);
-        FilmSummary? film;
+        FilmInfo? film;
         try
         {
             film = await Catalog.GetFilmAsync(slug, cancellationToken);

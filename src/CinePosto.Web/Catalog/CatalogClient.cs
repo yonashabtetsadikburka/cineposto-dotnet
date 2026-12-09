@@ -1,45 +1,112 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace CinePosto.Web.Catalog;
 
-/// <summary>A cinema as the pages need it: what the header and the page title show.</summary>
-public sealed record CinemaSummary(string Slug, string Name, string City);
+/// <summary>A cinema as the Api sends it. <see cref="DistanceKm"/> is set only when a point was given.</summary>
+public sealed record CinemaInfo(
+    string Slug,
+    string Name,
+    string City,
+    string? Address = null,
+    double Latitude = 0,
+    double Longitude = 0,
+    string? Website = null,
+    string? Chain = null,
+    DateTimeOffset? ShowingsUpdatedAt = null,
+    double? DistanceKm = null);
 
-/// <summary>A film as the pages need it: what the page title and description show.</summary>
-public sealed record FilmSummary(string Slug, string Title, string? Description);
+/// <summary>A film as the Api sends it.</summary>
+public sealed record FilmInfo(
+    int Id,
+    string Slug,
+    string Title,
+    string? Description = null,
+    string? Poster = null,
+    string? Backdrop = null,
+    int? DurationMinutes = null,
+    IReadOnlyList<string>? Genres = null);
+
+/// <summary>
+/// A showing as the Api sends it: one film, one cinema, one day, its start times (<c>HH:mm</c>) and what they share
+/// (language <c>ITA</c>/<c>VO</c>, format <c>2D</c>/<c>3D</c>, room). Missing values are null.
+/// </summary>
+public sealed record ShowingInfo(
+    int FilmId,
+    string CinemaSlug,
+    string Date,
+    IReadOnlyList<string> Times,
+    string? LanguageCode = null,
+    string? Format = null,
+    string? Room = null,
+    string? SourceUrl = null);
+
+/// <summary>A day that has showings, and its cinemas.</summary>
+public sealed record CalendarInfo(string Date, IReadOnlyList<string> Cinemas);
+
+/// <summary>A point of the map, in decimal degrees.</summary>
+public readonly record struct GeoPoint(double Latitude, double Longitude)
+{
+    /// <summary>The point as the query of the Api writes it.</summary>
+    public string ToQuery() => string.Create(CultureInfo.InvariantCulture, $"lat={Latitude:0.######}&lon={Longitude:0.######}");
+}
 
 /// <summary>The Api did not answer, or answered with an error: the page cannot know what to show.</summary>
 public sealed class CatalogUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>Reads the catalog from the public Api. The web app has no other way to the data (AGENTS.md, section 2).</summary>
+/// <summary>
+/// Reads the catalog from the public Api. The web app has no other way to the data (AGENTS.md, section 2). Answers are
+/// kept for <see cref="Lifetime"/>: the data changes once a day, and a page needs several of them.
+/// </summary>
 public sealed class CatalogClient(HttpClient http, IMemoryCache cache)
 {
-    /// <summary>How long the list of cinemas is kept. It changes only when a cinema is added.</summary>
-    public static readonly TimeSpan CinemasLifetime = TimeSpan.FromMinutes(1);
+    /// <summary>How long an answer of the Api is kept.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(1);
 
-    private const string CinemasKey = "catalog:cinemas";
-
-    /// <summary>Every cinema, ordered by name as the Api sends them.</summary>
-    public async Task<IReadOnlyList<CinemaSummary>> GetCinemasAsync(CancellationToken cancellationToken)
+    /// <summary>Every cinema. With a point, each has its distance and the list is ordered by it (the Api computes it).</summary>
+    public async Task<IReadOnlyList<CinemaInfo>> GetCinemasAsync(CancellationToken cancellationToken, GeoPoint? from = null)
     {
-        if (cache.TryGetValue(CinemasKey, out IReadOnlyList<CinemaSummary>? cached) && cached is not null)
+        string path = from is GeoPoint point ? $"api/v1/cinemas?{point.ToQuery()}" : "api/v1/cinemas";
+        List<CinemaInfo> cinemas = await GetCachedAsync<List<CinemaInfo>>(path, cancellationToken);
+        return cinemas.Where(c => !string.IsNullOrEmpty(c.Slug) && !string.IsNullOrEmpty(c.Name)).ToList();
+    }
+
+    /// <summary>The films that have showings on the day.</summary>
+    public async Task<IReadOnlyList<FilmInfo>> GetFilmsAsync(DateOnly date, CancellationToken cancellationToken) =>
+        await GetCachedAsync<List<FilmInfo>>($"api/v1/films?date={Iso(date)}", cancellationToken);
+
+    /// <summary>The showings of the day.</summary>
+    public async Task<IReadOnlyList<ShowingInfo>> GetShowingsAsync(DateOnly date, CancellationToken cancellationToken) =>
+        await GetCachedAsync<List<ShowingInfo>>($"api/v1/showings?date={Iso(date)}", cancellationToken);
+
+    /// <summary>The days that have showings, with their cinemas.</summary>
+    public async Task<IReadOnlyList<CalendarInfo>> GetCalendarAsync(CancellationToken cancellationToken) =>
+        await GetCachedAsync<List<CalendarInfo>>("api/v1/calendar", cancellationToken);
+
+    /// <summary>The film with that slug, or <see langword="null"/> when the Api has none.</summary>
+    public async Task<FilmInfo?> GetFilmAsync(string slug, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(slug);
+        return await GetJsonAsync<FilmInfo>($"api/v1/films/{Uri.EscapeDataString(slug)}", cancellationToken, notFoundIsNull: true);
+    }
+
+    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private async Task<T> GetCachedAsync<T>(string path, CancellationToken cancellationToken)
+        where T : class
+    {
+        string key = $"catalog:{path}";
+        if (cache.TryGetValue(key, out T? cached) && cached is not null)
         {
             return cached;
         }
 
-        List<CinemaSummary> cinemas = await GetJsonAsync<List<CinemaSummary>>("api/v1/cinemas", cancellationToken) ?? [];
-        cinemas.RemoveAll(c => string.IsNullOrEmpty(c.Slug) || string.IsNullOrEmpty(c.Name));
-        cache.Set(CinemasKey, (IReadOnlyList<CinemaSummary>)cinemas, CinemasLifetime);
-        return cinemas;
-    }
-
-    /// <summary>The film with that slug, or <see langword="null"/> when the Api has none.</summary>
-    public async Task<FilmSummary?> GetFilmAsync(string slug, CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(slug);
-        return await GetJsonAsync<FilmSummary>($"api/v1/films/{Uri.EscapeDataString(slug)}", cancellationToken, notFoundIsNull: true);
+        T value = await GetJsonAsync<T>(path, cancellationToken)
+            ?? throw new CatalogUnavailableException($"GET {path} answered with an empty body.");
+        cache.Set(key, value, Lifetime);
+        return value;
     }
 
     private async Task<T?> GetJsonAsync<T>(string path, CancellationToken cancellationToken, bool notFoundIsNull = false)

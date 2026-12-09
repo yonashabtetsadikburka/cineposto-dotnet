@@ -46,14 +46,6 @@ export function normLang(value) {
   return LANGUAGE_CODES[String(value).trim().toUpperCase()] || null;
 }
 
-const ORIGINAL_LANGUAGE = new Set(['VOST', 'ORIG', 'ENG']);
-
-// The API has no "original language" flag: it is read from the language of a showing and from its attributes,
-// as the sources write them. A showing that says nothing is not marked.
-export function isOriginalLanguage(showing) {
-  return [showing.language, ...(showing.sessionAttributes ?? [])].some((value) => ORIGINAL_LANGUAGE.has(normLang(value)));
-}
-
 // The screen field mixes a format (2D, 3D, IMAX...) and a room ("Sala 2"). This tells them apart.
 export function splitScreen(value) {
   if (!value) return { format: null, room: null };

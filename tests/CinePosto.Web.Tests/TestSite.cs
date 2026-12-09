@@ -33,12 +33,21 @@ public sealed class TestSite : IAsyncDisposable
     /// <summary>The cities of the fake Api.</summary>
     public static IReadOnlyList<string> Cities { get; } = ["Città di Castello", "Perugia"];
 
+    /// <summary>The day of the data of the fake Api.</summary>
+    public static readonly DateOnly Day = new(2026, 9, 22);
+
+    /// <summary>
+    /// "Now" for the site, unless a test gives another: 14:37 in Rome on <see cref="Day"/> (12:37 UTC, summer time), as
+    /// in the mockup.
+    /// </summary>
+    public static readonly DateTimeOffset DefaultNow = new(2026, 9, 22, 12, 37, 0, TimeSpan.Zero);
+
     /// <summary>
     /// Starts the fake Api and the site. With <paramref name="apiDown"/> the Api drops every connection without an
     /// answer, which the site sees as a network failure. (A closed port is not used: tests running in parallel could
     /// take it.)
     /// </summary>
-    public static async Task<TestSite> StartAsync(bool apiDown = false, IDictionary<string, string?>? settings = null)
+    public static async Task<TestSite> StartAsync(bool apiDown = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null)
     {
         WebApplication api = await StartFakeApiAsync(apiDown);
         string apiUrl = AddressOf(api);
@@ -56,7 +65,9 @@ public sealed class TestSite : IAsyncDisposable
             all[key] = value;
         }
 
-        WebApplication web = WebApp.Create([], all, out string? error) ?? throw new InvalidOperationException(error);
+        FixedClock clock = new(now ?? DefaultNow);
+        WebApplication web = WebApp.Create([], all, out string? error, services => services.AddSingleton<TimeProvider>(clock))
+            ?? throw new InvalidOperationException(error);
         await web.StartAsync();
         HttpClient client = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         {
@@ -98,6 +109,17 @@ public sealed class TestSite : IAsyncDisposable
         await _api.DisposeAsync();
     }
 
+    private sealed record FakeCinema(string Slug, string Name, string City, string Address, double Latitude, double Longitude, string? Website, string? Chain, DateTimeOffset? ShowingsUpdatedAt, double? DistanceKm = null);
+
+    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? Poster = null, string? Backdrop = null);
+
+    private sealed record FakeShowing(int FilmId, string CinemaSlug, string Date, string[] Times, string? LanguageCode, string? Format, string? Room, string? Query = null);
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     private static string AddressOf(WebApplication app) =>
         app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
 
@@ -119,19 +141,33 @@ public sealed class TestSite : IAsyncDisposable
             return api;
         }
 
-        object[] cinemas =
+        FakeCinema castello = new("cinema-castello", "Cinema Castello", "Città di Castello", "Via 1", 43.46, 12.24, null, null, null);
+        FakeCinema uci = new("uci-perugia", "UCI Cinemas Perugia", "Perugia", "Viale Centova, 1/D", 43.1, 12.36, "https://ucicinemas.it", "uci", new DateTimeOffset(2026, 9, 22, 1, 0, 0, TimeSpan.Zero));
+        FakeFilm film = new(1, KnownFilm, "Nebbia sul Lago", "Una trama <inventata> per i test.", ["Giallo"], 100);
+        FakeFilm other = new(2, "il-gatto-del-faro", "IL GATTO DEL FARO", null, [], 90);
+        const string day = "2026-09-22";
+        FakeShowing[] showings =
         [
-            new { slug = "cinema-castello", name = "Cinema Castello", city = "Città di Castello", address = "Via 1", region = "Umbria", latitude = 43.4, longitude = 12.2, website = (string?)null },
-            new { slug = "uci-perugia", name = "UCI Cinemas Perugia", city = "Perugia", address = "Viale Centova, 1/D", region = "Umbria", latitude = 43.1, longitude = 12.3, website = "https://ucicinemas.it" },
+            new(1, uci.Slug, day, ["14:10", "15:20", "21:00"], "ITA", "3D", "Sala 1"),
+            new(1, castello.Slug, day, ["18:00"], "VO", null, null),
+            new(2, uci.Slug, day, ["16:00"], "ITA", "2D", null),
         ];
-        var film = new { id = 1, slug = KnownFilm, title = "Nebbia sul Lago", description = "Una trama <inventata> per i test.", genres = Array.Empty<string>() };
+        object[] calendar = [new { date = day, cinemas = new[] { castello.Slug, uci.Slug } }, new { date = "2026-09-24", cinemas = new[] { uci.Slug } }];
 
-        api.MapGet("/api/v1/cinemas", () => cinemas);
-        api.MapGet("/api/v1/films", () => new[] { film });
+        // With lat and lon each cinema gets a rough distance (good enough for an order), the nearest first.
+        api.MapGet("/api/v1/cinemas", (double? lat, double? lon) => lat is double la && lon is double lo
+            ? [.. new[] { castello, uci }
+                .Select(c => c with { DistanceKm = Math.Round(Math.Sqrt(Math.Pow(c.Latitude - la, 2) + Math.Pow(c.Longitude - lo, 2)) * 111, 1) })
+                .OrderBy(c => c.DistanceKm)]
+            : new[] { castello, uci });
+        api.MapGet("/api/v1/films", (string? date) => date is null or day ? new[] { film, other } : []);
         api.MapGet("/api/v1/films/{slug}", (string slug) => slug == KnownFilm
             ? Results.Ok(film)
             : Results.Json(new { code = "film_not_found" }, statusCode: StatusCodes.Status404NotFound));
-        api.MapGet("/api/v1/showings", (HttpRequest request) => new[] { new { query = request.QueryString.Value } });
+        // The query is echoed in every showing, so that a test can see what the site forwarded.
+        api.MapGet("/api/v1/showings", (string? date, HttpRequest request) =>
+            (date is null or day ? showings : []).Select(s => s with { Query = request.QueryString.Value }));
+        api.MapGet("/api/v1/calendar", () => calendar);
         api.MapGet("/api/v1/admin/dataset-info", () => new { cinemas = 2, films = 1, showings = 0 });
         await api.StartAsync();
         return api;

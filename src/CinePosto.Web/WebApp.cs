@@ -17,8 +17,13 @@ public static class WebApp
     /// <summary>
     /// Builds the app, or returns <see langword="null"/> and an error message when a setting is missing or wrong.
     /// <paramref name="settings"/> adds configuration values, which win over the environment.
+    /// <paramref name="configureServices"/> runs last, so a test can replace a service (the clock, for example).
     /// </summary>
-    public static WebApplication? Create(string[] args, IDictionary<string, string?>? settings, out string? error)
+    public static WebApplication? Create(
+        string[] args,
+        IDictionary<string, string?>? settings,
+        out string? error,
+        Action<IServiceCollection>? configureServices = null)
     {
         // WEB_ROOT points to the folder of the static files, such as web/ in the repository; the image copies them to
         // wwwroot. The application name keeps the pages discoverable when another assembly (a test) starts the app.
@@ -51,20 +56,26 @@ public static class WebApp
         builder.Services.AddSingleton(web);
         builder.Services.AddSingleton(Translations.Load(webRootPath));
         builder.Services.AddMemoryCache();
+        // The Api is an internal service: its requests never go through a proxy. Without this, the first request of the
+        // app waits for the proxy of the system to be detected, which on Windows can take as long as the timeout.
+        static HttpMessageHandler Direct() => new SocketsHttpHandler { UseProxy = false };
         builder.Services.AddHttpClient<CatalogClient>(http =>
         {
             http.BaseAddress = apiBase;
             http.Timeout = ApiTimeout;
-        });
+        }).ConfigurePrimaryHttpMessageHandler(Direct);
         builder.Services.AddHttpClient(ApiProxy.ClientName, http =>
         {
             http.BaseAddress = apiBase;
             http.Timeout = ApiTimeout;
-        });
+        }).ConfigurePrimaryHttpMessageHandler(Direct);
         builder.Services.AddRazorPages();
         // The pages are UTF-8: letters such as à and — are written as they are; only the characters of HTML are escaped.
         builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
         builder.Services.AddHealthChecks();
+        // "Now" comes from this clock: the states of the start times depend on it.
+        builder.Services.AddSingleton(TimeProvider.System);
+        configureServices?.Invoke(builder.Services);
 
         WebApplication app = builder.Build();
 
