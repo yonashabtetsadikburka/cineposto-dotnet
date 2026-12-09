@@ -132,9 +132,13 @@ is deployed to Azure. You need Docker with the Compose plugin
    `/film/{slug}`, `/cinema`, `/cinema?vista=mappa`, `/cinema/{slug}`,
    `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
    inside the Compose network and forwards to it the read-only catalog requests
-   of the pages (`/api/v1/cinemas`, `films`, `showings`), never the admin
-   endpoint. The page is in Italian by default; the language, theme and city
-   chosen in the header are kept in cookies for a year. The pages tell search
+   of the pages (`/api/v1/cinemas`, `films`, `showings`, `calendar`), never the
+   admin endpoint. The home is drawn on the server; the other pages still draw
+   their content with a script. The page is in Italian by default; the language,
+   theme and city chosen in the header are kept in cookies for a year. "Vicino a
+   me" asks the browser for the position only when it is chosen; the position
+   is kept rounded to about 1 km for 30 days, and the distances are computed by
+   the API (`/api/v1/cinemas?lat=&lon=`). The pages tell search
    engines not to index them (`CINEPOSTO_ALLOW_INDEXING`). The fonts are served
    by the app itself (`web/assets/fonts`, SIL Open Font License), so no font
    service is called.
