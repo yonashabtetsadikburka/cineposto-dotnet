@@ -382,7 +382,11 @@
   line-height: 1.2;
 }
 
-.cinema-block-name span { color: var(--muted); }
+/* The city is smaller and grey. On a narrow screen it goes under the name; the avatar stays on the left. */
+.cinema-block-name .cinema-city {
+  color: var(--muted);
+  font-size: 15px;
+}
 
 .cinema-block-links {
   display: flex;
@@ -399,17 +403,17 @@
   list-style: none;
 }
 
-/* Phones: poster and title side by side, the tickets below them across the whole width. */
+/* Phones: poster and title side by side, the tickets below them across the width. Everything starts at the top. */
 .screening {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 12px 14px;
   padding: 14px 16px;
   border-top: 1px solid var(--line);
 }
 
-.screening .tickets { grid-column: 1 / -1; }
+.row-times { grid-column: 1 / -1; }
 
 .thumb {
   width: 56px;
@@ -430,6 +434,34 @@
 }
 
 .screening-info .film-meta { margin-top: 0; }
+
+/* A fixed grid: 3 columns of 84px. Every ticket has the same width and place, whatever the number of times. */
+.ticket-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  gap: 8px;
+  align-content: start;
+}
+
+/* The marks (VO, 3D) go under the time when they do not fit next to it; the ticket keeps its height. */
+.ticket-grid .ticket {
+  width: 84px;
+  min-width: 0;
+  padding: 0 6px;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 4px;
+  line-height: 1.15;
+}
+
+.ticket-grid .ticket-mark { font-size: 11px; }
+
+/* Times of today that have started: no longer tickets, only listed. */
+.started-times {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
 
 .cinema-block-empty {
   margin: 0;

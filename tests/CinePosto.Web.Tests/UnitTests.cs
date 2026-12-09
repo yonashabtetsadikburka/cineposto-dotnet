@@ -28,6 +28,14 @@ public sealed class TranslatorTests
     }
 
     [Fact]
+    public void TheMoreTicketOfARow_SaysWhereItLeads()
+    {
+        Assert.Equal("Altri 3 orari, apri la scheda del film", Texts.For("it").Format("ticket.moreFilm", ("count", 3)));
+        Assert.Equal("Già iniziati: 14:10, 14:15", Texts.For("it").Format("home.started", ("count", 2), ("times", "14:10, 14:15")));
+        Assert.Equal("Già iniziato: 14:10", Texts.For("it").Format("home.started", ("count", 1), ("times", "14:10")));
+    }
+
+    [Fact]
     public void AnUnknownLanguage_IsItalian_AndAnUnknownKeyIsShownAsItIs()
     {
         Assert.Equal("it", Texts.For("fr").Language);

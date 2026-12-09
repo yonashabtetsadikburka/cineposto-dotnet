@@ -98,14 +98,91 @@ public sealed class HomeModelTests
     }
 
     [Fact]
-    public void CinemaBlocks_NeverMarkANextTicket_AndShowPastOnes()
+    public void CinemaBlocks_NeverMarkANextTicket_AndListTheTimesThatStarted()
     {
         IReadOnlyList<CinemaBlock> blocks = Blocks(Cinemas);
 
         Assert.Equal(["due", "uno", "tre"], blocks.Select(b => b.Cinema.Slug));
-        List<TicketState> states = [.. blocks.SelectMany(b => b.Films.SelectMany(f => f.Tickets.Select(t => t.State)))];
-        Assert.Contains(TicketState.Past, states);
-        Assert.DoesNotContain(TicketState.Next, states);
+        Assert.All(blocks.SelectMany(b => b.Films.SelectMany(f => f.Times.Valid)), t => Assert.Equal(TicketState.Later, t.State));
+        // Alba in Cinema Uno: 14:10 has started, 15:20, 19:00 and 21:30 are tickets.
+        TimeSplit alba = blocks.Single(b => b.Cinema.Slug == "uno").Films.Single(f => f.Film.Id == 1).Times;
+        Assert.Equal(["14:10"], alba.Started);
+        Assert.Equal(["15:20", "19:00", "21:30"], alba.Valid.Select(t => t.Time));
+    }
+
+    [Fact]
+    public void SplitTimes_Today_ListsTheStartedTimesApart_AndShowsTheOthers()
+    {
+        TimeSplit split = HomeModel.SplitTimes(Times("14:10", "14:15", "14:37", "18:00"), Today, Now);
+
+        Assert.Equal(["14:10", "14:15"], split.Started);
+        Assert.Equal(["14:37", "18:00"], split.Valid.Select(t => t.Time));
+        Assert.Equal((2, 0), (split.VisibleCount, split.More));
+    }
+
+    [Fact]
+    public void SplitTimes_TodayWithNothingStarted_ShowsEveryTime()
+    {
+        TimeSplit split = HomeModel.SplitTimes(Times("15:00", "18:00", "21:00"), Today, Now);
+
+        Assert.Empty(split.Started);
+        Assert.Equal((3, 3, 0), (split.Valid.Count, split.VisibleCount, split.More));
+    }
+
+    [Fact]
+    public void SplitTimes_OnAnotherDay_HasNoStartedLine_AndShowsEveryTime()
+    {
+        TimeSplit split = HomeModel.SplitTimes(Times("09:00", "10:00", "11:00"), Tomorrow, Now);
+
+        Assert.Empty(split.Started);
+        Assert.Equal(3, split.VisibleCount);
+    }
+
+    [Theory]
+    // Exactly six: all of them. Seven: five and "+2". More: five and the rest.
+    [InlineData(6, 6, 0)]
+    [InlineData(7, 5, 2)]
+    [InlineData(10, 5, 5)]
+    [InlineData(1, 1, 0)]
+    [InlineData(0, 0, 0)]
+    public void SplitTimes_ShowsAtMostSixPlaces(int count, int visible, int more)
+    {
+        // Every half hour from 15:00, all still to come at 14:37.
+        Ticket[] times = [.. Enumerable.Range(0, count).Select(i => new Ticket(new TimeOnly(15, 0).AddMinutes(30 * i).ToString("HH:mm", CultureInfo.InvariantCulture), TicketState.Later))];
+
+        TimeSplit split = HomeModel.SplitTimes(times, Today, Now);
+
+        Assert.Equal((visible, more), (split.VisibleCount, split.More));
+        Assert.Equal(count, split.Valid.Count);
+    }
+
+    [Fact]
+    public void SplitTimes_TheTimesThatStartedDoNotCountForTheLimit()
+    {
+        // Three started and six to come: the six are all shown.
+        TimeSplit split = HomeModel.SplitTimes(Times("10:00", "11:00", "12:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"), Today, Now);
+
+        Assert.Equal(3, split.Started.Count);
+        Assert.Equal((6, 0), (split.VisibleCount, split.More));
+    }
+
+    [Fact]
+    public void SplitTimes_ComparesWithTheTimeInRome_NotUtc()
+    {
+        // 25 October 2026: at 01:00 UTC the clocks of Rome went back from 03:00 to 02:00, so at 01:30 UTC it is 02:30 in
+        // Rome. Compared with UTC the show at 02:00 would still be ahead; in Rome it has started.
+        RomeNow afterChange = RomeClock.Now(new FixedClock(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero)));
+        DateOnly day = new(2026, 10, 25);
+
+        Assert.Equal(new RomeNow(day, (2 * 60) + 30), afterChange);
+        TimeSplit split = HomeModel.SplitTimes(Times("02:00", "02:45"), day, afterChange);
+        Assert.Equal(["02:00"], split.Started);
+        Assert.Equal(["02:45"], split.Valid.Select(t => t.Time));
+
+        // 23:30 UTC on 24 October is already the 25th in Rome (01:30, summer time): the 24th has nothing started.
+        RomeNow lateUtc = RomeClock.Now(new FixedClock(new DateTimeOffset(2026, 10, 24, 23, 30, 0, TimeSpan.Zero)));
+        Assert.Equal(day, lateUtc.Date);
+        Assert.Empty(HomeModel.SplitTimes(Times("23:00"), new DateOnly(2026, 10, 24), lateUtc).Started);
     }
 
     [Fact]
@@ -256,6 +333,13 @@ public sealed class HomeModelTests
 
     private static IReadOnlyList<ProgrammeEntry> Featured(DateOnly date, RomeNow now) =>
         HomeModel.FeaturedFilms(HomeModel.DayProgramme(Showings, Films, Cinemas, date), date, now, Italian);
+
+    private static Ticket[] Times(params string[] times) => [.. times.Select(t => new Ticket(t, TicketState.Later))];
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     private static FilmInfo Film(int id, string title) => new(id, $"film-{id}", title, DurationMinutes: 100);
 

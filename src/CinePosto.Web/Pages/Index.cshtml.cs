@@ -166,6 +166,11 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         _ => TicketBase(ticket),
     };
 
+    /// <summary>"Già iniziato: 14:10" or "Già iniziati: 14:10, 14:15"; empty when nothing started.</summary>
+    public string StartedText(IReadOnlyList<string> started) => started.Count == 0
+        ? string.Empty
+        : T.Format("home.started", ("count", started.Count), ("times", string.Join(", ", started)));
+
     /// <summary>The sentence above the tickets of the hero.</summary>
     public string LeadText(HeroLead lead) => lead.Kind switch
     {

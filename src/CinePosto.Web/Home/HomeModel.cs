@@ -29,7 +29,18 @@ public sealed record ProgrammeRow(CinemaInfo Cinema, IReadOnlyList<Ticket> Times
 public sealed record GridCard(FilmInfo Film, int CinemaCount, bool AllOriginal, IReadOnlyList<Ticket> Tickets, int More, bool Finished);
 
 /// <summary>A film in the programme of a cinema.</summary>
-public sealed record BlockFilm(FilmInfo Film, IReadOnlyList<Ticket> Tickets, bool AllOriginal);
+/// <summary>
+/// A film in the programme of a cinema. Its start times are split: those that already started today are only listed
+/// (<see cref="TimeSplit.Started"/>); the others are tickets, of which <see cref="TimeSplit.VisibleCount"/> are shown.
+/// </summary>
+public sealed record BlockFilm(FilmInfo Film, TimeSplit Times, bool AllOriginal);
+
+/// <summary>
+/// The start times of a film in a cinema, as the row shows them. <see cref="Valid"/> are those still to start (all of
+/// them on another day), in order; the first <see cref="VisibleCount"/> are shown, and <see cref="More"/> is the number
+/// of the others, shown as one "+N" ticket. <see cref="Started"/> are those of today that have started.
+/// </summary>
+public sealed record TimeSplit(IReadOnlyList<Ticket> Valid, IReadOnlyList<string> Started, int VisibleCount, int More);
 
 /// <summary>A cinema in "Programmazione per cinema", with its films of the day, or the next day that has some.</summary>
 public sealed record CinemaBlock(CinemaInfo Cinema, IReadOnlyList<BlockFilm> Films, DateOnly? NextDate);
@@ -68,6 +79,9 @@ public static class HomeModel
     public const int GridTickets = 3;
     public const int HeroRows = 2;
     public const int HeroTickets = 3;
+
+    /// <summary>Most tickets a row of a cinema shows. With more, it shows one less and a "+N" ticket in the last place.</summary>
+    public const int RowTickets = 6;
 
     /// <summary>Up to this many minutes the hero counts down. Further away it names the time.</summary>
     public const int CountdownLimitMinutes = 120;
@@ -207,10 +221,7 @@ public static class HomeModel
                 List<BlockFilm> films = [.. programme
                     .Select(entry => (entry.Film, Row: entry.Rows.FirstOrDefault(r => r.Cinema.Slug == cinema.Slug)))
                     .Where(x => x.Row is not null)
-                    .Select(x => new BlockFilm(
-                        x.Film,
-                        [.. x.Row!.Times.Select(t => t with { State = StateOf(t.Time, date, now) })],
-                        x.Row.Times.All(t => t.IsOriginal)))
+                    .Select(x => new BlockFilm(x.Film, SplitTimes(x.Row!.Times, date, now), x.Row.Times.All(t => t.IsOriginal)))
                     .OrderBy(f => f.Film.Title, byText)];
                 DateOnly? next = films.Count > 0 ? null : calendar
                     .Where(d => string.CompareOrdinal(d.Date, day) > 0 && d.Cinemas.Contains(cinema.Slug, StringComparer.Ordinal))
@@ -223,6 +234,33 @@ public static class HomeModel
             .OrderBy(b => b.Films.Count == 0)
             .ThenBy(b => b.Cinema.DistanceKm ?? 0)
             .ThenBy(b => b.Cinema.Name, byText)];
+    }
+
+    /// <summary>
+    /// Splits the start times of a row: on the day of <paramref name="now"/> (Rome), those that have started leave the
+    /// tickets and are only listed; they do not count for the limit. Of the others, all are shown when they are at most
+    /// <paramref name="limit"/>; with more, <paramref name="limit"/> - 1 are shown and the rest is counted. No ticket
+    /// is marked as the next one: a row of a cinema has none.
+    /// </summary>
+    public static TimeSplit SplitTimes(IReadOnlyList<Ticket> times, DateOnly date, RomeNow now, int limit = RowTickets)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 2);
+        List<string> started = [];
+        List<Ticket> valid = [];
+        foreach (Ticket ticket in times.OrderBy(t => t.Time, StringComparer.Ordinal))
+        {
+            if (StateOf(ticket.Time, date, now) == TicketState.Past)
+            {
+                started.Add(ticket.Time);
+            }
+            else
+            {
+                valid.Add(ticket with { State = TicketState.Later });
+            }
+        }
+
+        int visible = valid.Count > limit ? limit - 1 : valid.Count;
+        return new TimeSplit(valid, started, visible, valid.Count - visible);
     }
 
     /// <summary>

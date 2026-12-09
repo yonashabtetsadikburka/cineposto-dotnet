@@ -112,6 +112,8 @@
   "home.leadFirstAt": "First showing at {time}, {cinema}",
   "home.leadNone": "No more showings today",
   "home.noMoreToday": "No more showtimes today",
+  "home.started_one": "Already started: {times}",
+  "home.started_other": "Already started: {times}",
   "home.vo": "Original language",
   "home.voLower": "original language",
   "home.voShort": "OV",
@@ -125,6 +127,8 @@
   "ticket.vo": "original language",
   "ticket.more_one": "{count} more showtime",
   "ticket.more_other": "{count} more showtimes",
+  "ticket.moreFilm_one": "{count} more showtime, open the film page",
+  "ticket.moreFilm_other": "{count} more showtimes, open the film page",
 
   "film.posterAlt": "Poster of {title}",
   "film.minutes": "{n} min",
