@@ -2,6 +2,7 @@ using System.Globalization;
 using CinePosto.Domain.Models;
 using CinePosto.Infrastructure.Catalog;
 using CinePosto.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace CinePosto.Infrastructure.Tests;
 
@@ -237,6 +238,107 @@ public sealed class SqliteShowtimeStoreTests
         Assert.Empty(await db.Store.GetShowingsAsync(Day.AddDays(1), null, null, CancellationToken.None));
         Assert.Equal(Other.Slug, Assert.Single(await db.Store.GetShowingsAsync(null, Other.Slug, null, CancellationToken.None)).CinemaSlug);
         Assert.Equal(festaId, Assert.Single(await db.Store.GetShowingsAsync(null, null, festaId, CancellationToken.None)).FilmId);
+    }
+
+    [Fact]
+    public async Task SaveAsync_GivesANewFilmTheSlugOfItsTitle()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+
+        Film film = Assert.Single(await db.Store.GetFilmsAsync(null, CancellationToken.None));
+        Assert.Equal("nebbia-sul-lago", film.Slug);
+        Film? found = await db.Store.GetFilmBySlugAsync("nebbia-sul-lago", CancellationToken.None);
+        Assert.Equal(film.Id, found?.Id);
+    }
+
+    [Fact]
+    public async Task SaveAsync_TwoFilmsWithTheSameSlug_GetANumberedCopy()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+
+        // Three different films for the catalog (keys "fastefurious", "fastfurious" and "fästfurious") with one slug.
+        await db.Store.SaveAsync(
+            Clarici,
+            ResultOf(MakeFilm("Fast & Furious", ["18:00"]), MakeFilm("Fast Furious", ["20:00"])),
+            CancellationToken.None);
+        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Fäst Furious", ["21:00"], Other.Slug)), CancellationToken.None);
+
+        Dictionary<string, string> slugs = (await db.Store.GetFilmsAsync(null, CancellationToken.None)).ToDictionary(f => f.Title, f => f.Slug);
+        Assert.Equal(3, slugs.Count);
+        Assert.Equal("fast-furious", slugs["Fast & Furious"]);
+        Assert.Equal("fast-furious-2", slugs["Fast Furious"]);
+        Assert.Equal("fast-furious-3", slugs["Fäst Furious"]);
+    }
+
+    [Fact]
+    public async Task SaveAsync_ANewTitleForAStoredFilm_KeepsItsSlug()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+
+        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Il nebbia sul lago (2026)", ["21:00"], Other.Slug)), CancellationToken.None);
+
+        Film film = Assert.Single(await db.Store.GetFilmsAsync(null, CancellationToken.None));
+        Assert.Equal("Il nebbia sul lago (2026)", film.Title);
+        Assert.Equal("nebbia-sul-lago", film.Slug);
+    }
+
+    [Fact]
+    public async Task GetFilmBySlugAsync_UnknownOrDifferentlyCasedSlug_ReturnsNull()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+
+        Assert.Null(await db.Store.GetFilmBySlugAsync("nebbia", CancellationToken.None));
+        Assert.Null(await db.Store.GetFilmBySlugAsync("Nebbia-Sul-Lago", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetFilmBySlugAsync_FindsAFilmWithoutShowings()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+        await db.Store.SaveAsync(Clarici, ResultOf(), CancellationToken.None);
+
+        Assert.Empty(await db.Store.GetFilmsAsync(null, CancellationToken.None));
+        Assert.NotNull(await db.Store.GetFilmBySlugAsync("nebbia-sul-lago", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Migrate_GivesASlugToFilmsStoredWithoutOne_OldestFirst()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await db.Store.SaveAsync(
+            Clarici,
+            ResultOf(MakeFilm("Fast & Furious", ["18:00"]), MakeFilm("Fast Furious", ["20:00"]), MakeFilm("Nebbia sul Lago", ["21:00"])),
+            CancellationToken.None);
+        // A database written before slugs existed.
+        await db.Context.Films.ExecuteUpdateAsync(update => update.SetProperty(f => f.Slug, (string?)null));
+        db.Context.ChangeTracker.Clear(); // the migration runs at start-up, with nothing tracked yet
+
+        await DatabaseInitializer.MigrateAsync(db.Context, CancellationToken.None);
+
+        List<Film> films = [.. (await db.Store.GetFilmsAsync(null, CancellationToken.None)).OrderBy(f => f.Id)];
+        Assert.Equal(["fast-furious", "fast-furious-2", "nebbia-sul-lago"], films.Select(f => f.Slug));
+    }
+
+    [Fact]
+    public async Task Migrate_KeepsTheSlugsThatAreAlreadyGiven()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Fast & Furious", ["18:00"]), MakeFilm("Fast Furious", ["20:00"])), CancellationToken.None);
+        // Only the first film lost its slug: the second keeps "fast-furious-2", and the first gets "fast-furious" back.
+        int first = (await db.Store.GetFilmsAsync(null, CancellationToken.None)).Min(f => f.Id);
+        await db.Context.Films.Where(f => f.Id == first).ExecuteUpdateAsync(update => update.SetProperty(f => f.Slug, (string?)null));
+        db.Context.ChangeTracker.Clear();
+
+        await DatabaseInitializer.MigrateAsync(db.Context, CancellationToken.None);
+
+        Assert.Equal(
+            ["fast-furious", "fast-furious-2"],
+            (await db.Store.GetFilmsAsync(null, CancellationToken.None)).OrderBy(f => f.Id).Select(f => f.Slug));
     }
 
     private static ScrapeResult ResultOf(params ScrapedFilm[] films) => new() { Films = films };

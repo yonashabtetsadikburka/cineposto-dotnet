@@ -11,7 +11,8 @@ public static class DatabaseInitializer
 
     /// <summary>
     /// Applies pending migrations and switches the file to write-ahead logging, so the Api can read while the
-    /// scraper writes. Retries when another process holds the database lock.
+    /// scraper writes. Then gives a slug to the films stored before slugs existed. Retries when another process holds
+    /// the database lock.
     /// </summary>
     public static async Task MigrateAsync(CinePostoDbContext context, CancellationToken cancellationToken, int maxAttempts = 5)
     {
@@ -21,10 +22,13 @@ public static class DatabaseInitializer
             {
                 await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
                 await context.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken).ConfigureAwait(false);
+                await FilmSlugs.AssignMissingAsync(context, cancellationToken).ConfigureAwait(false);
                 return;
             }
             catch (SqliteException ex) when (ex.SqliteErrorCode is SqliteBusy or SqliteLocked && attempt < maxAttempts)
             {
+                // Slugs given in the failed attempt were not saved: the next attempt starts again from the database.
+                context.ChangeTracker.Clear();
                 await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken).ConfigureAwait(false);
             }
         }

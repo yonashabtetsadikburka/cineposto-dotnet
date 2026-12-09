@@ -11,6 +11,12 @@ public interface IShowtimeReader
     /// <summary>Returns the films that have showings, optionally only on the given day, ordered by title.</summary>
     Task<IReadOnlyList<Film>> GetFilmsAsync(DateOnly? date, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Returns the film with the given slug, also when it has no showings left, or <see langword="null"/> when no film
+    /// has it. The comparison is exact: slugs are lowercase.
+    /// </summary>
+    Task<Film?> GetFilmBySlugAsync(string slug, CancellationToken cancellationToken);
+
     /// <summary>Returns the showings matching every filter that is set, ordered by date and cinema.</summary>
     Task<IReadOnlyList<Showing>> GetShowingsAsync(DateOnly? date, string? cinemaSlug, int? filmId, CancellationToken cancellationToken);
 

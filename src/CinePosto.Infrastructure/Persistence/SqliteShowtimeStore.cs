@@ -124,6 +124,15 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     }
 
     /// <inheritdoc />
+    public async Task<Film?> GetFilmBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(slug);
+
+        FilmEntity? row = await _db.Films.AsNoTracking().FirstOrDefaultAsync(f => f.Slug == slug, cancellationToken).ConfigureAwait(false);
+        return row is null ? null : ToFilm(row);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Showing>> GetShowingsAsync(DateOnly? date, string? cinemaSlug, int? filmId, CancellationToken cancellationToken)
     {
         IQueryable<ShowingEntity> query = _db.Showings.AsNoTracking();
@@ -217,6 +226,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     private static Film ToFilm(FilmEntity f) => new()
     {
         Id = f.Id,
+        Slug = f.Slug ?? string.Empty,
         Title = f.Title,
         TitleNormalized = f.TitleNormalized,
         OriginalTitle = f.OriginalTitle,
@@ -269,7 +279,13 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             entity = await _db.Films.FirstOrDefaultAsync(f => f.TitleKey == key, cancellationToken).ConfigureAwait(false);
             if (entity is null)
             {
-                entity = new FilmEntity { Title = scraped.Title, TitleNormalized = scraped.TitleNormalized, TitleKey = key };
+                entity = new FilmEntity
+                {
+                    Title = scraped.Title,
+                    TitleNormalized = scraped.TitleNormalized,
+                    TitleKey = key,
+                    Slug = await FilmSlugs.NextFreeAsync(_db, scraped.Title, cancellationToken).ConfigureAwait(false),
+                };
                 _db.Films.Add(entity);
             }
 

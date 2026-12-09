@@ -22,6 +22,7 @@ internal sealed record CinemaDto(
 
 internal sealed record FilmDto(
     int Id,
+    string Slug,
     string Title,
     string TitleNormalized,
     string? OriginalTitle,
@@ -33,7 +34,7 @@ internal sealed record FilmDto(
     IReadOnlyList<string> Genres)
 {
     public static FilmDto From(Film film) =>
-        new(film.Id, film.Title, film.TitleNormalized, film.OriginalTitle, film.Poster, film.Backdrop, film.Description, film.Director, film.DurationMinutes, film.Genres);
+        new(film.Id, film.Slug, film.Title, film.TitleNormalized, film.OriginalTitle, film.Poster, film.Backdrop, film.Description, film.Director, film.DurationMinutes, film.Genres);
 }
 
 internal sealed record ShowingDto(
