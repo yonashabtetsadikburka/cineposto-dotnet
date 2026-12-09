@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Local smoke test for the Docker setup.
 #
-# It builds the images, checks that the api refuses to start without a token, starts the api, runs the scraper on
-# the saved fixtures (no network), and then calls the main endpoints with curl. Whatever happens, it removes the
+# It builds the images, checks that the api refuses to start without a token, starts the api and the web app, runs
+# the scraper on the saved fixtures (no network), and then calls the main endpoints and pages with curl. Whatever happens, it removes the
 # containers and the volume it created. It uses its own compose project name and an ephemeral admin token, so it
 # never touches the data or the .env of a normal local run.
 #
 # Usage:  scripts/smoke.sh
-#         SMOKE_API_PORT=19000 scripts/smoke.sh
+#         SMOKE_WEB_PORT=19000 SMOKE_API_PORT=19001 scripts/smoke.sh
 #
 # Needs: docker with the compose plugin, and curl.
 #
@@ -16,12 +16,14 @@
 #   10 docker, docker compose or curl is missing
 #   11 image build failed
 #   12 the api (or compose) did not refuse to start without ADMIN_TOKEN
-#   13 the api did not become healthy
+#   13 the api or the web app did not become healthy
 #   14 the scraper failed
 #   20 /health                      21 /api/v1/cinemas
 #   22 /api/v1/films                23 /api/v1/showings
-#   30 the web frontend or one of its files is not served
-#   31 the frontend tests are served by the api (they must not ship)
+#   30 the web app or one of its files is not served
+#   31 the frontend tests are served by the web app (they must not ship)
+#   32 a page has the wrong status or content (real addresses, 404)
+#   33 the web app does not forward the catalog to the api, or forwards the admin endpoint
 #   24 admin endpoint accepted a request without the token
 #   25 admin endpoint rejected the right token or returned unexpected counts
 #   26 a second scraper run changed the data
@@ -35,7 +37,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Isolation: shell variables win over .env, so the run is the same on every machine.
 export COMPOSE_PROJECT_NAME="${SMOKE_PROJECT:-cineposto-smoke}"
-export API_PORT="${SMOKE_API_PORT:-18080}"
+export WEB_PORT="${SMOKE_WEB_PORT:-18080}"
+export API_ADMIN_PORT="${SMOKE_API_PORT:-18081}"
+export CINEPOSTO_ALLOW_INDEXING=false
+export CINEPOSTO_PUBLIC_BASE_URL=
 export SCRAPER_MODE=fixtures
 export SCRAPER_CLARICI_FIXTURES_CASE=settings_valid
 export SCRAPER_UCI_FIXTURES_CASE=eight_day_window
@@ -48,7 +53,10 @@ export CINEPOSTO_DB_PATH=/data/cineposto.db
 export SCRAPER_USER_AGENT=
 export SCRAPER_HTTP_TIMEOUT_SECONDS=30
 
-BASE="http://127.0.0.1:${API_PORT}"
+API="http://127.0.0.1:${API_ADMIN_PORT}"
+WEB="http://127.0.0.1:${WEB_PORT}"
+# get and expect_data call the api unless BASE is set to the web app.
+BASE="$API"
 # Four cinemas. "Nebbia sul Lago" is in all of them and "La Mappa di Vetro" in both venues of The Space: 4 films.
 EXPECTED_COUNTS='{"cinemas":4,"films":4,"showings":10}'
 STARTED=$SECONDS
@@ -132,7 +140,7 @@ docker compose version >/dev/null 2>&1 || fail 10 "" "the docker compose plugin 
 command -v curl >/dev/null 2>&1 || fail 10 "" "curl is not installed or not on PATH"
 ADMIN_TOKEN=$(generate_token)
 export ADMIN_TOKEN
-pass "docker, compose and curl found; project '${COMPOSE_PROJECT_NAME}', api on port ${API_PORT}"
+pass "docker, compose and curl found; project '${COMPOSE_PROJECT_NAME}', web on port ${WEB_PORT}, api on port ${API_ADMIN_PORT}"
 
 step "1/10 build the images"
 docker compose --profile jobs build || fail 11 "" "docker compose build failed"
@@ -152,9 +160,10 @@ RC=$?
 grep -q 'ADMIN_TOKEN' <<<"$OUT" || fail 12 "" "docker compose failed, but not because of ADMIN_TOKEN" "$OUT"
 pass "docker compose rejects an empty ADMIN_TOKEN"
 
-step "3/10 start the api and wait for the healthcheck"
+step "3/10 start the api and the web app and wait for their healthchecks"
 docker compose up -d --wait --wait-timeout 120 api || fail 13 api "the api did not become healthy within 120s"
-pass "api is healthy"
+docker compose up -d --wait --wait-timeout 120 web || fail 13 web "the web app did not become healthy within 120s"
+pass "api and web app are healthy"
 
 step "4/10 run the scraper on the saved fixtures"
 run_scraper
@@ -180,15 +189,31 @@ expect_data "films (the space)" 22 /api/v1/films "La Mappa di Vetro"
 expect_data "showings (the space)" 23 /api/v1/showings "the-space-corciano"
 expect_data "films (backdrop)" 22 /api/v1/films "https://example.test/tmdb/w1280/mappa-search.jpg"
 
-step "6/10 web frontend"
-expect_data "web page" 30 / "js/app.js"
+step "6/10 web app"
+BASE="$WEB"
+expect_data "home page" 30 / '/js/app.js'
 expect_data "web script" 30 /js/app.js "renderHome"
 expect_data "italian texts" 30 /i18n/it.json '"nav.home"'
 expect_data "english texts" 30 /i18n/en.json '"nav.home"'
 expect_data "tmdb logo" 30 /assets/tmdb.svg "<svg"
 get /tests/i18n.test.mjs
-[ "$HTTP_STATUS" = "404" ] || fail 31 api "the frontend tests are served by the api (status $HTTP_STATUS)" "$HTTP_BODY"
+[ "$HTTP_STATUS" = "404" ] || fail 31 web "the frontend tests are served by the web app (status $HTTP_STATUS)" "$HTTP_BODY"
 pass "frontend tests are not shipped in the image"
+expect_data "film page" 32 /film/nebbia-sul-lago '<title>Nebbia sul Lago '
+expect_data "cinema page" 32 /cinema/uci-perugia 'data-slug="uci-perugia"'
+expect_data "map view" 32 '/cinema?vista=mappa' 'data-page="map"'
+expect_data "not indexed" 32 / '<meta name="robots" content="noindex" />'
+get /film/non-esiste
+[ "$HTTP_STATUS" = "404" ] || fail 32 web "an unknown film: expected 404, got $HTTP_STATUS" "$HTTP_BODY"
+pass "an unknown film is a 404"
+expect_data "catalog through the web app" 33 /api/v1/films '"slug":"nebbia-sul-lago"'
+get /api/v1/admin/dataset-info -H "X-Admin-Token: ${ADMIN_TOKEN}"
+[ "$HTTP_STATUS" = "404" ] || fail 33 web "the web app forwards the admin endpoint (status $HTTP_STATUS)" "$HTTP_BODY"
+pass "the admin endpoint is not reachable through the web app"
+BASE="$API"
+get /
+[ "$HTTP_STATUS" = "404" ] || fail 30 api "the api still serves pages (status $HTTP_STATUS)" "$HTTP_BODY"
+pass "the api serves JSON only"
 step "7/10 admin endpoint"
 get /api/v1/admin/dataset-info
 [ "$HTTP_STATUS" = "401" ] || fail 24 api "admin endpoint without a token: expected 401, got $HTTP_STATUS" "$HTTP_BODY"
@@ -234,5 +259,7 @@ get /api/v1/admin/dataset-info -H "X-Admin-Token: ${ADMIN_TOKEN}"
 [ "$HTTP_BODY" = "$EXPECTED_COUNTS" ] || fail 27 api "the failure of the space changed the data: $HTTP_BODY" "$HTTP_BODY"
 pass "the space refused (exit 1), the others were still scraped and the data is still $HTTP_BODY"
 
-step "10/10 the api is still healthy"
+step "10/10 the api and the web app are still healthy"
 expect_data "/health" 20 /health "Healthy"
+BASE="$WEB"
+expect_data "web /health" 20 /health "Healthy"
