@@ -28,6 +28,10 @@ namespace CinePosto.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Chain")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("City")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -47,6 +51,9 @@ namespace CinePosto.Infrastructure.Migrations
                     b.Property<string>("Region")
                         .IsRequired()
                         .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ShowingsUpdatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Website")

@@ -31,6 +31,7 @@ public static class CinemaCatalog
         Latitude = 43.0963682,
         Longitude = 12.3553159,
         Website = "https://ucicinemas.it",
+        Chain = CinemaChains.Uci,
     };
 
     /// <summary>
@@ -46,6 +47,7 @@ public static class CinemaCatalog
         Latitude = 43.0866,
         Longitude = 12.3073,
         Website = "https://www.thespacecinema.it",
+        Chain = CinemaChains.TheSpace,
     };
 
     /// <summary>The Space Cinema in Terni.</summary>
@@ -58,6 +60,7 @@ public static class CinemaCatalog
         Latitude = 42.57265,
         Longitude = 12.63553,
         Website = "https://www.thespacecinema.it/al-cinema/terni",
+        Chain = CinemaChains.TheSpace,
     };
 
     /// <summary>All cinemas that have a connector.</summary>

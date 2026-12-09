@@ -3,6 +3,8 @@ using CinePosto.Domain.Models;
 using CinePosto.Infrastructure.Catalog;
 using CinePosto.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CinePosto.Infrastructure.Tests;
 
@@ -341,7 +343,106 @@ public sealed class SqliteShowtimeStoreTests
             (await db.Store.GetFilmsAsync(null, CancellationToken.None)).OrderBy(f => f.Id).Select(f => f.Slug));
     }
 
+    [Fact]
+    public async Task SaveAsync_StoresTheChainOfTheCatalog()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+
+        await db.Store.SaveAsync(CinemaCatalog.UciPerugia, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"], CinemaCatalog.UciPerugia.Slug)), CancellationToken.None);
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+
+        Dictionary<string, string?> chains = (await db.Store.GetCinemasAsync(CancellationToken.None)).ToDictionary(c => c.Slug, c => c.Chain);
+        Assert.Equal(CinemaChains.Uci, chains["uci-perugia"]);
+        Assert.Null(chains["clarici-foligno"]);
+    }
+
+    [Fact]
+    public async Task SaveAsync_DatesOnlyTheShowingsThatItReplaces()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        FixedClock clock = new(new DateTimeOffset(2026, 9, 22, 3, 0, 0, TimeSpan.Zero));
+        SqliteShowtimeStore store = new(db.Context, clock);
+
+        await store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+        clock.Now = clock.Now.AddDays(1);
+        ScrapeResult failed = new() { Errors = [new ConnectorError { CinemaSlug = Clarici.Slug, Timestamp = clock.Now, ExceptionType = "HttpRequestException", Phase = "scrape" }] };
+        SaveOutcome outcome = await store.SaveAsync(Clarici, failed, CancellationToken.None);
+
+        Assert.False(outcome.ShowingsReplaced);
+        Cinema cinema = Assert.Single(await store.GetCinemasAsync(CancellationToken.None));
+        // The failed run kept the showings of the first one, and so their date.
+        Assert.Equal(new DateTimeOffset(2026, 9, 22, 3, 0, 0, TimeSpan.Zero), cinema.ShowingsUpdatedAt);
+        Assert.Equal(TimeSpan.Zero, cinema.ShowingsUpdatedAt?.Offset);
+    }
+
+    [Fact]
+    public async Task GetCalendarAsync_ListsTheDaysWithStartTimesAndTheirCinemas()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        ScrapedFilm film = MakeFilm("Nebbia sul Lago", ["20:00"]) with
+        {
+            Showings =
+            [
+                MakeShowing(Clarici.Slug, ["20:00"]),
+                MakeShowing(Clarici.Slug, ["21:00"]) with { Date = Day.AddDays(2) },
+                MakeShowing(Clarici.Slug, []) with { Date = Day.AddDays(1) },
+            ],
+        };
+        await db.Store.SaveAsync(Clarici, ResultOf(film), CancellationToken.None);
+        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Nebbia sul Lago", ["18:00"], Other.Slug)), CancellationToken.None);
+
+        IReadOnlyList<CalendarDay> calendar = await db.Store.GetCalendarAsync(CancellationToken.None);
+
+        Assert.Equal(2, calendar.Count);
+        Assert.Equal(Day, calendar[0].Date);
+        Assert.Equal(["clarici-foligno", "other-cinema"], calendar[0].CinemaSlugs);
+        Assert.Equal(Day.AddDays(2), calendar[1].Date);
+        Assert.Equal(["clarici-foligno"], calendar[1].CinemaSlugs);
+    }
+
+    [Fact]
+    public async Task Migrate_GivesTheirChainToTheCinemasStoredBeforeChainsExisted()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using (CinePostoDbContext context = CinePostoDatabase.CreateContext(Path.Combine(directory, "old.db")))
+            {
+                // A database at the migration before chains, with the cinemas of the catalog in it.
+                await context.GetService<IMigrator>().MigrateAsync("20261208134613_AddFilmSlug");
+                foreach (Cinema cinema in CinemaCatalog.All)
+                {
+                    await context.Database.ExecuteSqlAsync(
+                        $"INSERT INTO cinemas (Slug, Name, City, Address, Region, Latitude, Longitude) VALUES ({cinema.Slug}, {cinema.Name}, {cinema.City}, {cinema.Address}, {cinema.Region}, {cinema.Latitude}, {cinema.Longitude})");
+                }
+
+                await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+                IReadOnlyList<Cinema> stored = await new SqliteShowtimeStore(context).GetCinemasAsync(CancellationToken.None);
+
+                Assert.Equal(
+                    CinemaCatalog.All.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain)),
+                    stored.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain)));
+                Assert.All(stored, c => Assert.Null(c.ShowingsUpdatedAt));
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
     private static ScrapeResult ResultOf(params ScrapedFilm[] films) => new() { Films = films };
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 
     private static ScrapedFilm MakeFilm(string title, string[] times, string? cinemaSlug = null)
     {

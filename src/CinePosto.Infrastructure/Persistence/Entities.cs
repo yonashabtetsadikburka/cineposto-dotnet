@@ -18,6 +18,12 @@ internal sealed class CinemaEntity
     public double Longitude { get; set; }
 
     public string? Website { get; set; }
+
+    /// <summary>The chain (<c>CinemaChains</c>), or null for an independent cinema.</summary>
+    public string? Chain { get; set; }
+
+    /// <summary>When the showings were last replaced by a successful scrape (UTC); null until that happens.</summary>
+    public DateTime? ShowingsUpdatedAtUtc { get; set; }
 }
 
 /// <summary>Row of the <c>films</c> table. Genres are stored as a JSON array of strings.</summary>

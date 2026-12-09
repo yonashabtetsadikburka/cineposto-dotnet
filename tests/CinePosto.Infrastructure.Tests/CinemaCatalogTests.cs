@@ -113,6 +113,17 @@ public sealed class CinemaCatalogTests
         Assert.Equal(expected, actual);
     }
 
+    [Theory]
+    [InlineData("uci-perugia", CinemaChains.Uci)]
+    [InlineData("the-space-corciano", CinemaChains.TheSpace)]
+    [InlineData("the-space-terni", CinemaChains.TheSpace)]
+    [InlineData("clarici-foligno", null)]
+    public void Chain_IsSetForTheLargeChainsOnly(string slug, string? chain)
+    {
+        // Not from the legacy configuration, which had no chains: the brand of each cinema.
+        Assert.Equal(chain, CinemaCatalog.Find(slug)!.Chain);
+    }
+
     [Fact]
     public void Slugs_AreUniqueAndEveryCinemaIsFound()
     {
