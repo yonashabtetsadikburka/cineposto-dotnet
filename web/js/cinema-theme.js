@@ -2,9 +2,9 @@
 // here still works: it gets the fallback color and an initial instead of a logo.
 
 export const CINEMA_LOGOS = {
-  'the-space-corciano': 'assets/the-space.jpg',
-  'uci-perugia': 'assets/uci.png',
-  postmodernissimo: 'assets/post.jpg',
+  'the-space-corciano': '/assets/the-space.jpg',
+  'uci-perugia': '/assets/uci.png',
+  postmodernissimo: '/assets/post.jpg',
 };
 
 export const CINEMA_COLORS = {

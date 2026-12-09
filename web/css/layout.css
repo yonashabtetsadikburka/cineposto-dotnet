@@ -12,35 +12,57 @@
   min-height: 60vh;
 }
 
-/* --- Header: full width, the logo at the left edge and the controls at the right edge --- */
+.site-main:focus { outline: none; }
+
+/* The first stop of the keyboard: hidden until it has the focus. */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 40;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus { top: 12px; }
+
+/* --- Header ---
+   Phones (below 720px): one row with logo, search button, city and menu button. The search field and the menu open
+   below that row, inside the header, so they stick with it. From 720px: logo, menu, search field, city, language and
+   theme, still in one row. The DOM order is the order on screen, at every width. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    "brand controls"
-    "search search"
-    "nav nav";
-  align-items: center;
-  row-gap: 6px;
-  padding: 8px 16px 2px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+}
+
 .brand {
-  grid-area: brand;
-  justify-self: start;
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   min-height: 44px;
+  margin-right: auto;
 }
 
 .brand-logo {
   width: auto;
-  height: 28px;
+  max-width: 100%;
+  height: 26px;
 }
 
 .brand-logo-for-light,
@@ -48,32 +70,23 @@
 
 :root[data-theme="light"] .brand-logo-for-light { display: block; }
 
-/* One row that scrolls sideways when it does not fit. The padding leaves room for the focus ring. */
-.site-nav {
-  grid-area: nav;
-  display: flex;
-  gap: 20px;
-  min-width: 0;
-  margin-inline: -8px;
-  padding: 4px 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
+.site-nav { display: none; }
 
-.site-nav::-webkit-scrollbar { display: none; }
-
-.site-nav a {
-  flex: 0 0 auto;
+.site-nav a,
+.menu-nav a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  border-bottom: 3px solid transparent;
   color: var(--muted);
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.site-nav a {
+  justify-content: center;
+  border-bottom: 3px solid transparent;
 }
 
 .site-nav a[aria-current="page"] {
@@ -81,10 +94,18 @@
   color: var(--ink);
 }
 
+/* Closed on phones until the search button opens it, then on its own line under the row. */
 .site-search {
-  grid-area: search;
+  display: none;
   position: relative;
   min-width: 0;
+}
+
+.site-header.is-search-open .site-search {
+  display: block;
+  order: 1;
+  flex: 1 0 100%;
+  padding: 4px 0 6px;
 }
 
 .search-field {
@@ -106,6 +127,7 @@
   height: 100%;
   border: 0;
   background: transparent;
+  /* 16px keeps phones from zooming in on the field. */
   font-size: 16px;
 }
 
@@ -119,18 +141,20 @@
 
 .search-field:focus-within,
 .city-control:focus-within {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
-  box-shadow: 0 0 0 7px var(--focus-edge);
 }
 
 .site-controls {
-  grid-area: controls;
-  justify-self: end;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
+
+/* The forms are only a wrapper of their button: the buttons line up as if the forms were not there. */
+.site-controls form { display: contents; }
 
 .control {
   flex: 0 0 auto;
@@ -148,10 +172,36 @@
   font-weight: 700;
 }
 
+.control-text { padding: 0 14px; }
+
+.search-toggle,
+.menu-toggle { border-color: transparent; }
+
+.search-toggle svg,
+.menu-toggle svg { width: 24px; height: 24px; }
+
+.site-header.is-search-open .search-toggle,
+.site-header.is-menu-open .menu-toggle { border-color: var(--line); }
+
+/* On phones language and theme are in the menu. */
+.header-pref { display: none !important; }
+
 .city-control {
   position: relative;
+  max-width: 9.5em;
+  padding: 0 10px 0 14px;
   cursor: pointer;
 }
+
+.city-control .city-pin { display: none; }
+
+.city-control .city-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.city-control .city-chevron { width: 16px; height: 16px; }
 
 .city-control select {
   position: absolute;
@@ -175,12 +225,60 @@
   color: var(--ink);
 }
 
-/* Phones show the two controls as icons only. The two class selectors win over the rule for every svg.icon. */
-.city-control .city-name,
-.city-control .city-chevron,
-.lang-control .lang-code { display: none; }
-
 .theme-control svg { width: 22px; height: 22px; }
+
+/* The icon says what the button does: the sun switches to light, the moon to dark. */
+/* "svg." matches the weight of the svg.icon rule of base.css, which would show both icons. */
+svg.theme-icon-moon,
+:root[data-theme="light"] svg.theme-icon-sun { display: none; }
+
+:root[data-theme="light"] svg.theme-icon-moon { display: inline-block; }
+
+svg.menu-icon-close,
+.site-header.is-menu-open svg.menu-icon-open { display: none; }
+
+.site-header.is-menu-open svg.menu-icon-close { display: inline-block; }
+
+/* --- Menu of phones --- */
+.menu-panel {
+  padding: 4px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-nav a {
+  min-height: 48px;
+  border-left: 3px solid transparent;
+  padding-left: 12px;
+}
+
+.menu-nav a[aria-current="page"] {
+  border-left-color: var(--ink);
+  color: var(--ink);
+}
+
+.menu-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.menu-pref {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+}
 
 /* --- Footer --- */
 .site-footer {
@@ -204,24 +302,9 @@
   gap: 12px 24px;
 }
 
+.footer-brand .brand-logo { height: 28px; }
+
 .footer-tagline { color: var(--muted); }
-
-.footer-nav {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 28px;
-  font-weight: 700;
-}
-
-.footer-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  text-decoration: none;
-}
-
-.footer-nav a:hover { text-decoration: underline; }
 
 .footer-credits {
   padding-top: 12px;

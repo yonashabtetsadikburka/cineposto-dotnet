@@ -11,11 +11,10 @@ import { ticketHtml, moreTicketHtml } from './tickets.js';
 import { posterHtml } from './film-card.js';
 import { bindPosterFit } from './poster.js';
 import { getCity, setCity, onCityChange } from './city.js';
+import { filmUrl, showtimesUrl, filmsUrl, cinemaUrl } from './urls.js';
 
 const CLOCK_CHECK_MS = 15 * 1000;
 
-const filmUrl = (film) => `#/film?id=${film.id}`;
-const showtimesUrl = (film) => `#/film?id=${film.id}&orari=1`;
 const trailerUrl = (film) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer`)}`;
 
 // What each region was last drawn with.
@@ -94,9 +93,9 @@ function heroHtml(entry, model, index, total) {
         <p class="hero-lead" data-lead></p>
         <ul class="hero-rows">${rows}</ul>
         <div class="hero-actions">
-          <a class="cta cta-primary" data-key="hero-times" href="${showtimesUrl(film)}">${esc(t('home.allTimes'))}</a>
+          <a class="cta cta-primary" data-key="hero-times" href="${esc(showtimesUrl(film))}">${esc(t('home.allTimes'))}</a>
           <a class="cta cta-ghost" data-key="hero-trailer" target="_blank" rel="noopener" href="${esc(trailerUrl(film))}">${ICONS.playSolid}${esc(t('home.trailer'))}</a>
-          <a class="text-link" data-key="hero-details" href="${filmUrl(film)}">${esc(t('home.details'))}</a>
+          <a class="text-link" data-key="hero-details" href="${esc(filmUrl(film))}">${esc(t('home.details'))}</a>
         </div>
       </div>
     </div>
@@ -117,11 +116,11 @@ function cardHtml(card) {
   return `
   <article class="film">
     <div class="film-art">
-      <a class="poster-frame" href="${filmUrl(film)}" tabindex="-1" aria-hidden="true">${posterHtml(film)}</a>
+      <a class="poster-frame" href="${esc(filmUrl(film))}" tabindex="-1" aria-hidden="true">${posterHtml(film)}</a>
       ${card.allVo ? `<span class="vo-chip">${esc(t('home.vo'))}</span>` : ''}
     </div>
     <div>
-      <h3 class="film-title"><a data-key="film-${film.id}" href="${filmUrl(film)}">${esc(film.title)}</a></h3>
+      <h3 class="film-title"><a data-key="film-${film.id}" href="${esc(filmUrl(film))}">${esc(film.title)}</a></h3>
       <p class="film-meta">${esc(meta)}</p>
     </div>
     ${card.finished
@@ -141,7 +140,7 @@ function screeningHtml(cinema, entry) {
   <li class="screening">
     <span class="thumb poster-frame">${posterHtml(film)}</span>
     <div class="screening-info">
-      <a class="screening-title" data-key="row-${esc(cinema.slug)}-${film.id}" href="${filmUrl(film)}">${esc(film.title)}</a>
+      <a class="screening-title" data-key="row-${esc(cinema.slug)}-${film.id}" href="${esc(filmUrl(film))}">${esc(film.title)}</a>
       ${meta ? `<p class="film-meta">${esc(meta)}</p>` : ''}
     </div>
     <div class="tickets">${entry.tickets.map((ticket) => ticketHtml(ticket, {
@@ -166,7 +165,7 @@ function blockHtml(block, date) {
         <h3 id="${heading}">${esc(cinema.name)}</h3>
         <span>${esc(cinema.city)}</span>
       </div>
-      <a class="text-link" data-key="cinema-${esc(cinema.slug)}" href="#/cinema?slug=${encodeURIComponent(cinema.slug)}">${esc(t('home.cinemaPage'))}<span class="sr-only">: ${esc(cinema.name)}</span></a>
+      <a class="text-link" data-key="cinema-${esc(cinema.slug)}" href="${esc(cinemaUrl(cinema.slug))}">${esc(t('home.cinemaPage'))}<span class="sr-only">: ${esc(cinema.name)}</span></a>
     </div>
     ${block.films.length
     ? `<ul class="screenings">${block.films.map((entry) => screeningHtml(cinema, entry)).join('')}</ul>`
@@ -238,7 +237,7 @@ export async function renderHome(view, { showLoading, showError, showNoData }) {
       <section class="container section-films" aria-labelledby="filmsTitle">
         <div class="section-title">
           <h2 id="filmsTitle"></h2>
-          <a class="text-link" href="#/films">${esc(t('home.allFilms'))}</a>
+          <a class="text-link" href="${filmsUrl()}">${esc(t('home.allFilms'))}</a>
         </div>
         <p class="legend">${esc(t('home.legend'))}</p>
         <div data-region="grid"></div>

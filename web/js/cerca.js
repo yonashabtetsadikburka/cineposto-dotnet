@@ -3,6 +3,7 @@ import { loadCatalog } from './data.js';
 import { searchFilms, searchCinemas, MIN_QUERY_LENGTH } from './search.js';
 import { t, getLocale } from './i18n.js';
 import { esc, ICONS } from './util.js';
+import { filmUrl, cinemaUrl } from './urls.js';
 
 export async function renderCerca(view, query, { showLoading, showError }) {
   const initial = (query?.get('q') || '').trim();
@@ -35,13 +36,13 @@ export async function renderCerca(view, query, { showLoading, showError }) {
     }
     const films = searchFilms(catalog.films, text, getLocale());
     const cinemaResults = searchCinemas(catalog.cinemas, text, getLocale()).map((c) => `
-      <a class="result" href="#/cinema?slug=${encodeURIComponent(c.slug)}">
+      <a class="result" href="${esc(cinemaUrl(c.slug))}">
         <span class="result-poster ph" aria-hidden="true">${esc(c.name[0])}</span>
         <div class="result-info"><p class="result-title">${esc(c.name)}</p><p class="result-meta">${esc(c.city)}</p></div>
         <span class="result-arrow" aria-hidden="true">${ICONS.chevR}</span>
       </a>`).join('');
     const filmResults = films.map((f) => `
-      <a class="result" href="#/film?id=${f.id}">
+      <a class="result" href="${esc(filmUrl(f))}">
         ${f.poster ? `<img class="result-poster" src="${esc(f.poster)}" alt="" data-initial="${esc(f.title[0])}" loading="lazy" />` : `<div class="result-poster ph">${esc(f.title[0])}</div>`}
         <div class="result-info"><p class="result-title">${esc(f.title)}</p><p class="result-meta">${esc(f.durationMinutes ? t('film.minutes', { n: f.durationMinutes }) : '')}</p></div>
         <span class="result-arrow" aria-hidden="true">${ICONS.chevR}</span>

@@ -1,0 +1,107 @@
+using CinePosto.Web.Catalog;
+using CinePosto.Web.Preferences;
+using CinePosto.Web.Texts;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.WebEncoders;
+
+namespace CinePosto.Web;
+
+/// <summary>Builds the web app. The tests build it the same way, on a free port and against a fake Api.</summary>
+public static class WebApp
+{
+    /// <summary>How long a request to the Api may take before the page gives up.</summary>
+    public static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Builds the app, or returns <see langword="null"/> and an error message when a setting is missing or wrong.
+    /// <paramref name="settings"/> adds configuration values, which win over the environment.
+    /// </summary>
+    public static WebApplication? Create(string[] args, IDictionary<string, string?>? settings, out string? error)
+    {
+        // WEB_ROOT points to the folder of the static files, such as web/ in the repository; the image copies them to
+        // wwwroot. The application name keeps the pages discoverable when another assembly (a test) starts the app.
+        string? webRoot = settings?.TryGetValue("WEB_ROOT", out string? fromSettings) == true ? fromSettings : Environment.GetEnvironmentVariable("WEB_ROOT");
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = args,
+            ApplicationName = typeof(WebApp).Assembly.GetName().Name,
+            WebRootPath = string.IsNullOrWhiteSpace(webRoot) ? null : Path.GetFullPath(webRoot),
+        });
+        if (settings is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(settings);
+        }
+
+        WebSettings? web = WebSettings.Read(builder.Configuration, out error);
+        if (web is null)
+        {
+            return null;
+        }
+
+        string webRootPath = builder.Environment.WebRootPath;
+        if (string.IsNullOrEmpty(webRootPath) || !File.Exists(Path.Combine(webRootPath, "i18n", "it.json")))
+        {
+            error = "The web root has no i18n/it.json. Set WEB_ROOT to the web folder of the repository.";
+            return null;
+        }
+
+        Uri apiBase = new(web.ApiBaseUrl.ToString().TrimEnd('/') + "/");
+        builder.Services.AddSingleton(web);
+        builder.Services.AddSingleton(Translations.Load(webRootPath));
+        builder.Services.AddMemoryCache();
+        builder.Services.AddHttpClient<CatalogClient>(http =>
+        {
+            http.BaseAddress = apiBase;
+            http.Timeout = ApiTimeout;
+        });
+        builder.Services.AddHttpClient(ApiProxy.ClientName, http =>
+        {
+            http.BaseAddress = apiBase;
+            http.Timeout = ApiTimeout;
+        });
+        builder.Services.AddRazorPages();
+        // The pages are UTF-8: letters such as à and — are written as they are; only the characters of HTML are escaped.
+        builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+        builder.Services.AddHealthChecks();
+
+        WebApplication app = builder.Build();
+
+        app.UseExceptionHandler("/errore/500");
+        app.UseStatusCodePagesWithReExecute("/errore/{0}");
+        app.Use((context, next) =>
+        {
+            IHeaderDictionary headers = context.Response.Headers;
+            headers.XContentTypeOptions = "nosniff";
+            // The map tiles of OpenStreetMap need a Referer: the origin of the site is enough.
+            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            if (!web.AllowIndexing)
+            {
+                headers["X-Robots-Tag"] = "noindex";
+            }
+
+            // The tests of the scripts live next to them in web/ but are not part of the site.
+            if (context.Request.Path.StartsWithSegments("/tests", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            }
+
+            return next(context);
+        });
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(webRootPath),
+            // Files are revalidated on every load (they carry an ETag), so a new version is never hidden behind a
+            // cached one.
+            OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+        });
+
+        app.MapHealthChecks("/health");
+        app.MapApiProxy();
+        app.MapPost("/preferenze", (Delegate)SitePreferences.SaveAsync);
+        app.MapRazorPages();
+        return app;
+    }
+}

@@ -7,6 +7,7 @@ import {
 } from '../js/i18n.js';
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), 'utf8');
+const webApp = new URL('../../src/CinePosto.Web/', import.meta.url);
 const it = JSON.parse(read('../i18n/it.json'));
 const en = JSON.parse(read('../i18n/en.json'));
 
@@ -41,20 +42,19 @@ test('every plural key has both the _one and the _other form', () => {
 });
 
 // Every key the code uses must exist, and every key must be used: no typos, no dead strings.
-test('keys used by the pages and by index.html match the translation files', () => {
-  const html = read('../index.html');
+test('keys used by the scripts and by the server pages match the translation files', () => {
   const scripts = readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js'))
     .map((f) => read(`../js/${f}`)).join('\n');
-  const sources = `${html}\n${scripts}`;
+  // The pages drawn on the server read the same files (src/CinePosto.Web/Texts/Translations.cs).
+  const server = readdirSync(webApp, { recursive: true }).filter((f) => /\.(cshtml|cs)$/.test(f) && !/\b(bin|obj)\b/.test(f))
+    .map((f) => readFileSync(new URL(f.replaceAll('\\', '/'), webApp), 'utf8')).join('\n');
+  assert.match(server, /t\["nav\.home"\]/, 'the server pages were not found');
+  const sources = `${scripts}\n${server}`;
 
   const baseKeys = new Set(Object.keys(it).map((k) => k.replace(/_(one|other)$/, '')));
   const namespaces = new Set([...baseKeys].map((k) => k.split('.')[0]));
   const pattern = new RegExp(`['"]((?:${[...namespaces].join('|')})\\.[A-Za-z]+)['"]`, 'g');
   const used = new Set([...sources.matchAll(pattern)].map((m) => m[1]));
-  // In index.html: data-i18n="key" and data-i18n-attr="aria-label:nav.main;placeholder:topbar.x".
-  for (const m of html.matchAll(/data-i18n(?:-attr)?="([^"]+)"/g)) {
-    for (const part of m[1].split(';')) used.add(part.split(':').pop().trim());
-  }
 
   const unknown = [...used].filter((k) => !baseKeys.has(k));
   assert.deepEqual(unknown, [], `keys used in the code but missing from the translations: ${unknown.join(', ')}`);

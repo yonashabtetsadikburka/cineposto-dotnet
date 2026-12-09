@@ -64,16 +64,16 @@ test('an empty catalog is valid', () => {
 // ---- API client ----
 const respond = (body, status = 200) => async () => ({ ok: status < 400, status, json: async () => body });
 
-test('the API client calls the relative paths of the three endpoints', async () => {
+test('the API client calls the three endpoints on the same origin', async () => {
   const seen = [];
   const api = createApi(async (url, options) => { seen.push([url, options.headers.Accept]); return { ok: true, json: async () => [] }; });
   await api.getCinemas();
   await api.getFilms();
   await api.getShowings();
   assert.deepEqual(seen, [
-    ['api/v1/cinemas', 'application/json'],
-    ['api/v1/films', 'application/json'],
-    ['api/v1/showings', 'application/json'],
+    ['/api/v1/cinemas', 'application/json'],
+    ['/api/v1/films', 'application/json'],
+    ['/api/v1/showings', 'application/json'],
   ]);
 });
 

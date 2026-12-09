@@ -18,10 +18,10 @@
   /* Not used for text on --surf2 in the dark theme: its contrast there is 4.47, below 4.5. */
   --past: #8A837C;
   --past-line: #332D2A;
-  /* Gold: the countdown of the hero and the focus outline. */
+  /* Gold is for one thing only: "next showing in N minutes". */
   --gold: #E2AE1C;
-  /* A dark edge around the gold outline, where gold alone does not stand out (light theme). */
-  --focus-edge: transparent;
+  /* The focus ring has the color of the text, so it stands out on every surface of the theme. */
+  --focus: #F3EEE7;
 
   /* The hero is dark in both themes. */
   --hero-bg: #0C0B0B;
@@ -29,6 +29,7 @@
   --hero-meta: #D6CEC5;
   --hero-text: #E6DFD6;
   --hero-red: #FF3333;
+  --hero-gold: #E2AE1C;
   --hero-past: #A19A93;
   --hero-past-line: #4A4240;
   --hero-outline: rgba(243, 238, 231, 0.55);
@@ -59,5 +60,6 @@
   --onred: #151212;
   --past: #6E675F;
   --past-line: #DDD5CA;
-  --focus-edge: #151212;
+  --gold: #7A5500;
+  --focus: #151212;
 }

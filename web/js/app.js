@@ -1,5 +1,7 @@
-// Hash-router SPA: #/ #/films #/film?id= #/cerca #/mappa #/cinema. One index.html, no server-side routes.
-// This module also runs what every page shares: the header (navigation, search, city, language, theme).
+// Runs on every page. The server draws the page at its own address (src/CinePosto.Web/Pages) and says in
+// <body data-page> which script draws the content; this module starts it, and runs what every page shares: the
+// header (search, menu, city, theme) and the shared states (loading, error, empty).
+// The language is the one of <html lang>: changing it is a form sent to the server, which draws the page again.
 import { renderHome } from './home.js';
 import { renderFilm } from './film.js';
 import { renderCerca } from './cerca.js';
@@ -8,13 +10,15 @@ import { renderCinema } from './cinema.js';
 import { renderFilms } from './films.js';
 import { loadCatalog } from './data.js';
 import { searchFilms, searchCinemas, MIN_QUERY_LENGTH } from './search.js';
-import { getCity, setCity, onCityChange } from './city.js';
-import { t, getLanguage, getLocale, loadLanguage, pickLanguage, applyTranslations } from './i18n.js';
-import { esc, ICONS } from './util.js';
+import { setCity } from './city.js';
+import { t, getLocale, loadLanguage, pickLanguage } from './i18n.js';
+import { esc } from './util.js';
+import { filmUrl, cinemaUrl, searchUrl } from './urls.js';
 
 const view = document.getElementById('view');
-const LANGUAGE_KEY = 'cineposto-language';
-const THEME_KEY = 'cineposto-theme';
+const header = document.getElementById('siteHeader');
+const THEME_COOKIE = 'cp_theme';
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 // ---- Shared states (loading, error, empty). Text comes from the translations, never from here. ----
 function showLoading(target, message = t('state.loading')) {
@@ -34,148 +38,94 @@ function showNoData(target, retry) {
 }
 const helpers = { showLoading, showError, showEmpty, showNoData };
 
-function setActive(route) {
-  for (const link of document.querySelectorAll('[data-route]')) {
-    if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
-}
-
-// ---- Router ----
-let lastHash = '#/';
-
-const currentPath = () => (location.hash || '#/').slice(1).split('?')[0] || '/';
-
-async function route() {
-  view._cleanup?.();
-  view._cleanup = null;
-  const raw = (location.hash || '#/').slice(1);
-  const [path, qs] = raw.split('?');
-  const query = new URLSearchParams(qs || '');
-  if (path === '/film') {
-    // Remember where the user came from, for the back button of the film page.
-    try {
-      const previous = lastHash.slice(1).split('?')[0];
-      sessionStorage.setItem('cineposto-back', (previous && previous !== '/film') ? lastHash : '#/');
-    } catch { /* storage is optional */ }
-  }
-  // A new page starts from the top, also while its data is loading.
-  window.scrollTo({ top: 0 });
+// ---- The content of the page ----
+async function renderPage() {
+  if (!view) return; // the error pages have no content to draw
+  const params = new URLSearchParams(location.search);
+  const slug = document.body.dataset.slug;
+  if (slug) params.set('slug', slug);
+  const pages = {
+    home: () => renderHome(view, helpers),
+    films: () => renderFilms(view, helpers),
+    film: () => renderFilm(view, params, helpers),
+    search: () => renderCerca(view, params, helpers),
+    cinemas: () => renderCinema(view, new URLSearchParams(), helpers),
+    cinema: () => renderCinema(view, params, helpers),
+    map: () => renderMappa(view, helpers),
+  };
+  const render = pages[document.body.dataset.page];
+  if (!render) return;
   try {
-    if (path === '/films') { setActive('films'); await renderFilms(view, helpers); }
-    else if (path === '/film') { setActive(null); await renderFilm(view, query, helpers); }
-    else if (path === '/cerca') { setActive(null); await renderCerca(view, query, helpers); }
-    else if (path === '/mappa') { setActive('mappa'); await renderMappa(view, helpers); }
-    else if (path === '/cinema') { setActive('cinema'); await renderCinema(view, query, helpers); }
-    else {
-      // Any other address shows the home, also those of the footer pages, which are still to be written.
-      setActive(currentPath() === '/' ? 'home' : null);
-      await renderHome(view, helpers);
-    }
+    await render();
   } catch (e) {
-    showError(view, e, route);
+    showError(view, e, () => location.reload());
   }
-  lastHash = location.hash || '#/';
+  // An address with #orari opens the film page at its showtimes, which exist only once the script has drawn them.
   view.querySelector('[data-autoscroll]')?.scrollIntoView({ block: 'start' });
-  if (citySelect.options.length < 2) paintCities();
 }
 
-// ---- Header layout ----
-// The header has a different row order at each width. The elements are moved to match it, so that the keyboard
-// follows what the eye sees.
-const header = document.getElementById('siteHeader');
-const HEADER_ORDER = {
-  mobile: ['brand', 'controls', 'search', 'nav'],
-  tablet: ['brand', 'nav', 'controls', 'search'],
-  desktop: ['brand', 'nav', 'search', 'controls'],
-};
-const fromTablet = matchMedia('(min-width: 640px)');
-const fromDesktop = matchMedia('(min-width: 1024px)');
+// ---- Header: the search field and the menu of phones ----
+// Below 720px the search field and the menu open under the header row. Only one is open at a time.
+const searchToggle = document.getElementById('searchToggle');
+const menuToggle = document.getElementById('menuToggle');
+const menuPanel = document.getElementById('siteMenu');
+const phone = matchMedia('(max-width: 719.98px)');
 
-function arrangeHeader() {
-  const order = HEADER_ORDER[fromDesktop.matches ? 'desktop' : fromTablet.matches ? 'tablet' : 'mobile'];
-  const parts = order.map((name) => header.querySelector(`[data-part="${name}"]`));
-  if (parts.every((part, i) => header.children[i] === part)) return;
-  const focused = header.contains(document.activeElement) ? document.activeElement : null;
-  header.append(...parts);
-  focused?.focus({ preventScroll: true });
+function setSearchOpen(open, { focus = false } = {}) {
+  header.classList.toggle('is-search-open', open);
+  searchToggle.setAttribute('aria-expanded', String(open));
+  if (open) {
+    setMenuOpen(false);
+    if (focus) liveInput.focus();
+  }
 }
-fromTablet.addEventListener('change', arrangeHeader);
-fromDesktop.addEventListener('change', arrangeHeader);
-arrangeHeader();
+function setMenuOpen(open) {
+  menuPanel.hidden = !open;
+  header.classList.toggle('is-menu-open', open);
+  menuToggle.setAttribute('aria-expanded', String(open));
+  if (open) setSearchOpen(false);
+}
+searchToggle.addEventListener('click', () => setSearchOpen(!header.classList.contains('is-search-open'), { focus: true }));
+menuToggle.addEventListener('click', () => setMenuOpen(menuPanel.hidden));
+header.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !phone.matches) return;
+  if (!menuPanel.hidden) { setMenuOpen(false); menuToggle.focus(); }
+  else if (header.classList.contains('is-search-open') && liveBox.hidden) { setSearchOpen(false); searchToggle.focus(); }
+});
+// From a phone to a wider screen both open under the header row: they are closed so the row is the same as on load.
+phone.addEventListener('change', () => { setSearchOpen(false); setMenuOpen(false); });
 
 // The day bar of the home sticks right below the header, whatever its height: no fixed offset.
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
 }).observe(header);
 
-// ---- Theme (dark unless the user chose light; the choice is saved in localStorage) ----
-const themeButton = document.getElementById('themeToggle');
-const currentTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+// ---- City: the select sends its form at once; the server remembers the choice. ----
+const citySelect = document.getElementById('citySelect');
+citySelect.addEventListener('change', () => citySelect.form.requestSubmit());
+
+// ---- Theme: switched without reloading; the same cookie as the form, so the server draws the next page in it. ----
 function paintTheme() {
-  const light = currentTheme() === 'light';
-  // The icon and the name say what the button does.
-  themeButton.innerHTML = light ? ICONS.moon : ICONS.sun;
-  themeButton.setAttribute('aria-label', t(light ? 'topbar.themeToDark' : 'topbar.themeToLight'));
+  const light = document.documentElement.dataset.theme === 'light';
+  const label = t(light ? 'topbar.themeToDark' : 'topbar.themeToLight');
+  for (const button of document.querySelectorAll('.theme-form button')) {
+    button.value = light ? 'dark' : 'light';
+    if (button.classList.contains('menu-pref')) button.textContent = label;
+    else button.setAttribute('aria-label', label);
+  }
   // The browser UI (mobile address bar) takes the color of the page.
   const pageColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  if (pageColor) document.querySelector('meta[name="theme-color"]').setAttribute('content', pageColor);
+  if (pageColor) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
 }
-themeButton.addEventListener('click', () => {
-  const next = currentTheme() === 'light' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem(THEME_KEY, next); } catch { /* storage is optional */ }
-  paintTheme();
-});
-
-// ---- City ----
-const citySelect = document.getElementById('citySelect');
-const cityName = document.getElementById('cityName');
-
-function paintCity() {
-  citySelect.value = getCity();
-  cityName.textContent = getCity() || t('topbar.allRegion');
+for (const form of document.querySelectorAll('.theme-form')) {
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const next = e.submitter?.value === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+    paintTheme();
+  });
 }
-async function paintCities() {
-  let cities = [];
-  try {
-    cities = [...(await loadCatalog()).cities].sort((a, b) => a.localeCompare(b, getLocale()));
-  } catch {
-    // The page shows the error. Only the whole region can be chosen until the data arrives.
-  }
-  citySelect.innerHTML = `<option value="">${esc(t('topbar.allRegion'))}</option>`
-    + cities.map((city) => `<option value="${esc(city)}">${esc(city)}</option>`).join('');
-  paintCity();
-}
-citySelect.addEventListener('change', () => {
-  setCity(citySelect.value);
-  // The city filters the home: from another page the choice leads there.
-  if (currentPath() !== '/') location.hash = '#/';
-});
-onCityChange(paintCity);
-
-// ---- Language (Italian is the default; the choice is saved in localStorage) ----
-async function fetchMessages(language) {
-  const response = await fetch(`i18n/${language}.json`);
-  if (!response.ok) throw new Error(`Cannot load i18n/${language}.json (${response.status})`);
-  return response.json();
-}
-function storedLanguage() {
-  try { return localStorage.getItem(LANGUAGE_KEY); } catch { return null; }
-}
-async function switchLanguage(language) {
-  await loadLanguage(language, fetchMessages);
-  try { localStorage.setItem(LANGUAGE_KEY, language); } catch { /* storage is optional */ }
-  applyTranslations();
-  paintTheme();
-  await paintCities();
-}
-document.getElementById('langToggle').addEventListener('click', async () => {
-  await switchLanguage(getLanguage() === 'it' ? 'en' : 'it');
-  closeLive();
-  liveBox.innerHTML = '';
-  await route();
-});
 
 // ---- Search box in the header: films and cinemas ----
 const liveInput = document.getElementById('liveQ');
@@ -209,7 +159,7 @@ function liveItemHtml(item, i) {
       ? `<img src="${esc(item.image)}" alt="" data-initial="${esc(item.title[0])}" loading="lazy" />`
       : `<span class="live-ph" aria-hidden="true">${esc(item.title[0])}</span>`;
   // The options are reached with the arrow keys from the input, not with Tab.
-  return `<a class="live-item" id="live-option-${i}" role="option" aria-selected="false" tabindex="-1" href="${item.href}">${image}<span><strong>${esc(item.title)}</strong><br /><small>${esc(item.detail)}</small></span></a>`;
+  return `<a class="live-item" id="live-option-${i}" role="option" aria-selected="false" tabindex="-1" href="${esc(item.href)}">${image}<span><strong>${esc(item.title)}</strong><br /><small>${esc(item.detail)}</small></span></a>`;
 }
 async function runLive() {
   const text = liveInput.value.trim();
@@ -220,13 +170,13 @@ async function runLive() {
     const catalog = await loadCatalog();
     liveItems = [
       ...searchFilms(catalog.films, text, getLocale(), 6).map((f) => ({
-        href: `#/film?id=${f.id}`,
+        href: filmUrl(f),
         title: f.title,
         image: f.poster,
         detail: f.durationMinutes ? t('film.minutes', { n: f.durationMinutes }) : '',
       })),
       ...searchCinemas(catalog.cinemas, text, getLocale(), 3).map((c) => ({
-        href: `#/cinema?slug=${encodeURIComponent(c.slug)}`,
+        href: cinemaUrl(c.slug),
         title: c.name,
         cinema: true,
         detail: c.city,
@@ -247,11 +197,12 @@ liveInput.addEventListener('input', () => {
   liveTimer = setTimeout(runLive, 250);
 });
 liveInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeLive(); }
-  else if (e.key === 'Enter') {
+  if (e.key === 'Escape') {
+    if (!liveBox.hidden) { e.stopPropagation(); closeLive(); }
+  } else if (e.key === 'Enter') {
     e.preventDefault();
-    if (liveIndex >= 0 && liveItems[liveIndex]) location.hash = liveItems[liveIndex].href;
-    else if (liveInput.value.trim().length >= MIN_QUERY_LENGTH) location.hash = `#/cerca?q=${encodeURIComponent(liveInput.value.trim())}`;
+    if (liveIndex >= 0 && liveItems[liveIndex]) location.href = liveItems[liveIndex].href;
+    else if (liveInput.value.trim().length >= MIN_QUERY_LENGTH) location.href = searchUrl(liveInput.value.trim());
     closeLive();
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     if (liveBox.hidden || !liveItems.length) return;
@@ -288,18 +239,19 @@ document.addEventListener('error', (event) => {
 }, true);
 
 // ---- Start ----
+async function fetchMessages(language) {
+  const response = await fetch(`/i18n/${language}.json`);
+  if (!response.ok) throw new Error(`Cannot load /i18n/${language}.json (${response.status})`);
+  return response.json();
+}
+
 async function start() {
   try {
-    await loadLanguage(pickLanguage(storedLanguage()), fetchMessages);
+    await loadLanguage(pickLanguage(document.documentElement.lang), fetchMessages);
   } catch {
     // Without translations the keys are shown as they are, which is visible and still usable.
   }
-  applyTranslations();
-  paintTheme();
-  paintCities();
-  window.addEventListener('hashchange', route);
-  // replaceState does not fire hashchange, so the first page is not rendered twice.
-  if (!location.hash) history.replaceState(null, '', '#/');
-  await route();
+  setCity(document.body.dataset.city ?? '');
+  await renderPage();
 }
 start();
