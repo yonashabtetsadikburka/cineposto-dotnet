@@ -40,6 +40,10 @@ public sealed class CinePostoDbContext : DbContext
             entity.Property(f => f.TitleNormalized).HasMaxLength(300);
             entity.Property(f => f.TitleKey).HasMaxLength(300);
             entity.HasIndex(f => f.TitleKey).IsUnique();
+
+            // SQLite treats every null as distinct, so rows without a slug yet do not break the unique index.
+            entity.Property(f => f.Slug).HasMaxLength(100);
+            entity.HasIndex(f => f.Slug).IsUnique();
         });
 
         modelBuilder.Entity<ShowingEntity>(entity =>

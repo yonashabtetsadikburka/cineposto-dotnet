@@ -12,6 +12,7 @@ internal static class CatalogEndpoints
         RouteGroupBuilder api = app.MapGroup("/api/v1");
         api.MapGet("/cinemas", GetCinemasAsync);
         api.MapGet("/films", GetFilmsAsync);
+        api.MapGet("/films/{slug}", GetFilmAsync);
         api.MapGet("/showings", GetShowingsAsync);
         api.MapGet("/admin/dataset-info", GetDatasetInfoAsync);
         return app;
@@ -32,6 +33,15 @@ internal static class CatalogEndpoints
 
         IReadOnlyList<Film> films = await reader.GetFilmsAsync(day, cancellationToken);
         return Results.Ok(films.Select(FilmDto.From));
+    }
+
+    /// <summary>One film by its slug, also when it has no showings left. 404 with the code <c>film_not_found</c> otherwise.</summary>
+    internal static async Task<IResult> GetFilmAsync(IShowtimeReader reader, string slug, CancellationToken cancellationToken)
+    {
+        Film? film = await reader.GetFilmBySlugAsync(slug, cancellationToken);
+        return film is null
+            ? Results.Json(new ErrorBody("film_not_found"), statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(FilmDto.From(film));
     }
 
     internal static async Task<IResult> GetShowingsAsync(

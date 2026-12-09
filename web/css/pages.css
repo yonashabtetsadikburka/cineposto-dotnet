@@ -12,7 +12,8 @@
   --onred: var(--hero-bg);
   --past: var(--hero-past);
   --past-line: var(--hero-past-line);
-  --focus-edge: transparent;
+  --focus: var(--hero-ink);
+  --gold: var(--hero-gold);
 
   position: relative;
   overflow: hidden;
@@ -762,3 +763,53 @@
 }
 
 .view > .cinema-list { margin-top: 12px; }
+
+/* ===== CINEMAS: the title and the switch between list and map ===== */
+.view-switch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 960px;
+  margin: 24px auto 0;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.view-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+}
+
+.view-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.view-switch a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* ===== ERROR PAGES ===== */
+.error-page {
+  min-height: 50vh;
+  padding-top: 64px;
+}
+
+.error-page h1 { font-size: clamp(26px, 3vw, 36px); }

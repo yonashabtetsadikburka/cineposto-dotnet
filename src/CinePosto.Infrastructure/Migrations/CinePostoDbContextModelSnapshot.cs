@@ -89,6 +89,10 @@ namespace CinePosto.Infrastructure.Migrations
                     b.Property<string>("Poster")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Slug")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -105,6 +109,9 @@ namespace CinePosto.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
 
                     b.HasIndex("TitleKey")
                         .IsUnique();

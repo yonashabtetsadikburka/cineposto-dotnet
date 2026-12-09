@@ -3,8 +3,8 @@
     Local smoke test for the Docker setup (PowerShell twin of scripts/smoke.sh).
 
 .DESCRIPTION
-    Builds the images, checks that the api refuses to start without a token, starts the api, runs the scraper on the
-    saved fixtures (no network), and then calls the main endpoints with curl. Whatever happens, it removes the
+    Builds the images, checks that the api refuses to start without a token, starts the api and the web app, runs the
+    scraper on the saved fixtures (no network), and then calls the main endpoints and pages with curl. Whatever happens, it removes the
     containers and the volume it created. It uses its own compose project name and an ephemeral admin token, so it
     never touches the data or the .env of a normal local run. Works in Windows PowerShell 5.1 and PowerShell 7.
 
@@ -15,12 +15,14 @@
       10 docker, docker compose or curl is missing
       11 image build failed
       12 the api (or compose) did not refuse to start without ADMIN_TOKEN
-      13 the api did not become healthy
+      13 the api or the web app did not become healthy
       14 the scraper failed
       20 /health                      21 /api/v1/cinemas
       22 /api/v1/films                23 /api/v1/showings
-      30 the web frontend or one of its files is not served
-      31 the frontend tests are served by the api (they must not ship)
+      30 the web app or one of its files is not served
+      31 the frontend tests are served by the web app (they must not ship)
+      32 a page has the wrong status or content (real addresses, 404)
+      33 the web app does not forward the catalog to the api, or forwards the admin endpoint
       24 admin endpoint accepted a request without the token
       25 admin endpoint rejected the right token or returned unexpected counts
       26 a second scraper run changed the data
@@ -28,7 +30,7 @@
 
 .EXAMPLE
     ./scripts/smoke.ps1
-    $env:SMOKE_API_PORT = 19000; ./scripts/smoke.ps1
+    $env:SMOKE_WEB_PORT = 19000; $env:SMOKE_API_PORT = 19001; ./scripts/smoke.ps1
 #>
 [CmdletBinding()]
 param()
@@ -42,11 +44,13 @@ Push-Location (Join-Path $PSScriptRoot '..')
 $ExpectedCounts = '{"cinemas":4,"films":4,"showings":10}'
 $Started = Get-Date
 $script:Base = ''
+# The compose service whose logs are shown when a check of Test-Data fails.
+$script:Service = 'api'
 
 # Names of the environment variables this script sets. Their original values are restored at the end, because
 # `$env:` changes would otherwise stay in the caller's session.
 $ManagedVariables = @(
-    'COMPOSE_PROJECT_NAME', 'API_PORT', 'SCRAPER_MODE', 'SCRAPER_CLARICI_FIXTURES_CASE', 'SCRAPER_UCI_FIXTURES_CASE', 'SCRAPER_THESPACE_FIXTURES_CASE', 'SCRAPER_TMDB_FIXTURES_CASE', 'TMDB_READ_TOKEN', 'FIXTURES_DIR',
+    'COMPOSE_PROJECT_NAME', 'WEB_PORT', 'API_ADMIN_PORT', 'CINEPOSTO_ALLOW_INDEXING', 'CINEPOSTO_PUBLIC_BASE_URL', 'SCRAPER_MODE', 'SCRAPER_CLARICI_FIXTURES_CASE', 'SCRAPER_UCI_FIXTURES_CASE', 'SCRAPER_THESPACE_FIXTURES_CASE', 'SCRAPER_TMDB_FIXTURES_CASE', 'TMDB_READ_TOKEN', 'FIXTURES_DIR',
     'CINEPOSTO_DB_PATH', 'SCRAPER_USER_AGENT', 'SCRAPER_HTTP_TIMEOUT_SECONDS', 'ADMIN_TOKEN'
 )
 
@@ -84,7 +88,8 @@ function Stop-Smoke([int]$Code, [string]$Service, [string]$Message, [string]$Det
     throw "SMOKE_EXIT:$Code"
 }
 
-# Calls the api with curl.exe. The status code is appended to the body by curl itself.
+# Calls the api, or the web app when $script:Base points to it, with curl.exe. The status code is appended to the body
+# by curl itself.
 function Get-Http([string]$Path, [string[]]$ExtraArguments = @()) {
     $output = & curl.exe -sS --max-time 10 -w "`n%{http_code}" @ExtraArguments "$($script:Base)$Path" 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $output) {
@@ -100,9 +105,9 @@ function Get-Http([string]$Path, [string[]]$ExtraArguments = @()) {
 
 function Test-Data([string]$Name, [int]$Code, [string]$Path, [string]$Needle) {
     $response = Get-Http $Path
-    if ($response.Status -ne '200') { Stop-Smoke $Code 'api' "${Name}: expected 200 from $Path, got $($response.Status)" $response.Body }
-    if ([string]::IsNullOrWhiteSpace($response.Body) -or $response.Body -in @('[]', '{}')) { Stop-Smoke $Code 'api' "${Name}: $Path returned no data" $response.Body }
-    if (-not $response.Body.Contains($Needle)) { Stop-Smoke $Code 'api' "${Name}: $Path does not contain '$Needle'" $response.Body }
+    if ($response.Status -ne '200') { Stop-Smoke $Code $script:Service "${Name}: expected 200 from $Path, got $($response.Status)" $response.Body }
+    if ([string]::IsNullOrWhiteSpace($response.Body) -or $response.Body -in @('[]', '{}')) { Stop-Smoke $Code $script:Service "${Name}: $Path returned no data" $response.Body }
+    if (-not $response.Body.Contains($Needle)) { Stop-Smoke $Code $script:Service "${Name}: $Path does not contain '$Needle'" $response.Body }
     Write-Pass "$Name  (200, contains '$Needle')"
 }
 
@@ -121,10 +126,15 @@ function Invoke-Smoke {
     if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { Stop-Smoke 10 '' 'curl.exe is not installed or not on PATH' }
 
     # Isolation: these values win over .env, so the run is the same on every machine.
-    $port = if ($env:SMOKE_API_PORT) { $env:SMOKE_API_PORT } else { '18080' }
+    $webPort = if ($env:SMOKE_WEB_PORT) { $env:SMOKE_WEB_PORT } else { '18080' }
+    $port = if ($env:SMOKE_API_PORT) { $env:SMOKE_API_PORT } else { '18081' }
     $project = if ($env:SMOKE_PROJECT) { $env:SMOKE_PROJECT } else { 'cineposto-smoke' }
     $env:COMPOSE_PROJECT_NAME = $project
-    $env:API_PORT = $port
+    $env:WEB_PORT = $webPort
+    $env:API_ADMIN_PORT = $port
+    $env:CINEPOSTO_ALLOW_INDEXING = 'false'
+    # Empty: no canonical link. An empty value deletes the variable on Windows, which gives the same default.
+    Remove-Item Env:CINEPOSTO_PUBLIC_BASE_URL -ErrorAction SilentlyContinue
     $env:SCRAPER_MODE = 'fixtures'
     $env:SCRAPER_CLARICI_FIXTURES_CASE = 'settings_valid'
     $env:SCRAPER_UCI_FIXTURES_CASE = 'eight_day_window'
@@ -139,8 +149,10 @@ function Invoke-Smoke {
     $env:SCRAPER_HTTP_TIMEOUT_SECONDS = '30'
     $token = New-Token
     $env:ADMIN_TOKEN = $token
-    $script:Base = "http://127.0.0.1:$port"
-    Write-Pass "docker, compose and curl.exe found; project '$project', api on port $port"
+    $api = "http://127.0.0.1:$port"
+    $web = "http://127.0.0.1:$webPort"
+    $script:Base = $api
+    Write-Pass "docker, compose and curl.exe found; project '$project', web on port $webPort, api on port $port"
 
     Write-Step '1/10 build the images'
     & docker compose --profile jobs build
@@ -170,10 +182,12 @@ function Invoke-Smoke {
     if ($config.Output -notmatch 'ADMIN_TOKEN') { Stop-Smoke 12 '' 'docker compose failed, but not because of ADMIN_TOKEN' $config.Output }
     Write-Pass 'docker compose rejects a missing ADMIN_TOKEN'
 
-    Write-Step '3/10 start the api and wait for the healthcheck'
+    Write-Step '3/10 start the api and the web app and wait for their healthchecks'
     & docker compose up -d --wait --wait-timeout 120 api
     if ($LASTEXITCODE -ne 0) { Stop-Smoke 13 'api' 'the api did not become healthy within 120s' }
-    Write-Pass 'api is healthy'
+    & docker compose up -d --wait --wait-timeout 120 web
+    if ($LASTEXITCODE -ne 0) { Stop-Smoke 13 'web' 'the web app did not become healthy within 120s' }
+    Write-Pass 'api and web app are healthy'
 
     Write-Step '4/10 run the scraper on the saved fixtures'
     $scrape = Invoke-Docker @('compose', 'run', '-T', '--rm', 'scraper')
@@ -199,15 +213,33 @@ function Invoke-Smoke {
     Test-Data 'showings (the space)' 23 '/api/v1/showings' 'the-space-corciano'
     Test-Data 'films (backdrop)' 22 '/api/v1/films' 'https://example.test/tmdb/w1280/mappa-search.jpg'
 
-    Write-Step '6/10 web frontend'
-    Test-Data 'web page' 30 '/' 'js/app.js'
+    Write-Step '6/10 web app'
+    $script:Base = $web
+    $script:Service = 'web'
+    Test-Data 'home page' 30 '/' '/js/app.js'
     Test-Data 'web script' 30 '/js/app.js' 'renderHome'
     Test-Data 'italian texts' 30 '/i18n/it.json' '"nav.home"'
     Test-Data 'english texts' 30 '/i18n/en.json' '"nav.home"'
     Test-Data 'tmdb logo' 30 '/assets/tmdb.svg' '<svg'
     $tests = Get-Http '/tests/i18n.test.mjs'
-    if ($tests.Status -ne '404') { Stop-Smoke 31 'api' "the frontend tests are served by the api (status $($tests.Status))" $tests.Body }
+    if ($tests.Status -ne '404') { Stop-Smoke 31 'web' "the frontend tests are served by the web app (status $($tests.Status))" $tests.Body }
     Write-Pass 'frontend tests are not shipped in the image'
+    Test-Data 'film page' 32 '/film/nebbia-sul-lago' '<title>Nebbia sul Lago '
+    Test-Data 'cinema page' 32 '/cinema/uci-perugia' 'data-slug="uci-perugia"'
+    Test-Data 'map view' 32 '/cinema?vista=mappa' 'data-page="map"'
+    Test-Data 'not indexed' 32 '/' '<meta name="robots" content="noindex" />'
+    $missing = Get-Http '/film/non-esiste'
+    if ($missing.Status -ne '404') { Stop-Smoke 32 'web' "an unknown film: expected 404, got $($missing.Status)" $missing.Body }
+    Write-Pass 'an unknown film is a 404'
+    Test-Data 'catalog through the web app' 33 '/api/v1/films' '"slug":"nebbia-sul-lago"'
+    $forwarded = Get-Http '/api/v1/admin/dataset-info' @('-H', "X-Admin-Token: $token")
+    if ($forwarded.Status -ne '404') { Stop-Smoke 33 'web' "the web app forwards the admin endpoint (status $($forwarded.Status))" $forwarded.Body }
+    Write-Pass 'the admin endpoint is not reachable through the web app'
+    $script:Base = $api
+    $script:Service = 'api'
+    $root = Get-Http '/'
+    if ($root.Status -ne '404') { Stop-Smoke 30 'api' "the api still serves pages (status $($root.Status))" $root.Body }
+    Write-Pass 'the api serves JSON only'
 
     Write-Step '7/10 admin endpoint'
     $admin = Get-Http '/api/v1/admin/dataset-info'
@@ -260,8 +292,11 @@ function Invoke-Smoke {
     if ($admin.Body -ne $ExpectedCounts) { Stop-Smoke 27 'api' "the failure of the space changed the data: $($admin.Body)" $admin.Body }
     Write-Pass "the space refused (exit 1), the others were still scraped and the data is still $($admin.Body)"
 
-    Write-Step '10/10 the api is still healthy'
+    Write-Step '10/10 the api and the web app are still healthy'
     Test-Data '/health' 20 '/health' 'Healthy'
+    $script:Base = $web
+    $script:Service = 'web'
+    Test-Data 'web /health' 20 '/health' 'Healthy'
 }
 
 # Remember the caller's values so they can be put back, then run.

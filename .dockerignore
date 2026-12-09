@@ -9,6 +9,7 @@
 !src/CinePosto.Connectors/**
 !src/CinePosto.Api/**
 !src/CinePosto.Scraper/**
+!src/CinePosto.Web/**
 !web/**
 
 # Never send build output, local databases or secrets, even from inside the allowed folders.

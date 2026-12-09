@@ -77,13 +77,21 @@ export function pickDefaultDate(dates, today) {
   return dates.find((d) => d > today) ?? dates[dates.length - 1];
 }
 
-// The day chosen by the user, shared between the Home and Films pages.
+// The day chosen by the user, shared between the Home and Films pages. Each page is a new document, so the day is
+// also kept in the session storage of the tab; without it (Node, private modes) it lasts as long as the page.
+const SELECTED_KEY = 'cineposto-day';
 let selected = null;
 
 export function getSelectedDate() {
+  if (selected) return selected;
+  try {
+    const stored = globalThis.sessionStorage?.getItem(SELECTED_KEY);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(stored ?? '')) selected = stored;
+  } catch { /* storage is optional */ }
   return selected;
 }
 
 export function setSelectedDate(iso) {
   selected = iso;
+  try { globalThis.sessionStorage?.setItem(SELECTED_KEY, iso); } catch { /* storage is optional */ }
 }

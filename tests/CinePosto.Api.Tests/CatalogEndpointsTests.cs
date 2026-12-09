@@ -71,6 +71,38 @@ public sealed class CatalogEndpointsTests
         Assert.Equal(7, dto.FilmId);
     }
 
+    [Fact]
+    public async Task GetFilmsAsync_SendsTheSlugOfEachFilm()
+    {
+        FakeReader reader = new() { Films = [new Film { Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago" }] };
+
+        IResult result = await CatalogEndpoints.GetFilmsAsync(reader, null, CancellationToken.None);
+
+        FilmDto dto = Assert.Single(((Ok<IEnumerable<FilmDto>>)result).Value!);
+        Assert.Equal("nebbia-sul-lago", dto.Slug);
+    }
+
+    [Fact]
+    public async Task GetFilmAsync_ReturnsTheFilmWithThatSlug()
+    {
+        FakeReader reader = new() { Films = [new Film { Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago" }] };
+
+        IResult result = await CatalogEndpoints.GetFilmAsync(reader, "nebbia-sul-lago", CancellationToken.None);
+
+        FilmDto dto = Assert.IsType<FilmDto>(((Ok<FilmDto>)result).Value);
+        Assert.Equal(3, dto.Id);
+        Assert.Equal("Nebbia sul Lago", dto.Title);
+    }
+
+    [Fact]
+    public async Task GetFilmAsync_UnknownSlug_Returns404WithACodeOnly()
+    {
+        IResult result = await CatalogEndpoints.GetFilmAsync(new FakeReader(), "nessuno", CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status404NotFound, StatusOf(result));
+        Assert.Equal("film_not_found", Assert.IsType<ErrorBody>(((JsonHttpResult<ErrorBody>)result).Value).Code);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -111,7 +143,12 @@ public sealed class CatalogEndpointsTests
 
         public Task<IReadOnlyList<Cinema>> GetCinemasAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Cinema>>([]);
 
-        public Task<IReadOnlyList<Film>> GetFilmsAsync(DateOnly? date, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Film>>([]);
+        public IReadOnlyList<Film> Films { get; init; } = [];
+
+        public Task<IReadOnlyList<Film>> GetFilmsAsync(DateOnly? date, CancellationToken cancellationToken) => Task.FromResult(Films);
+
+        public Task<Film?> GetFilmBySlugAsync(string slug, CancellationToken cancellationToken)
+            => Task.FromResult(Films.FirstOrDefault(f => f.Slug == slug));
 
         public Task<IReadOnlyList<Showing>> GetShowingsAsync(DateOnly? date, string? cinemaSlug, int? filmId, CancellationToken cancellationToken)
             => Task.FromResult(Showings);

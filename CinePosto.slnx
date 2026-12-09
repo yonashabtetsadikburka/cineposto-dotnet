@@ -5,6 +5,7 @@
     <Project Path="src/CinePosto.Domain/CinePosto.Domain.csproj" />
     <Project Path="src/CinePosto.Infrastructure/CinePosto.Infrastructure.csproj" />
     <Project Path="src/CinePosto.Scraper/CinePosto.Scraper.csproj" />
+    <Project Path="src/CinePosto.Web/CinePosto.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CinePosto.Api.Tests/CinePosto.Api.Tests.csproj" />
@@ -13,5 +14,6 @@
     <Project Path="tests/CinePosto.Infrastructure.Tests/CinePosto.Infrastructure.Tests.csproj" />
     <Project Path="tests/CinePosto.Scraper.Tests/CinePosto.Scraper.Tests.csproj" />
     <Project Path="tests/CinePosto.TestSupport/CinePosto.TestSupport.csproj" />
+    <Project Path="tests/CinePosto.Web.Tests/CinePosto.Web.Tests.csproj" />
   </Folder>
 </Solution>

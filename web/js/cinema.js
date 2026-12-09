@@ -4,6 +4,7 @@ import { t, getLocale } from './i18n.js';
 import { esc, ICONS, placeLine } from './util.js';
 import { cinemaColor, cinemaLogo } from './cinema-theme.js';
 import { dayLabel, todayStr } from './dates.js';
+import { filmUrl, cinemaUrl, cinemasUrl } from './urls.js';
 
 const SORT_LABEL_KEYS = { city: 'sort.city', name: 'sort.name', count: 'sort.count' };
 
@@ -19,7 +20,7 @@ function badge(cinema, large = false) {
 
 function cinemaCard(cinema, showingCount) {
   const empty = showingCount === 0;
-  return `<a class="cinema-card cinema-link cinema-accent${empty ? ' is-empty' : ''}" style="--cinema-color:${cinemaColor(cinema.slug)}" href="#/cinema?slug=${encodeURIComponent(cinema.slug)}">
+  return `<a class="cinema-card cinema-link cinema-accent${empty ? ' is-empty' : ''}" style="--cinema-color:${cinemaColor(cinema.slug)}" href="${esc(cinemaUrl(cinema.slug))}">
     ${badge(cinema)}
     <div><strong>${esc(cinema.name)}</strong><br />
     <span class="state-sub">${esc(placeLine(cinema))}</span><br />
@@ -95,7 +96,7 @@ async function renderDetail(view, slug, { showLoading, showError }) {
     const catalog = await loadCatalog();
     const cinema = catalog.cinema(slug);
     if (!cinema) {
-      view.innerHTML = `<div class="state"><p class="state-title">${esc(t('cinema.notFound'))}</p><a class="btn primary" href="#/cinema">${esc(t('cinema.all'))}</a></div>`;
+      view.innerHTML = `<div class="state"><p class="state-title">${esc(t('cinema.notFound'))}</p><a class="btn primary" href="${cinemasUrl()}">${esc(t('cinema.all'))}</a></div>`;
       return;
     }
 
@@ -105,7 +106,7 @@ async function renderDetail(view, slug, { showLoading, showError }) {
     let selected = dates.includes(today) ? today : (dates.find((d) => d >= today) ?? dates[dates.length - 1]);
 
     view.innerHTML = `
-      <a class="back-link" href="#/cinema">${ICONS.chevL} ${esc(t('cinema.all'))}</a>
+      <a class="back-link" href="${cinemasUrl()}">${ICONS.chevL} ${esc(t('cinema.all'))}</a>
       <div class="cinema-head" style="--cinema-color:${cinemaColor(slug)}">
         ${badge(cinema, true)}
         <div>
@@ -145,7 +146,7 @@ async function renderDetail(view, slug, { showLoading, showError }) {
         return `<div class="result">
           ${film.poster ? `<img class="result-poster" src="${esc(film.poster)}" alt="" data-initial="${esc(film.title[0])}" loading="lazy" />` : `<div class="result-poster ph">${esc(film.title[0])}</div>`}
           <div class="result-info">
-            <a class="result-title" href="#/film?id=${film.id}">${esc(film.title)}</a>
+            <a class="result-title" href="${esc(filmUrl(film))}">${esc(film.title)}</a>
             <div class="times-row">${chips.map(({ time, url }) => (url
     ? `<a class="time-chip" target="_blank" rel="noopener" href="${esc(url)}"><span class="time-text">${esc(time)}</span></a>`
     : `<span class="time-chip"><span class="time-text">${esc(time)}</span></span>`)).join('')}</div>

@@ -1,6 +1,6 @@
 # Local run of CinePosto. See "Running locally with Docker" in README.md.
 #
-#   docker compose up -d --build            start the api
+#   docker compose up -d --build            start the api and the web app
 #   docker compose run --rm scraper         run one scrape and fill the database (profile "jobs")
 #
 # Settings come from .env (copy .env.example). Nothing secret is stored in this file or in the images.
@@ -13,7 +13,8 @@ services:
       dockerfile: src/CinePosto.Api/Dockerfile
     image: cineposto-api:local
     ports:
-      - "${API_PORT:-8080}:8080"
+      # Only this machine can reach the Api directly, for the admin endpoints. The pages reach it through the web app.
+      - "127.0.0.1:${API_ADMIN_PORT:-8081}:8080"
     environment:
       # Required and without a default. The api also refuses to start when it is shorter than 16 characters.
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required. Copy .env.example to .env and set it}
@@ -23,6 +24,38 @@ services:
     healthcheck:
       # The image has no curl, so the app probes /health itself.
       test: ["CMD", "dotnet", "CinePosto.Api.dll", "--healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    build:
+      context: .
+      dockerfile: src/CinePosto.Web/Dockerfile
+    image: cineposto-web:local
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      # The pages read the catalog from the Api, inside the network of this project.
+      CINEPOSTO_API_BASE_URL: http://api:8080
+      # Off by default: the data of The Space and UCI must not be republished (requirements, section 9).
+      CINEPOSTO_ALLOW_INDEXING: ${CINEPOSTO_ALLOW_INDEXING:-false}
+      CINEPOSTO_PUBLIC_BASE_URL: ${CINEPOSTO_PUBLIC_BASE_URL:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl, so the app probes /health itself.
+      test: ["CMD", "dotnet", "CinePosto.Web.dll", "--healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 5

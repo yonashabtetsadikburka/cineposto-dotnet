@@ -30,7 +30,7 @@ exist yet.
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)
 - [x] Local run with Docker Compose and a smoke test
-- [x] Web frontend (`web/`, served by the API; Italian and English)
+- [x] Web app (`src/CinePosto.Web`: pages drawn on the server at real addresses, reading the API; Italian and English)
 - [ ] Azure deployment (Bicep + GitHub Actions) — TODO
 
 ## Architecture
@@ -54,8 +54,8 @@ flowchart LR
 
 ```text
 brand/    # official logo files; web/ holds identical copies of the ones it serves
-src/      # .NET projects: Domain, Infrastructure, Connectors, Scraper, Api
-web/      # web frontend: HTML, CSS, JavaScript, texts in web/i18n (it, en), tests in web/tests
+src/      # .NET projects: Domain, Infrastructure, Connectors, Scraper, Api, Web (the pages)
+web/      # files of the pages: CSS, JavaScript, texts in web/i18n (it, en), tests in web/tests
 tests/    # automated tests with saved fixtures (no live network)
 docs/     # analysis, UX, and architecture notes
 infra/    # Bicep files for Azure deployment — TODO
@@ -78,8 +78,14 @@ dotnet test
 node --test "web/tests/*.test.mjs"    # frontend unit tests
 ```
 
-To run the API without Docker, point it to the frontend folder:
-`WEB_ROOT=web ADMIN_TOKEN=... dotnet run --project src/CinePosto.Api`.
+To run without Docker, start the API, then the web app with the address of
+the API and the absolute path of the `web` folder (`dotnet run` starts in the
+project folder, so a relative path is not found):
+
+```bash
+ADMIN_TOKEN=... dotnet run --project src/CinePosto.Api --urls http://127.0.0.1:5080
+CINEPOSTO_API_BASE_URL=http://127.0.0.1:5080 WEB_ROOT="$PWD/web" dotnet run --project src/CinePosto.Web --urls http://127.0.0.1:5000
+```
 
 Configuration uses environment variables. Production secrets live
 in Azure Key Vault. Never commit secrets to the repo.
@@ -99,11 +105,12 @@ is deployed to Azure. You need Docker with the Compose plugin
    openssl rand -hex 32          # put the output in ADMIN_TOKEN=
    ```
 
-2. **Start the API.** The image is built the first time.
+2. **Start the API and the web app.** The images are built the first time.
 
    ```bash
    docker compose up -d --build
-   curl http://localhost:8080/health      # Healthy
+   curl http://localhost:8080/health      # the web app: Healthy
+   curl http://127.0.0.1:8081/health      # the API: Healthy
    ```
 
 3. **Fill the database.** The scraper runs once and exits. The default
@@ -120,11 +127,17 @@ is deployed to Azure. You need Docker with the Compose plugin
    docker compose run --rm scraper
    ```
 
-4. **Open the web app.** Go to <http://localhost:8080> (the port is `API_PORT`).
-   The API serves the frontend, so it is one container on one address. The page
-   is in Italian by default; the button in the header switches to English and the
-   choice is remembered. The fonts are served by the app itself
-   (`web/assets/fonts`, SIL Open Font License), so no font service is called.
+4. **Open the web app.** Go to <http://localhost:8080> (the port is `WEB_PORT`).
+   The pages are drawn by the web app at real addresses (`/`, `/film`,
+   `/film/{slug}`, `/cinema`, `/cinema?vista=mappa`, `/cinema/{slug}`,
+   `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
+   inside the Compose network and forwards to it the read-only catalog requests
+   of the pages (`/api/v1/cinemas`, `films`, `showings`), never the admin
+   endpoint. The page is in Italian by default; the language, theme and city
+   chosen in the header are kept in cookies for a year. The pages tell search
+   engines not to index them (`CINEPOSTO_ALLOW_INDEXING`). The fonts are served
+   by the app itself (`web/assets/fonts`, SIL Open Font License), so no font
+   service is called.
 
    The saved responses are dated 2026-09-22 and 2026-09-25, which is in the
    past. The home therefore opens on the closest day that has data and shows
@@ -132,13 +145,15 @@ is deployed to Azure. You need Docker with the Compose plugin
    Both are expected with fixtures. Posters and backdrops are placeholders
    because the fixtures point to addresses that do not exist.
 
-5. **Or call the API directly.**
+5. **Or call the API directly.** It is published on this machine only
+   (`127.0.0.1`, port `API_ADMIN_PORT`).
 
    ```bash
-   curl http://localhost:8080/api/v1/cinemas
-   curl http://localhost:8080/api/v1/films
-   curl http://localhost:8080/api/v1/showings
-   curl -H "X-Admin-Token: $ADMIN_TOKEN" http://localhost:8080/api/v1/admin/dataset-info
+   curl http://127.0.0.1:8081/api/v1/cinemas
+   curl http://127.0.0.1:8081/api/v1/films
+   curl http://127.0.0.1:8081/api/v1/films/nebbia-sul-lago
+   curl http://127.0.0.1:8081/api/v1/showings
+   curl -H "X-Admin-Token: $ADMIN_TOKEN" http://127.0.0.1:8081/api/v1/admin/dataset-info
    ```
 
    `?date=` with today's date returns nothing for the same reason. Use a date
@@ -197,8 +212,8 @@ notice that its terms ask for. Section 9 of
 
 `scripts/smoke.sh` (Linux, macOS, Git Bash, WSL) and `scripts/smoke.ps1`
 (Windows PowerShell and PowerShell 7) build the images, check that the API
-refuses to start without a token, start it, run the scraper on the saved
-fixtures and call the main endpoints with curl. They also check that a second
+refuses to start without a token, start it and the web app, run the scraper on
+the saved fixtures and call the main endpoints and pages with curl. They also check that a second
 scraper run changes nothing and that a failing source keeps the last known
 showings. They use their own Compose project and a temporary token, so they
 never touch your `.env` or your data, and they remove what they create.
@@ -210,8 +225,8 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke.ps1   # Windows
 
 A failing check prints the logs of the service involved and ends with a
 specific non-zero exit code (listed at the top of each script). The smoke test
-publishes the API on port 18080; change it with `SMOKE_API_PORT`. CI runs it on
-every pull request.
+publishes the web app on port 18080 and the API on port 18081; change them with
+`SMOKE_WEB_PORT` and `SMOKE_API_PORT`. CI runs it on every pull request.
 
 ### What changes on Azure
 
@@ -229,8 +244,12 @@ This section describes the plan. None of it is implemented yet.
   mode, not a command run by hand. The fixtures mount is not used.
 - **Images.** CI builds them without pushing. In Azure they are pushed to a
   registry from the pipeline.
-- **Network.** The platform terminates HTTPS and uses `/health` as the
-  health probe. `API_PORT` only changes the port published on your machine.
+- **Two apps.** The web app is the only public one. The API is reached by the
+  web app over the internal network, and its admin endpoint is never public.
+  See ADR 0004.
+- **Network.** The platform terminates HTTPS and uses `/health` of each app as
+  the health probe. `WEB_PORT` and `API_ADMIN_PORT` only change the ports
+  published on your machine.
 - **Infrastructure.** Everything is described in Bicep under `infra/`, which
   is still empty.
 

@@ -6,6 +6,12 @@ public sealed record Film
     /// <summary>Stable identifier of the film in the catalog.</summary>
     public required int Id { get; init; }
 
+    /// <summary>
+    /// Name of the film in web addresses, unique across the catalog. It is set when the film is first stored and never
+    /// changes afterwards, also when the title does, so that a shared link keeps working.
+    /// </summary>
+    public string Slug { get; init; } = string.Empty;
+
     /// <summary>Title as displayed by the source.</summary>
     public required string Title { get; init; }
 

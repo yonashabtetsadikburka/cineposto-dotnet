@@ -58,8 +58,17 @@ test('text on red is dark: white would not be readable', () => {
 });
 
 test('the texts of the hero are readable on its dark background', () => {
-  for (const text of ['hero-ink', 'hero-meta', 'hero-text', 'hero-past', 'gold']) {
+  // The hero is dark in both themes, so it keeps the gold of the dark theme.
+  for (const text of ['hero-ink', 'hero-meta', 'hero-text', 'hero-past', 'hero-gold']) {
     assertReadable(dark, 'hero', text, 'hero-bg');
+    assertReadable(light, 'hero (light theme)', text, 'hero-bg');
+  }
+});
+
+test('the gold countdown is readable text in both themes', () => {
+  for (const surface of ['bg', 'surf']) {
+    assertReadable(dark, 'dark', 'gold', surface);
+    assertReadable(light, 'light', 'gold', surface);
   }
 });
 
@@ -67,10 +76,12 @@ test('the outline of a later ticket and the focus ring stand out (3:1)', () => {
   for (const surface of ['bg', 'surf']) {
     assertReadable(dark, 'dark', 'redline', surface, 3);
     assertReadable(light, 'light', 'redline', surface, 3);
-    assertReadable(dark, 'dark', 'gold', surface, 3);
-    // On light surfaces gold alone is not enough: the dark edge of the focus ring is what stands out.
-    assertReadable(light, 'light', 'focus-edge', surface, 3);
   }
+  for (const surface of ['bg', 'surf', 'surf2']) {
+    assertReadable(dark, 'dark', 'focus', surface, 3);
+    assertReadable(light, 'light', 'focus', surface, 3);
+  }
+  assertReadable(dark, 'hero', 'hero-ink', 'hero-bg', 3);
 });
 
 test('only variables.css writes color values', () => {
@@ -82,7 +93,7 @@ test('only variables.css writes color values', () => {
 });
 
 test('the fonts are served by the app, never by a font service', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../../src/CinePosto.Web/Pages/Shared/_Layout.cshtml', import.meta.url), 'utf8');
   const everything = [html, ...readdirSync(cssDir).map(read)].join('\n');
   assert.doesNotMatch(everything, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
   for (const [, path] of read('fonts.css').matchAll(/url\('\.\.\/([^']+)'\)/g)) {

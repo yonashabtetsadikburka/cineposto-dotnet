@@ -4,31 +4,33 @@ import { t } from './i18n.js';
 import { esc, ICONS, scrollBehavior } from './util.js';
 import { cinemaColor, cinemaLogo, normLang, splitScreen } from './cinema-theme.js';
 import { dayLabel, todayStr } from './dates.js';
+import { homeUrl } from './urls.js';
 
 const PLOT_PREVIEW_LENGTH = 120;
 
-// Where the "back" button goes: the page the user came from (stored by the router), or the home.
+// Where the "back" button goes: the page of this site the user came from, or the home.
 function backTarget() {
   try {
-    const back = sessionStorage.getItem('cineposto-back');
-    if (back && back.startsWith('#/')) return back;
-  } catch { /* storage is optional */ }
-  return '#/';
+    const previous = new URL(document.referrer);
+    if (previous.origin === location.origin && previous.pathname !== location.pathname) return previous.pathname + previous.search;
+  } catch { /* no referrer, or not an address */ }
+  return homeUrl();
 }
 
+/** `query` carries the slug of the film, which the server has already checked. */
 export async function renderFilm(view, query, { showLoading, showError }) {
-  const id = query.get('id');
-  if (!id) {
-    view.innerHTML = `<div class="state"><p class="state-title">${esc(t('film.notSpecified'))}</p><a class="btn primary" href="#/">${esc(t('film.backHome'))}</a></div>`;
+  const slug = query.get('slug');
+  if (!slug) {
+    view.innerHTML = `<div class="state"><p class="state-title">${esc(t('film.notSpecified'))}</p><a class="btn primary" href="${homeUrl()}">${esc(t('film.backHome'))}</a></div>`;
     return;
   }
 
   showLoading(view, t('state.loadingFilms'));
   try {
     const catalog = await loadCatalog();
-    const film = catalog.film(id);
+    const film = catalog.filmBySlug(slug);
     if (!film) {
-      view.innerHTML = `<div class="state"><p class="state-title">${esc(t('film.notFound'))}</p><a class="btn primary" href="#/">${esc(t('film.backHome'))}</a></div>`;
+      view.innerHTML = `<div class="state"><p class="state-title">${esc(t('film.notFound'))}</p><a class="btn primary" href="${homeUrl()}">${esc(t('film.backHome'))}</a></div>`;
       return;
     }
 
@@ -59,7 +61,7 @@ export async function renderFilm(view, query, { showLoading, showError }) {
         ${film.genres.length ? `<p class="detail-genres">${esc(film.genres.join(', '))}</p>` : ''}
         ${film.description ? `<div class="detail-section"><h2>${esc(t('film.plot'))}</h2><p class="overview ${longPlot ? 'collapsed' : ''}" id="plot">${esc(film.description)}</p>${longPlot ? `<button class="read-more" id="morePlot">${esc(t('film.readMore'))}</button>` : ''}</div>` : ''}
         <a class="trailer-button" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer`)}">${ICONS.play} ${esc(t('film.watchTrailer'))}</a>
-        <div class="detail-section"${query.get('orari') ? ' data-autoscroll' : ''}><h2>${esc(t('film.showtimes'))}</h2>
+        <div class="detail-section" id="orari"${location.hash === '#orari' ? ' data-autoscroll' : ''}><h2>${esc(t('film.showtimes'))}</h2>
         <div class="datebar" id="filmDates" role="group" aria-label="${esc(t('date.list'))}">${dates.map((d) => `<button type="button" class="pill ${d === today ? 'today' : ''}" data-date="${d}"${d === selected ? ' aria-current="date"' : ''}>${esc(dayLabel(d))}</button>`).join('') || `<p class="state-sub">${esc(t('film.noShowings'))}</p>`}</div>
         <div id="filmTimes"></div></div>
       </div>`;

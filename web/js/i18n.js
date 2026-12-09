@@ -1,11 +1,12 @@
 // Translations. Every user-facing string lives in i18n/<language>.json (Italian is the default, English the
-// secondary language). This module has no DOM access except applyTranslations(), so it can be tested in Node.
+// secondary language). The server writes the texts of the page itself; this module gives the scripts the same texts.
+// It has no DOM access, so it can be tested in Node.
 
 export const SUPPORTED_LANGUAGES = ['it', 'en'];
 export const DEFAULT_LANGUAGE = 'it';
 const LOCALES = { it: 'it-IT', en: 'en-GB' };
 
-/** Picks the language: the choice the user stored, else Italian. The browser language is not used. */
+/** Picks the language: the one the server drew the page in (<html lang>), else Italian. */
 export function pickLanguage(stored) {
   return SUPPORTED_LANGUAGES.includes(stored) ? stored : DEFAULT_LANGUAGE;
 }
@@ -56,22 +57,3 @@ export async function loadLanguage(requested, loadMessages) {
   translate = createTranslator(messages, fallback, requested);
 }
 
-/**
- * Fills the static texts of the page: data-i18n="key" sets the text, data-i18n-attr="attribute:key;other:key"
- * sets attributes. Safe to call again after a language change.
- */
-export function applyTranslations(root = document) {
-  root.querySelectorAll('[data-i18n]').forEach((element) => {
-    element.textContent = t(element.dataset.i18n);
-  });
-  root.querySelectorAll('[data-i18n-attr]').forEach((element) => {
-    for (const pair of element.dataset.i18nAttr.split(';')) {
-      const [attribute, key] = pair.split(':').map((part) => part.trim());
-      if (attribute && key) element.setAttribute(attribute, t(key));
-    }
-  });
-  if (root === document) {
-    document.documentElement.lang = language;
-    document.title = t('app.title');
-  }
-}

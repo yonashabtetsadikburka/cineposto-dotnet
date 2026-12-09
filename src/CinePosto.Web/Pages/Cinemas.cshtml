@@ -1,0 +1,28 @@
+@page "/cinema"
+@model CinemasModel
+@{
+    var t = Model.T;
+}
+@section Head {
+  @if (Model.IsMap)
+  {
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  }
+}
+@section Scripts {
+  @if (Model.IsMap)
+  {
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  }
+}
+<!-- The list and the map are one page. The switch is made of links, so each view has its own address. -->
+<div class="view-switch-bar">
+  <h1 class="page-title">@t[Model.IsMap ? "page.map" : "page.cinemas"]</h1>
+  <nav class="view-switch" aria-label="@t["cinemas.view"]">
+    <a href="/cinema" aria-current="@(Model.IsMap ? null : "page")">@t["cinemas.viewList"]</a>
+    <a href="/cinema?vista=mappa" aria-current="@(Model.IsMap ? "page" : null)">@t["cinemas.viewMap"]</a>
+  </nav>
+</div>
+<div id="view" class="view"></div>

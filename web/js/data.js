@@ -24,6 +24,7 @@ export function buildCatalog(cinemas, rawFilms, showings) {
   const films = rawFilms.map((film) => ({ ...film, title: displayTitle(film.title) }));
   const cinemaBySlug = new Map(cinemas.map((c) => [c.slug, c]));
   const filmById = new Map(films.map((f) => [f.id, f]));
+  const filmBySlug = new Map(films.map((f) => [f.slug, f]));
   const valid = showings
     .filter((s) => filmById.has(s.filmId) && cinemaBySlug.has(s.cinemaSlug))
     .map((s) => ({ ...s, sourceUrl: webUrl(s.sourceUrl) }));
@@ -40,6 +41,7 @@ export function buildCatalog(cinemas, rawFilms, showings) {
     cities: [...new Set(cinemas.map((c) => c.city).filter(Boolean))],
     cinema: (slug) => cinemaBySlug.get(slug),
     film: (id) => filmById.get(Number(id)),
+    filmBySlug: (slug) => filmBySlug.get(slug),
     showingsOfFilm: (id) => byFilm.get(Number(id)) ?? [],
     showingsOfCinema: (slug) => byCinema.get(slug) ?? [],
 

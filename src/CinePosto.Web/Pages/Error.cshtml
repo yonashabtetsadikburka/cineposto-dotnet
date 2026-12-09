@@ -1,0 +1,10 @@
+@page "/errore/{code:int}"
+@model ErrorModel
+@{
+    var t = Model.T;
+}
+<div class="container state error-page">
+  <h1 class="state-title">@Model.Heading</h1>
+  <p class="state-sub">@Model.Text</p>
+  <a class="btn primary" href="/">@t["film.backHome"]</a>
+</div>

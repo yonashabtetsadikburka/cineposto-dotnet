@@ -32,6 +32,12 @@ internal sealed class FilmEntity
     /// <summary>Matching key computed from the normalized title; unique across the catalog.</summary>
     public required string TitleKey { get; set; }
 
+    /// <summary>
+    /// Name of the film in web addresses; unique across the catalog and never changed once set. Null only for rows
+    /// stored before the column existed, until <see cref="FilmSlugs.AssignMissingAsync"/> fills them.
+    /// </summary>
+    public string? Slug { get; set; }
+
     public string? OriginalTitle { get; set; }
 
     public string? Poster { get; set; }

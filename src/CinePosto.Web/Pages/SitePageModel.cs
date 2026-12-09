@@ -1,0 +1,89 @@
+using CinePosto.Web.Catalog;
+using CinePosto.Web.Preferences;
+using CinePosto.Web.Texts;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace CinePosto.Web.Pages;
+
+/// <summary>
+/// What every page shares: the preferences of the visitor, the texts of their language, the cities of the header and
+/// the head of the document (title, description, canonical link). The layout reads it from the model of the page.
+/// </summary>
+public abstract class SitePageModel(CatalogClient catalog, Translations translations, WebSettings settings) : PageModel
+{
+    /// <summary>Language, theme and city of the visitor.</summary>
+    public SitePreferences Preferences { get; private set; } = new(Translations.DefaultLanguage, SitePreferences.Dark, string.Empty);
+
+    /// <summary>The texts in the language of the visitor.</summary>
+    public Translator T { get; private set; } = translations.For(Translations.DefaultLanguage);
+
+    /// <summary>The cities that have a cinema, in alphabetical order. Empty when the Api could not be read.</summary>
+    public IReadOnlyList<string> Cities { get; private set; } = [];
+
+    /// <summary>The chosen city, when it still has a cinema; empty for the whole region.</summary>
+    public string City => Cities.Contains(Preferences.City, StringComparer.Ordinal) ? Preferences.City : string.Empty;
+
+    /// <summary>Which script draws the content (<c>data-page</c> of the body).</summary>
+    public abstract string PageName { get; }
+
+    /// <summary>The entry of the main menu that this page belongs to, or <see langword="null"/>.</summary>
+    public virtual string? Section => null;
+
+    /// <summary>The slug of the film or cinema of the page, for the script (<c>data-slug</c> of the body).</summary>
+    public string? Slug { get; protected set; }
+
+    /// <summary>The title of the document.</summary>
+    public string Title { get; protected set; } = string.Empty;
+
+    /// <summary>The description of the document; the one of the site when the page has none.</summary>
+    public string? Description { get; protected set; }
+
+    /// <summary>Search engines may index the page: only when the settings allow it, and only a page that was found.</summary>
+    public bool AllowIndexing => settings.AllowIndexing && Response.StatusCode == StatusCodes.Status200OK;
+
+    /// <summary>The canonical address of the page, without its query, or <see langword="null"/> without a public address.</summary>
+    public string? CanonicalUrl => settings.PublicBaseUrl is null || Response.StatusCode != StatusCodes.Status200OK
+        ? null
+        : settings.PublicBaseUrl.ToString().TrimEnd('/') + CanonicalPath;
+
+    /// <summary>The path that the canonical link names. Pages whose query changes the content override it.</summary>
+    protected virtual string CanonicalPath => Request.Path.ToUriComponent();
+
+    /// <summary>The address of this page, escaped: where the forms of the header come back to.</summary>
+    public string ReturnUrl => Request.Path.ToUriComponent() + Request.QueryString.ToUriComponent();
+
+    /// <summary>The catalog of the Api.</summary>
+    protected CatalogClient Catalog { get; } = catalog;
+
+    /// <summary>The cinemas read by <see cref="PrepareAsync"/>; empty when the Api could not be read.</summary>
+    protected IReadOnlyList<CinemaSummary> Cinemas { get; private set; } = [];
+
+    /// <summary>True when the Api could not be read while preparing the page.</summary>
+    protected bool CatalogUnavailable { get; private set; }
+
+    /// <summary>A title of the form "Page — CinePosto".</summary>
+    protected string PageTitle(string page) => T.Format("page.titleFormat", ("page", page));
+
+    /// <summary>
+    /// Reads the preferences and the cinemas. A page still draws when the Api is down: the header then offers only the
+    /// whole region, and the script of the page shows the error.
+    /// </summary>
+    protected async Task PrepareAsync(CancellationToken cancellationToken)
+    {
+        Preferences = SitePreferences.Read(Request);
+        T = translations.For(Preferences.Language);
+        Title = T["app.title"];
+        try
+        {
+            Cinemas = await Catalog.GetCinemasAsync(cancellationToken);
+        }
+        catch (CatalogUnavailableException)
+        {
+            CatalogUnavailable = true;
+        }
+
+        System.Globalization.CultureInfo culture = System.Globalization.CultureInfo.GetCultureInfo(Preferences.Language == "en" ? "en-GB" : "it-IT");
+        Cities = [.. Cinemas.Select(c => c.City).Where(c => !string.IsNullOrEmpty(c)).Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Create(culture, ignoreCase: false))];
+    }
+}

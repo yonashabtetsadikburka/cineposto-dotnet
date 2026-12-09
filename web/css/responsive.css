@@ -1,25 +1,10 @@
 /* CinePosto — responsive.css: the only file with @media rules, loaded last.
-   Mobile first. Phones are below 640px, tablets from 640px to 1023px, desktops from 1024px. */
+   Mobile first. Phones are below 640px, tablets from 640px to 1023px, desktops from 1024px.
+   The header has its own step at 720px: below it, search and menu are buttons. */
 
 /* ===== Tablet and up ===== */
 @media (min-width: 640px) {
   :root { --gutter: 24px; }
-
-  /* Two rows: logo, navigation and controls; then the search field across the whole width. */
-  .site-header {
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas:
-      "brand nav controls"
-      "search search search";
-    column-gap: 16px;
-    row-gap: 4px;
-    padding: 8px 24px 10px;
-  }
-
-  .site-nav { justify-content: flex-start; gap: 14px; }
-
-  .lang-control .lang-globe { display: none; }
-  .lang-control .lang-code { display: inline; }
 
   .hero-media { aspect-ratio: 21 / 9; }
   .hero-content { padding: 24px; }
@@ -62,27 +47,44 @@
   .city-group .cinema-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ===== Header from 720px: one row with the menu, the search field and every control ===== */
+@media (min-width: 720px) {
+  .header-bar {
+    flex-wrap: nowrap;
+    gap: 16px;
+    padding: 12px 24px;
+  }
+
+  .brand { flex: 0 0 auto; margin-right: 0; }
+  .brand .brand-logo { height: 28px; }
+
+  .site-nav { display: flex; flex: 0 0 auto; gap: 16px; }
+
+  .site-search,
+  .site-header.is-search-open .site-search {
+    display: block;
+    order: 0;
+    flex: 1 1 200px;
+    min-width: 120px;
+    padding: 0;
+  }
+
+  .site-controls { gap: 8px; }
+  .search-toggle,
+  .menu-toggle,
+  .menu-panel { display: none !important; }
+  .header-pref { display: contents !important; }
+  .city-control { max-width: 12em; padding: 0 14px 0 16px; }
+}
+
 /* ===== Desktop ===== */
 @media (min-width: 1024px) {
   :root { --gutter: 40px; }
 
-  /* One row: logo, navigation, search in the free space, then the controls. */
-  .site-header {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-    padding: 12px 24px;
-  }
-
+  .header-bar { gap: 28px; }
   .brand .brand-logo { height: 34px; }
-  .site-nav { flex: 0 0 auto; gap: 26px; }
-  .site-search { flex: 1 1 auto; }
-  .site-controls { flex: 0 0 auto; gap: 10px; }
-
-  .city-control { padding: 0 16px; }
-  .city-control .city-pin { display: none; }
-  .city-control .city-name { display: inline; }
-  .city-control .city-chevron { display: inline-block; width: 16px; height: 16px; }
+  .site-nav { gap: 26px; }
+  .site-controls { gap: 10px; }
 
   /* The wide image fills the hero, with the text on its shaded left side. */
   .hero { padding-top: 24px; }
@@ -137,7 +139,7 @@
 /* ===== Short screens (a phone held sideways, or a page zoomed to 400%) =====
    A header and a day bar that both stick would cover most of the screen: only the day bar stays. */
 @media (max-height: 500px) {
-  .site-header { position: static; }
+  .site-header:not(.is-menu-open):not(.is-search-open) { position: static; }
   .day-bar { top: 0; }
   html { scroll-padding-top: calc(var(--daybar-height, 0px) + 8px); }
 }

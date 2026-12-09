@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- No package and no project reference: the pages read the catalog through the public Api only (AGENTS.md, section 2). -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CinePosto.Web.Tests" />
+  </ItemGroup>
+
+</Project>
