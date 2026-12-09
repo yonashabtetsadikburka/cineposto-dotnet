@@ -112,6 +112,8 @@
   "home.leadFirstAt": "Primo spettacolo alle {time}, {cinema}",
   "home.leadNone": "Per oggi non ci sono altri spettacoli",
   "home.noMoreToday": "Per oggi non ci sono altri orari",
+  "home.started_one": "Già iniziato: {times}",
+  "home.started_other": "Già iniziati: {times}",
   "home.vo": "Lingua originale",
   "home.voLower": "lingua originale",
   "home.voShort": "VO",
@@ -125,6 +127,8 @@
   "ticket.vo": "lingua originale",
   "ticket.more_one": "Altro {count} orario",
   "ticket.more_other": "Altri {count} orari",
+  "ticket.moreFilm_one": "Altro {count} orario, apri la scheda del film",
+  "ticket.moreFilm_other": "Altri {count} orari, apri la scheda del film",
 
   "film.posterAlt": "Locandina {title}",
   "film.minutes": "{n} min",

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCatalog } from '../js/data.js';
-import { ticketStates, heroLead, minutesOf } from '../js/home.js';
+import { ticketStates, heroLead, minutesOf, splitTimes } from '../js/home.js';
 import { displayTitle } from '../js/titles.js';
 import { fitsCover } from '../js/poster.js';
 import { searchCinemas } from '../js/search.js';
@@ -38,6 +38,16 @@ test('the hero counts down within two hours, names the time further away, and en
   assert.deepEqual(heroLead(['16:37'], TODAY, NOW), { kind: 'countdown', minutes: 120, time: '16:37' });
   assert.deepEqual(heroLead(['15:10'], TOMORROW, NOW), { kind: 'firstAt', time: '15:10' });
   assert.deepEqual(heroLead(['09:00', '11:00'], TODAY, NOW), { kind: 'none' });
+});
+
+test('a row of a cinema lists the times that started today apart, and shows at most six places', () => {
+  // As HomeModel.SplitTimes on the server: the script keeps the row right while the page stays open.
+  assert.deepEqual(splitTimes(['14:10', '14:15', '18:00'], TODAY, NOW), { shown: [2], started: ['14:10', '14:15'], more: 0 });
+  assert.deepEqual(splitTimes(['14:10', '18:00'], TOMORROW, NOW), { shown: [0, 1], started: [], more: 0 });
+  const six = ['15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+  assert.deepEqual(splitTimes(six, TODAY, NOW), { shown: [0, 1, 2, 3, 4, 5], started: [], more: 0 });
+  assert.deepEqual(splitTimes([...six, '21:00'], TODAY, NOW), { shown: [0, 1, 2, 3, 4], started: [], more: 2 });
+  assert.deepEqual(splitTimes(['14:00', ...six], TODAY, NOW).more, 0);
 });
 
 test('only web addresses are used as ticket links', () => {

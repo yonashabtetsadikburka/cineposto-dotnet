@@ -1,11 +1,10 @@
 /* CinePosto — responsive.css: the only file with @media rules, loaded last.
    Mobile first. Phones are below 640px, tablets from 640px to 1023px, desktops from 1024px.
-   The header has its own step at 720px: below it, search and menu are buttons. */
+   The column of the page has 16px on each side below 720px and 40px from 720px, like the header, which also turns
+   into one row there. The films of a cinema go on two columns from 1100px. */
 
 /* ===== Tablet and up ===== */
 @media (min-width: 640px) {
-  :root { --gutter: 24px; }
-
   .hero-media { aspect-ratio: 21 / 9; }
   .hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
   .hero-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -21,22 +20,25 @@
 
   .cinema-block-head { padding: 18px 24px 12px; }
 
-  /* Poster, then a column of about 300px for title and length, then the tickets right after it, from the left. */
-  .screening {
-    grid-template-columns: 56px minmax(0, 300px) minmax(0, 1fr);
-    gap: 16px 24px;
-    padding: 16px 24px;
-  }
-
-  .screening .tickets { grid-column: auto; justify-content: flex-start; }
   .cinema-block-empty { padding: 10px 24px 14px; }
 
   .view > .cinema-list,
   .city-group .cinema-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ===== Header from 720px: one row with the menu, the search field and every control ===== */
+/* ===== From 720px: the header in one row, the column with 40px on each side ===== */
 @media (min-width: 720px) {
+  :root { --gutter: 40px; }
+
+  /* Poster, then a column of about 300px for title and length, then the tickets right after it, all at the top. */
+  .screening {
+    grid-template-columns: 56px minmax(0, 300px) auto;
+    gap: 16px 24px;
+    padding: 16px 24px;
+  }
+
+  .row-times { grid-column: auto; }
+
   .header-bar {
     flex-wrap: nowrap;
     gap: 16px;
@@ -67,8 +69,6 @@
 
 /* ===== Desktop ===== */
 @media (min-width: 1024px) {
-  :root { --gutter: 40px; }
-
   .header-bar { gap: 28px; }
   .brand .brand-logo { height: 34px; }
   .site-nav { gap: 26px; }
@@ -134,6 +134,26 @@
 
   .view > .cinema-list,
   .city-group .cinema-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ===== From 1100px: the films of each cinema on two columns, with a thin line between them ===== */
+@media (min-width: 1100px) {
+  .screenings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The title column gives way first when the page is narrow: about 210px on a wide screen. */
+  .screening {
+    grid-template-columns: 56px minmax(0, 210px) auto;
+    gap: 12px 16px;
+    padding: 16px 20px;
+  }
+
+  .screening:nth-child(even) { border-left: 1px solid var(--line); }
+
+  /* Two rows of tickets whatever their number, so the rows of the grid keep one height. */
+  .ticket-grid { min-height: 96px; }
 }
 
 /* ===== Short screens (a phone held sideways, or a page zoomed to 400%) =====

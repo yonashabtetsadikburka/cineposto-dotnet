@@ -11,11 +11,12 @@
     };
 
     // A start time. It is a link, never presented as a purchase: no source gives a ticket address per showing yet.
-    void TicketLink(Ticket ticket, string href, bool markOriginal)
+    // The marks (VO, 3D) are one element: in the fixed grid of the cinemas it goes under the time when it does not fit.
+    void TicketLink(Ticket ticket, string href, bool markOriginal, bool hidden = false)
     {
-        <a class="ticket @StateClass(ticket)" href="@href" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" aria-label="@Model.TicketLabel(ticket)">@ticket.Time@if (markOriginal && ticket.IsOriginal)
-            {<span class="ticket-mark" aria-hidden="true">@t["home.voShort"]</span>}@if (ticket.Format == "3D")
-            {<span class="ticket-mark" aria-hidden="true">3D</span>}</a>
+        string marks = string.Join(' ', new[] { markOriginal && ticket.IsOriginal ? t["home.voShort"] : null, ticket.Format == "3D" ? "3D" : null }.OfType<string>());
+        <a class="ticket @StateClass(ticket)" href="@href" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" aria-label="@Model.TicketLabel(ticket)" hidden="@hidden">@ticket.Time@if (marks.Length > 0)
+            {<span class="ticket-mark" aria-hidden="true">@marks</span>}</a>
     }
 
     void Poster(CinePosto.Web.Catalog.FilmInfo film, string className)
@@ -236,7 +237,7 @@
             </span>
             <div class="cinema-block-name">
               <h3 id="@heading">@cinema.Name</h3>
-              <span>@cinema.City@if (cinema.DistanceKm is double km)
+              <span class="cinema-city">@cinema.City@if (cinema.DistanceKm is double km)
                   {<text>, @Model.Distance(km)</text>}</span>
             </div>
           </div>
@@ -269,11 +270,21 @@
               <p class="film-meta">@meta</p>
               }
             </div>
-            <div class="tickets">
-              @foreach (Ticket ticket in row.Tickets)
-              {
-                  TicketLink(ticket, Model.CinemaTimeUrl(cinema, row.Film), markOriginal: !row.AllOriginal);
-              }
+            <!-- A fixed grid of 3 columns: at most 6 tickets, the sixth being "+N" when there are more. Every ticket still
+                 to start is in the page; those beyond the limit are hidden, so that the script can show them when the
+                 first ones start. Those that started today are only listed under the grid. -->
+            <div class="row-times" data-row-times data-limit="@HomeModel.RowTickets" data-started="@string.Join(' ', row.Times.Started)">
+              <div class="tickets ticket-grid">
+                @for (int k = 0; k < row.Times.Valid.Count; k++)
+                {
+                    TicketLink(row.Times.Valid[k], Model.CinemaTimeUrl(cinema, row.Film), markOriginal: !row.AllOriginal, hidden: k >= row.Times.VisibleCount);
+                }
+                @if (row.Times.More > 0)
+                {
+                <a class="ticket is-more" data-more href="@IndexModel.ShowtimesUrl(row.Film)" aria-label="@t.Format("ticket.moreFilm", ("count", row.Times.More))">+@row.Times.More</a>
+                }
+              </div>
+              <p class="started-times" hidden="@(row.Times.Started.Count == 0)">@Model.StartedText(row.Times.Started)</p>
             </div>
           </li>
           }

@@ -47,7 +47,47 @@ function leadText(lead, cinema) {
   return lead.minutes === 0 ? t('home.leadNow', { cinema }) : t('home.leadCountdown', { count: lead.minutes, cinema });
 }
 
+/**
+ * The start times of a row of a cinema, as HomeModel.SplitTimes on the server: on the day of `now` (Rome), those that
+ * have started are only listed and do not count; of the others all are shown up to `limit`, else `limit` - 1 and a
+ * "+N" ticket. Returns the indexes of the times shown, the times that started and N.
+ */
+export function splitTimes(times, date, now, limit = 6) {
+  const started = [];
+  const valid = [];
+  times.forEach((time, index) => {
+    if (date === now.date && minutesOf(time) < now.minutes) started.push(time);
+    else valid.push(index);
+  });
+  const visible = valid.length > limit ? limit - 1 : valid.length;
+  return { shown: valid.slice(0, visible), started, more: valid.length - visible };
+}
+
 const STATE_LABEL_KEYS = { next: 'ticket.next', past: 'ticket.past' };
+
+// The rows of the cinemas: a start time that has gone by leaves the grid for the line "Già iniziati", and the next
+// hidden one takes its place.
+function paintRows(root, date, now) {
+  for (const row of root.querySelectorAll('[data-row-times]')) {
+    const tickets = [...row.querySelectorAll('a.ticket[data-time]')];
+    const split = splitTimes(tickets.map((a) => a.dataset.time), date, now, Number(row.dataset.limit) || 6);
+    const shown = new Set(split.shown);
+    tickets.forEach((ticket, i) => { ticket.hidden = !shown.has(i); });
+    const more = row.querySelector('[data-more]');
+    // The "+N" ticket is there only when the page had more than six times; it hides when they fit again.
+    if (more) {
+      more.hidden = split.more === 0;
+      more.textContent = `+${split.more}`;
+      more.setAttribute('aria-label', t('ticket.moreFilm', { count: Math.max(1, split.more) }));
+    }
+    const started = [...(row.dataset.started ? row.dataset.started.split(' ') : []), ...split.started];
+    const line = row.querySelector('.started-times');
+    if (line) {
+      line.hidden = started.length === 0;
+      line.textContent = started.length ? t('home.started', { count: started.length, times: started.join(', ') }) : '';
+    }
+  }
+}
 
 // Writes the states of every group of tickets, and the sentence of each slide of the hero.
 function paintStates(root, date, now) {
@@ -111,6 +151,7 @@ export function enhanceHome(root) {
     if (next === stamp) return;
     stamp = next;
     paintStates(root, date, now);
+    paintRows(root, date, now);
   };
   tick();
   setInterval(tick, CLOCK_CHECK_MS);

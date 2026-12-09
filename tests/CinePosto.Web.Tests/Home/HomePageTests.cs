@@ -50,9 +50,14 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<img src=\"/assets/uci.png\"", body);
         Assert.Matches(new Regex("<span class=\"cinema-avatar chain-independent\" aria-hidden=\"true\">\\s*CC\\s*</span>"), body);
         Assert.Contains("href=\"https://ucicinemas.it\" target=\"_blank\" rel=\"noopener\">Biglietti sul sito del cinema", body);
-        // A past start time stays in the programme of its cinema, grey, and is never "next" there.
-        Assert.Contains("aria-label=\"14:10, italiano, 3D, Sala 1, già iniziato\"", body);
+        // A start time of today that has gone by is no longer a ticket: it is listed under the grid.
+        Assert.DoesNotContain("data-time=\"14:10\"", body[body.IndexOf("class=\"container section-cinemas\"", StringComparison.Ordinal)..]);
+        Assert.Contains("<p class=\"started-times\">Già iniziato: 14:10</p>", body);
+        Assert.Contains("<div class=\"row-times\" data-row-times data-limit=\"6\" data-started=\"14:10\">", body);
         Assert.Contains("aria-label=\"18:00, lingua originale\"", body);
+        // A row with nothing started has an empty, hidden line; with six times or fewer there is no "+N" ticket.
+        Assert.Contains("<p class=\"started-times\" hidden=\"hidden\"></p>", body);
+        Assert.DoesNotContain("data-more", body);
         string blocks = body[body.IndexOf("class=\"container section-cinemas\"", StringComparison.Ordinal)..];
         Assert.DoesNotContain("ticket is-next", blocks);
     }
@@ -110,8 +115,8 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Vicino a me</span>", body);
         Assert.Contains("<option value=\"__vicino\" selected>Vicino a me</option>", body);
         Assert.Matches(Sentence("hero-lead", "Prossimo spettacolo alle 18:00, Cinema Castello"), body);
-        Assert.Contains("<span>Città di Castello, a 0,0 km</span>", body);
-        Assert.Contains("<span>Perugia, a 42 km</span>", body);
+        Assert.Contains("<span class=\"cinema-city\">Città di Castello, a 0,0 km</span>", body);
+        Assert.Contains("<span class=\"cinema-city\">Perugia, a 42 km</span>", body);
         Assert.True(body.IndexOf("id=\"cinema-cinema-castello\"", StringComparison.Ordinal) < body.IndexOf("id=\"cinema-uci-perugia\"", StringComparison.Ordinal));
     }
 
@@ -121,6 +126,19 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         string body = await HomeAsync("/");
 
         Assert.DoesNotContain(" km</span>", body);
+    }
+
+    [Fact]
+    public async Task OnAnotherDay_EveryTimeIsATicket_AndNoLineSaysStarted()
+    {
+        // Late on the 21st the times of the 22nd have not started, whatever their hour.
+        await using TestSite site = await TestSite.StartAsync(now: new DateTimeOffset(2026, 9, 21, 20, 0, 0, TimeSpan.Zero));
+
+        (_, string body, _) = await site.GetAsync("/?giorno=2026-09-22");
+
+        string blocks = body[body.IndexOf("class=\"container section-cinemas\"", StringComparison.Ordinal)..];
+        Assert.Contains("data-time=\"14:10\"", blocks);
+        Assert.DoesNotContain("<p class=\"started-times\">", blocks);
     }
 
     [Fact]
