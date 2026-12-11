@@ -207,6 +207,8 @@ get /tests/i18n.test.mjs
 [ "$HTTP_STATUS" = "404" ] || fail 31 web "the frontend tests are served by the web app (status $HTTP_STATUS)" "$HTTP_BODY"
 pass "frontend tests are not shipped in the image"
 expect_data "film page" 32 /film/nebbia-sul-lago '<title>Nebbia sul Lago '
+expect_data "film (showtimes)" 32 '/film/nebbia-sul-lago?giorno=2026-09-22' 'class="ticket film-ticket'
+expect_data "film (schema.org)" 32 /film/nebbia-sul-lago '"@type":"ScreeningEvent"'
 expect_data "cinema page" 32 /cinema/uci-perugia 'data-slug="uci-perugia"'
 expect_data "map view" 32 '/cinema?vista=mappa' 'data-page="map"'
 expect_data "not indexed" 32 / '<meta name="robots" content="noindex" />'

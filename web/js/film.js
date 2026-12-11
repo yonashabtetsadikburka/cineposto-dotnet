@@ -1,113 +1,118 @@
-// Film detail: backdrop, plot, trailer link and the showtimes of the film, cinema by cinema.
-import { loadCatalog } from './data.js';
+// Film page: the server draws it (src/CinePosto.Web/Pages/Film.cshtml), filters and order included. This module only
+// adds "read more" to a long synopsis, the share button, and keeps the states of the start times right while the page
+// stays open: one "next" ticket for the whole page, the first one still to come.
 import { t } from './i18n.js';
-import { esc, ICONS, scrollBehavior } from './util.js';
-import { cinemaColor, cinemaLogo, normLang, splitScreen } from './cinema-theme.js';
-import { dayLabel, todayStr } from './dates.js';
-import { homeUrl } from './urls.js';
+import { romeNow, setSelectedDate } from './dates.js';
+import { bindPosterFit } from './poster.js';
+import { minutesOf } from './home.js';
 
-const PLOT_PREVIEW_LENGTH = 120;
+const CLOCK_CHECK_MS = 15 * 1000;
 
-// Where the "back" button goes: the page of this site the user came from, or the home.
-function backTarget() {
-  try {
-    const previous = new URL(document.referrer);
-    if (previous.origin === location.origin && previous.pathname !== location.pathname) return previous.pathname + previous.search;
-  } catch { /* no referrer, or not an address */ }
-  return homeUrl();
+/**
+ * The states of all the start times of the page, given in the order of the page: 'past' today once gone by, else
+ * 'later'; the earliest one still to come is 'next' (today only). Ties go to the first one in the page.
+ */
+export function pageStates(times, date, now) {
+  const states = times.map((time) => (date === now.date && minutesOf(time) < now.minutes ? 'past' : 'later'));
+  if (date !== now.date) return states;
+  let best = -1;
+  states.forEach((state, i) => {
+    if (state === 'later' && (best < 0 || minutesOf(times[i]) < minutesOf(times[best]))) best = i;
+  });
+  if (best >= 0) states[best] = 'next';
+  return states;
 }
 
-/** `query` carries the slug of the film, which the server has already checked. */
-export async function renderFilm(view, query, { showLoading, showError }) {
-  const slug = query.get('slug');
-  if (!slug) {
-    view.innerHTML = `<div class="state"><p class="state-title">${esc(t('film.notSpecified'))}</p><a class="btn primary" href="${homeUrl()}">${esc(t('film.backHome'))}</a></div>`;
+/** "1 ora e 23 minuti", "45 minuti", "2 ore", with the texts of the page (as FilmModel.Duration). */
+export function durationText(minutes, translate = t) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const h = hours > 0 ? translate('film.hours', { count: hours }) : null;
+  const m = rest > 0 || hours === 0 ? translate('film.minutesWord', { count: rest }) : null;
+  return h && m ? translate('film.durationBoth', { hours: h, minutes: m }) : (h ?? m);
+}
+
+const STATE_LABEL_KEYS = { next: 'ticket.next', past: 'ticket.past' };
+
+function paintTickets(root, date, now) {
+  const tickets = [...root.querySelectorAll('[data-film-tickets] a.ticket[data-time]')];
+  const states = pageStates(tickets.map((a) => a.dataset.time), date, now);
+  tickets.forEach((ticket, i) => {
+    ticket.classList.remove('is-next', 'is-later', 'is-past');
+    ticket.classList.add(`is-${states[i]}`);
+    const state = STATE_LABEL_KEYS[states[i]];
+    ticket.setAttribute('aria-label', state ? `${ticket.dataset.base}, ${t(state)}` : ticket.dataset.base);
+  });
+
+  // The gold line follows the next ticket; with nothing left today it goes away.
+  const lead = root.querySelector('[data-film-lead]');
+  if (!lead || date !== now.date) return;
+  const next = tickets[states.indexOf('next')];
+  if (!next) {
+    lead.hidden = true;
     return;
   }
+  const minutes = minutesOf(next.dataset.time) - now.minutes;
+  const cinema = next.closest('.film-cinema')?.querySelector('.film-cinema-name')?.textContent.trim() ?? lead.dataset.cinema;
+  lead.textContent = minutes === 0
+    ? t('home.leadNow', { cinema })
+    : t('film.leadIn', { duration: durationText(minutes), cinema });
+}
 
-  showLoading(view, t('state.loadingFilms'));
-  try {
-    const catalog = await loadCatalog();
-    const film = catalog.filmBySlug(slug);
-    if (!film) {
-      view.innerHTML = `<div class="state"><p class="state-title">${esc(t('film.notFound'))}</p><a class="btn primary" href="${homeUrl()}">${esc(t('film.backHome'))}</a></div>`;
-      return;
-    }
-
-    const byDate = new Map();
-    for (const showing of catalog.showingsOfFilm(film.id)) {
-      if (!byDate.has(showing.date)) byDate.set(showing.date, []);
-      byDate.get(showing.date).push(showing);
-    }
-    const dates = [...byDate.keys()].sort();
-    const today = todayStr();
-    // Today if the film is on today, else its next day, else its last one.
-    let selected = dates.includes(today) ? today : (dates.find((d) => d >= today) ?? dates[dates.length - 1]);
-    const longPlot = (film.description || '').length > PLOT_PREVIEW_LENGTH;
-    const image = film.backdrop || film.poster;
-
-    view.innerHTML = `
-      <section class="detail-hero">
-        ${image ? `<img class="hero-bg" src="${esc(image)}" alt="" aria-hidden="true" /><img class="hero-fg" src="${esc(film.poster || film.backdrop)}" alt="${esc(t('film.posterAlt', { title: film.title }))}" />` : '<div class="detail-hero-ph"></div>'}
-        <a class="back-btn" href="${esc(backTarget())}" aria-label="${esc(t('film.backLabel'))}">${ICONS.chevL}<span>${esc(t('film.back'))}</span></a>
-      </section>
-      <div class="detail-body">
-        <div class="detail-head-info">
-          <h1>${esc(film.title)}</h1>
-          ${film.originalTitle && film.originalTitle !== film.title ? `<p class="meta-line">${esc(film.originalTitle)}</p>` : ''}
-          ${film.durationMinutes ? `<p class="meta-line">${esc(t('film.minutes', { n: film.durationMinutes }))}</p>` : ''}
-          ${film.director ? `<p class="meta-line">${esc(t('film.directedBy', { name: film.director }))}</p>` : ''}
-        </div>
-        ${film.genres.length ? `<p class="detail-genres">${esc(film.genres.join(', '))}</p>` : ''}
-        ${film.description ? `<div class="detail-section"><h2>${esc(t('film.plot'))}</h2><p class="overview ${longPlot ? 'collapsed' : ''}" id="plot">${esc(film.description)}</p>${longPlot ? `<button class="read-more" id="morePlot">${esc(t('film.readMore'))}</button>` : ''}</div>` : ''}
-        <a class="trailer-button" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer`)}">${ICONS.play} ${esc(t('film.watchTrailer'))}</a>
-        <div class="detail-section" id="orari"${location.hash === '#orari' ? ' data-autoscroll' : ''}><h2>${esc(t('film.showtimes'))}</h2>
-        <div class="datebar" id="filmDates" role="group" aria-label="${esc(t('date.list'))}">${dates.map((d) => `<button type="button" class="pill ${d === today ? 'today' : ''}" data-date="${d}"${d === selected ? ' aria-current="date"' : ''}>${esc(dayLabel(d))}</button>`).join('') || `<p class="state-sub">${esc(t('film.noShowings'))}</p>`}</div>
-        <div id="filmTimes"></div></div>
-      </div>`;
-
-    const plot = view.querySelector('#plot');
-    view.querySelector('#morePlot')?.addEventListener('click', (e) => {
-      const collapsed = plot.classList.toggle('collapsed');
-      e.target.textContent = t(collapsed ? 'film.readMore' : 'film.showLess');
-    });
-
-    const timesBox = view.querySelector('#filmTimes');
-    const paintTimes = () => {
-      const list = byDate.get(selected) ?? [];
-      const nameOf = (slug) => catalog.cinema(slug)?.name ?? slug;
-      // With many cinemas, a row of chips jumps to each cinema card.
-      const jump = list.length > 5
-        ? `<div class="cinema-chips" aria-label="${esc(t('film.goToCinema'))}">${list.map((s) => `<button class="chip-cinema" data-target="show-${esc(s.cinemaSlug)}" style="--cinema-color:${cinemaColor(s.cinemaSlug)}">${esc(nameOf(s.cinemaSlug))}</button>`).join('')}</div>`
-        : '';
-      timesBox.innerHTML = jump + (list.length ? list.map((s) => {
-        const { format, room } = splitScreen(s.screen);
-        const tags = [normLang(s.language), format].filter(Boolean).map((tag) => `<span class="show-tag">${esc(tag)}</span>`).join('');
-        const times = s.times.map((time) => {
-          const inner = `<span class="time-text">${esc(time)}</span>${room ? `<span class="time-detail">${esc(room)}</span>` : ''}`;
-          return s.sourceUrl
-            ? `<a class="time-chip" target="_blank" rel="noopener" href="${esc(s.sourceUrl)}">${inner}</a>`
-            : `<span class="time-chip">${inner}</span>`;
-        }).join('');
-        const name = nameOf(s.cinemaSlug);
-        const logo = cinemaLogo(s.cinemaSlug);
-        const badge = logo
-          ? `<img class="cinema-badge" src="${esc(logo)}" alt="" loading="lazy" />`
-          : `<span class="cinema-badge initial" style="--cinema-color:${cinemaColor(s.cinemaSlug)}" aria-hidden="true">${esc(name[0])}</span>`;
-        return `<div class="show-card cinema-accent" id="show-${esc(s.cinemaSlug)}" style="--cinema-color:${cinemaColor(s.cinemaSlug)}"><div class="show-head">${badge}<strong>${esc(name)}</strong>${tags}</div><div class="times-row">${times}</div>${s.sourceUrl ? `<a class="btn primary buy-cta" target="_blank" rel="noopener" href="${esc(s.sourceUrl)}">${esc(t('film.buy'))} ${ICONS.arrowR}</a>` : ''}</div>`;
-      }).join('') : `<p class="empty-text">${esc(t('film.noTimesForDate'))}</p>`);
-      timesBox.querySelectorAll('.chip-cinema').forEach((b) => b.addEventListener('click', () => {
-        timesBox.querySelector(`#${CSS.escape(b.dataset.target)}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-      }));
-    };
-    paintTimes();
-    view.querySelectorAll('#filmDates .pill').forEach((pill) => pill.addEventListener('click', () => {
-      selected = pill.dataset.date;
-      view.querySelectorAll('#filmDates .pill').forEach((p) => p.removeAttribute('aria-current'));
-      pill.setAttribute('aria-current', 'date');
-      paintTimes();
-    }));
-  } catch (e) {
-    showError(view, e, () => renderFilm(view, query, { showLoading, showError }));
+function bindReadMore(root) {
+  const button = root.querySelector('[data-read-more]');
+  const text = root.querySelector('#synopsis');
+  if (!button || !text) return;
+  text.classList.add('is-folded');
+  // Only a text that is really cut gets the button.
+  if (text.scrollHeight <= text.clientHeight + 2) {
+    text.classList.remove('is-folded');
+    return;
   }
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const open = text.classList.toggle('is-folded') === false;
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? button.dataset.less : button.dataset.more;
+  });
+}
+
+function bindShare(root) {
+  const button = root.querySelector('[data-share]');
+  const status = root.querySelector('.share-status');
+  if (!button) return;
+  const url = location.origin + location.pathname;
+  if (!navigator.share && !navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        status.textContent = t('film.shared');
+      }
+    } catch { /* the visitor closed the share sheet */ }
+  });
+}
+
+/** Starts the film page drawn by the server. `root` is its element (#view), which carries the day in data-date. */
+export function enhanceFilm(root) {
+  const date = root.dataset.date;
+  if (date) setSelectedDate(date);
+  bindPosterFit(root);
+  bindReadMore(root);
+  bindShare(root);
+
+  let stamp = '';
+  const tick = () => {
+    if (document.hidden || !date) return;
+    const now = romeNow();
+    const next = `${now.date} ${now.minutes}`;
+    if (next === stamp) return;
+    stamp = next;
+    paintTickets(root, date, now);
+  };
+  tick();
+  setInterval(tick, CLOCK_CHECK_MS);
+  document.addEventListener('visibilitychange', tick);
 }

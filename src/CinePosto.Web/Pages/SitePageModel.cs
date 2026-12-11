@@ -1,4 +1,5 @@
 using CinePosto.Web.Catalog;
+using CinePosto.Web.Home;
 using CinePosto.Web.Preferences;
 using CinePosto.Web.Texts;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -87,6 +88,47 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
 
     /// <summary>True when the Api could not be read while preparing the page.</summary>
     protected bool CatalogUnavailable { get; private set; }
+
+    /// <summary>
+    /// What a ticket says without its state, for screen readers ("20:30, lingua originale, 3D, Sala 4"). The script adds
+    /// the state, which changes while the page is open.
+    /// </summary>
+    public string TicketBase(Ticket ticket)
+    {
+        List<string> parts = [ticket.Time];
+        if (ticket.Language == "VO")
+        {
+            parts.Add(T["ticket.vo"]);
+        }
+        else if (ticket.Language == "ITA")
+        {
+            parts.Add(T["ticket.italian"]);
+        }
+
+        if (ticket.Format is not null)
+        {
+            parts.Add(ticket.Format);
+        }
+
+        if (ticket.Room is not null)
+        {
+            parts.Add(ticket.Room);
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>The full name of a ticket: what it says, then its state.</summary>
+    public string TicketLabel(Ticket ticket) => ticket.State switch
+    {
+        TicketState.Next => $"{TicketBase(ticket)}, {T["ticket.next"]}",
+        TicketState.Past => $"{TicketBase(ticket)}, {T["ticket.past"]}",
+        _ => TicketBase(ticket),
+    };
+
+    /// <summary>The distance as the cards write it: one decimal under 10 km, whole kilometres above.</summary>
+    public string Distance(double km) =>
+        T.Format("home.distance", ("km", km < 10 ? km.ToString("0.0", Culture) : Math.Round(km).ToString("0", Culture)));
 
     /// <summary>A title of the form "Page — CinePosto".</summary>
     protected string PageTitle(string page) => T.Format("page.titleFormat", ("page", page));

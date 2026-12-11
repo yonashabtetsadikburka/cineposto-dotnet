@@ -165,8 +165,8 @@ public sealed class TestSite : IAsyncDisposable
             ? Results.Ok(film)
             : Results.Json(new { code = "film_not_found" }, statusCode: StatusCodes.Status404NotFound));
         // The query is echoed in every showing, so that a test can see what the site forwarded.
-        api.MapGet("/api/v1/showings", (string? date, HttpRequest request) =>
-            (date is null or day ? showings : []).Select(s => s with { Query = request.QueryString.Value }));
+        api.MapGet("/api/v1/showings", (string? date, int? filmId, HttpRequest request) =>
+            (date is null or day ? showings : []).Where(s => filmId is null || s.FilmId == filmId).Select(s => s with { Query = request.QueryString.Value }));
         api.MapGet("/api/v1/calendar", () => calendar);
         api.MapGet("/api/v1/admin/dataset-info", () => new { cinemas = 2, films = 1, showings = 0 });
         await api.StartAsync();

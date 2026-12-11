@@ -536,119 +536,268 @@
   gap: 24px 12px;
 }
 
-/* --- FILM: detail --- */
-.detail-hero {
-  position: relative;
-  height: 300px;
-  overflow: hidden;
-  background: var(--hero-bg);
+/* --- FILM: detail. Poster on the left (sticky from 960px), everything else on the right. --- */
+.film-page { padding-top: 20px; }
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--muted);
+  font-size: 15px;
 }
 
-.detail-hero-ph { width: 100%; height: 300px; }
-
-.detail-hero .hero-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(24px) brightness(0.45);
-  transform: scale(1.15);
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
-.detail-hero .hero-fg {
-  position: relative;
-  width: 100%;
-  height: 300px;
-  object-fit: contain;
+.crumbs [aria-current] { color: var(--ink); }
+
+.film-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px 56px;
+  margin-top: 12px;
 }
 
-.back-btn {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 2;
+.film-side {
+  flex: 0 1 360px;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.film-poster { border-radius: 14px; }
+
+.film-action {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 16px 0 12px;
+  gap: 10px;
+  min-height: 52px;
+  border: 1.5px solid var(--ink);
   border-radius: 999px;
-  background: var(--hero-shade-low);
-  color: var(--hero-ink);
+  background: transparent;
+  font-size: 17px;
   font-weight: 700;
   text-decoration: none;
 }
 
-.detail-body {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px var(--gutter);
-}
+.film-action:hover { text-decoration: none; }
 
-.detail-head-info { margin-bottom: 16px; }
+.film-action-quiet { border-color: var(--line); }
 
-.detail-head-info h1 {
-  margin: 0 0 8px;
-  font-size: clamp(26px, 4vw, 40px);
-  line-height: 1.15;
-}
-
-.meta-line,
-.detail-genres {
-  margin: 0 0 4px;
+.share-status {
+  margin: 0;
   color: var(--muted);
+  font-size: 15px;
 }
 
-.detail-section { margin-bottom: 24px; }
+.share-status:empty { display: none; }
 
-.detail-section h2 {
-  margin: 0 0 12px;
-  font-size: 22px;
+.film-main {
+  flex: 999 1 520px;
+  min-width: 0;
 }
 
-.overview { margin: 0; }
+.film-heading {
+  margin: 0;
+  font-size: clamp(30px, 4.2vw, 52px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
 
-.overview.collapsed {
+.film-meta-line {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.film-synopsis {
+  max-width: 68ch;
+  margin: 22px 0 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+/* Folded by the script only when it is longer than four lines. */
+.film-synopsis.is-folded {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
 .read-more {
   min-height: 44px;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 0;
   border: 0;
-  background: none;
+  background: transparent;
+  font-size: 16px;
   font-weight: 700;
   text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.cinema-chips {
+.showtimes { margin-top: 40px; }
+
+.showtimes h2 {
+  margin: 0 0 18px;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.15;
+}
+
+.film-days { padding: 2px 8px 14px; }
+
+.filters {
   display: flex;
-  gap: 8px;
-  margin: 0 -8px 8px;
-  padding: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 22px;
 }
 
-.cinema-chips::-webkit-scrollbar { display: none; }
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
 
-.chip-cinema {
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 2px solid var(--cinema-color, var(--line));
-  border-radius: 999px;
-  background: transparent;
+.filter-label {
+  flex: 0 0 76px;
+  color: var(--muted);
   font-weight: 700;
-  white-space: nowrap;
 }
+
+.showtimes-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+}
+
+.showtimes-summary p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.film-lead {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Gold is only for "next showing in ...". */
+.film-lead.is-countdown { color: var(--gold); }
+
+.film-cinemas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.film-cinema {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+
+.film-cinema-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.film-cinema-name {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.film-cinema-name a { text-decoration: none; }
+.film-cinema-name a:hover { text-decoration: underline; }
+
+.film-cinema-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.film-tickets { margin-top: 16px; }
+
+/* Language and format under the time. */
+.film-ticket {
+  flex-direction: column;
+  gap: 0;
+  min-width: 84px;
+  min-height: 56px;
+  line-height: 1.15;
+}
+
+.ticket-sub {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.film-cinema-site {
+  display: inline-flex;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.btn-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.btn-more:hover { text-decoration: none; border-color: var(--ink); }
+
+.showtimes-empty { margin-top: 18px; }
+
+.other-films { margin-top: 64px; }
+
+.other-films h2 {
+  margin: 0 0 18px;
+  font-size: clamp(24px, 2.6vw, 30px);
+}
+
+.other-films-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 14px;
+}
+
+.other-film {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.other-film .poster-frame { border-radius: 10px; }
+.other-film-title { font-weight: 700; line-height: 1.25; }
 
 /* --- CINEMA: list and detail --- */
 .cinema-link {

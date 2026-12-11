@@ -3,7 +3,7 @@
 // header (search, menu, city, theme) and the shared states (loading, error, empty).
 // The language is the one of <html lang>: changing it is a form sent to the server, which draws the page again.
 import { enhanceHome } from './home.js';
-import { renderFilm } from './film.js';
+import { enhanceFilm } from './film.js';
 import { renderCerca } from './cerca.js';
 import { renderMappa } from './mappa.js';
 import { renderCinema } from './cinema.js';
@@ -46,7 +46,7 @@ async function renderPage() {
   const pages = {
     home: () => enhanceHome(view),
     films: () => renderFilms(view, helpers),
-    film: () => renderFilm(view, params, helpers),
+    film: () => enhanceFilm(view),
     search: () => renderCerca(view, params, helpers),
     cinemas: () => renderCinema(view, new URLSearchParams(), helpers),
     cinema: () => renderCinema(view, params, helpers),

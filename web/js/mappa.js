@@ -112,5 +112,9 @@ export async function renderMappa(view, { showLoading, showError, showNoData }) 
 
   map.on('focus', () => map.scrollWheelZoom.enable());
   map.on('blur', () => map.scrollWheelZoom.disable());
+  // "On the map" of a film page names the cinema to show: /cinema?vista=mappa&cinema={slug}.
+  const wanted = new URLSearchParams(location.search).get('cinema');
+  if (wanted && markers[wanted]) focusCinema(wanted);
+
   view._cleanup = () => map.remove();
 }
