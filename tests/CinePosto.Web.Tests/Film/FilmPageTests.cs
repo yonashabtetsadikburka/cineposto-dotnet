@@ -1,0 +1,146 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace CinePosto.Web.Tests.Film;
+
+/// <summary>
+/// The film page as the server draws it, from the fake Api of <see cref="TestSite"/>: on 22 September 2026 "Nebbia sul
+/// Lago" is at UCI Perugia at 14:10, 15:20 and 21:00 (ITA, 3D, Sala 1) and at Cinema Castello at 18:00 (VO). It is
+/// 14:37 in Rome.
+/// </summary>
+public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixture>
+{
+    private const string Path = "/film/" + TestSite.KnownFilm;
+
+    private TestSite Site => fixture.Site;
+
+    [Fact]
+    public async Task TheFilm_HasItsBreadcrumbs_TitleAndMeta()
+    {
+        string body = await PageAsync(Path);
+
+        Assert.Contains("<span aria-current=\"page\">Nebbia sul Lago</span>", body);
+        Assert.Contains("<h1 class=\"film-heading\">Nebbia sul Lago</h1>", body);
+        Assert.Contains("<p class=\"film-meta-line\">100 minuti, Giallo</p>", body);
+        Assert.Contains("<p class=\"film-synopsis\" id=\"synopsis\">Una trama &lt;inventata&gt; per i test.</p>", body);
+    }
+
+    [Fact]
+    public async Task TheShowtimes_MarkOneNextTicket_KeepStartedOnesGrey_AndSayHowLongToTheNext()
+    {
+        string body = await PageAsync(Path);
+
+        Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli</p>", body);
+        Assert.Contains("<p class=\"film-lead is-countdown\" data-film-lead data-cinema=\"UCI Cinemas Perugia\">Prossimo spettacolo tra 43 minuti, UCI Cinemas Perugia</p>", body);
+        Assert.Single(Regex.Matches(body, "class=\"ticket film-ticket is-next\""));
+        Assert.Contains("aria-label=\"15:20, italiano, 3D, Sala 1, prossimo spettacolo\">15:20<small class=\"ticket-sub\" aria-hidden=\"true\">ITA 3D</small></a>", body);
+        Assert.Contains("aria-label=\"14:10, italiano, 3D, Sala 1, già iniziato\"", body);
+        Assert.Contains("href=\"/cinema/uci-perugia?giorno=2026-09-22#film-nebbia-sul-lago\"", body);
+        Assert.Contains("href=\"https://ucicinemas.it\" target=\"_blank\" rel=\"noopener\">Biglietti sul sito del cinema", body);
+        Assert.Contains("href=\"/cinema?vista=mappa&amp;cinema=uci-perugia\"", body);
+    }
+
+    [Fact]
+    public async Task TheFilters_AreButtonsThatKeepTheOtherChoices()
+    {
+        string body = await PageAsync(Path);
+
+        // Two languages that day: the filter is offered. One format only: no filter.
+        Assert.Contains("role=\"group\" aria-label=\"Lingua\"", body);
+        Assert.DoesNotContain("role=\"group\" aria-label=\"Formato\"", body);
+        Assert.Contains("<button type=\"submit\" class=\"chip\" name=\"lingua\" value=\"VO\" aria-pressed=\"false\">Originale</button>", body);
+        Assert.Contains("<input type=\"hidden\" name=\"giorno\" value=\"2026-09-22\" />", body);
+        // Without a place there is no order by distance.
+        Assert.DoesNotContain("Vicino a te", body);
+        Assert.Contains("name=\"ordina\" value=\"orario\" aria-pressed=\"true\">Prossimo orario</button>", body);
+    }
+
+    [Fact]
+    public async Task AFilter_KeepsOnlyItsShowings_AndCanBeRemoved()
+    {
+        string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=VO");
+
+        Assert.Contains("<p aria-live=\"polite\">1 cinema, 1 spettacolo</p>", body);
+        Assert.Contains("name=\"lingua\" value=\"\" aria-pressed=\"true\">Originale</button>", body);
+        Assert.Contains($"<a class=\"text-link\" href=\"{Path}?giorno=2026-09-22#orari\">Azzera i filtri</a>", body);
+        Assert.DoesNotContain("data-cinema=\"UCI Cinemas Perugia\"", body);
+        // The order keeps the language that is set.
+        Assert.Contains("<input type=\"hidden\" name=\"lingua\" value=\"VO\" />", body);
+    }
+
+    [Fact]
+    public async Task FiltersThatMatchNothing_ShowTheEmptyState()
+    {
+        string body = await PageAsync(Path + "?lingua=VO&quando=pomeriggio");
+
+        Assert.Contains("Nessuno spettacolo con questi filtri", body);
+        Assert.Contains("<p aria-live=\"polite\">0 cinema, 0 spettacoli</p>", body);
+    }
+
+    [Fact]
+    public async Task UnknownValues_AreIgnored()
+    {
+        string body = await PageAsync(Path + "?lingua=klingon&ordina=prezzo&giorno=ieri");
+
+        Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli</p>", body);
+        Assert.DoesNotContain("Azzera i filtri", body);
+    }
+
+    [Fact]
+    public async Task NearMe_OffersTheOrderByDistance_AndUsesIt()
+    {
+        string body = await PageAsync(Path, "cp_pos=43.46%2C12.24");
+
+        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\">Vicino a te</button>", body);
+        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 0,0 km</p>", body);
+        Assert.True(body.IndexOf("Cinema Castello</a></h3>", StringComparison.Ordinal) < body.IndexOf("UCI Cinemas Perugia</a></h3>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheStructuredData_DescribeTheFilmAndItsShowingsOfTheDay()
+    {
+        string body = await PageAsync(Path);
+
+        Match script = Regex.Match(body, "<script type=\"application/ld\\+json\">(.*?)</script>", RegexOptions.Singleline);
+        Assert.True(script.Success);
+        using JsonDocument json = JsonDocument.Parse(script.Groups[1].Value);
+        JsonElement[] graph = [.. json.RootElement.GetProperty("@graph").EnumerateArray()];
+        Assert.Equal("Movie", graph[0].GetProperty("@type").GetString());
+        Assert.Equal("PT100M", graph[0].GetProperty("duration").GetString());
+        // All four showings of the day, whatever the filters, at the time of Rome.
+        Assert.Equal(4, graph.Count(g => g.GetProperty("@type").GetString() == "ScreeningEvent"));
+        Assert.Contains(graph, g => g.TryGetProperty("startDate", out JsonElement start) && start.GetString() == "2026-09-22T15:20:00+02:00");
+    }
+
+    [Fact]
+    public async Task OtherFilmsOfTheDay_AreLinkedUnderTheShowtimes()
+    {
+        string body = await PageAsync(Path);
+
+        Assert.Contains("<a class=\"other-film\" href=\"/film/il-gatto-del-faro\">", body);
+        Assert.Contains("<span class=\"other-film-title\">Il gatto del faro</span>", body);
+    }
+
+    [Fact]
+    public async Task TheCanonicalLink_HasNoQuery()
+    {
+        await using TestSite site = await TestSite.StartAsync(settings: new Dictionary<string, string?>
+        {
+            ["CINEPOSTO_ALLOW_INDEXING"] = "true",
+            ["CINEPOSTO_PUBLIC_BASE_URL"] = "https://cineposto.example",
+        });
+
+        (_, string body, _) = await site.GetAsync(Path + "?lingua=VO&tutti=1");
+
+        Assert.Contains($"<link rel=\"canonical\" href=\"https://cineposto.example{Path}\" />", body);
+        Assert.Contains("\"url\":\"https://cineposto.example/film/nebbia-sul-lago\"", body);
+    }
+
+    private async Task<string> PageAsync(string path, string? cookie = null)
+    {
+        (HttpStatusCode status, string body, _) = await Site.GetAsync(path, cookie);
+        Assert.Equal(HttpStatusCode.OK, status);
+        return body;
+    }
+}

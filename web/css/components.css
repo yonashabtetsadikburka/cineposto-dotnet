@@ -435,37 +435,7 @@ a.result-title {
   background: transparent;
 }
 
-/* --- Showtimes of the film and cinema pages --- */
-.show-card {
-  margin-bottom: 12px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surf);
-}
-
-.show-card.cinema-accent { border-left: 4px solid var(--cinema-color, var(--line)); }
-
-.show-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.show-head strong { font-size: 17px; }
-
-.show-tag {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
+/* --- Showtimes of the cinema page (js/cinema.js) --- */
 .times-row {
   display: flex;
   flex-wrap: wrap;
@@ -487,7 +457,6 @@ a.result-title {
 }
 
 .time-text { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.time-detail { color: var(--muted); font-size: 12px; }
 
 .buy-link {
   display: inline-flex;
@@ -498,20 +467,3 @@ a.result-title {
   font-weight: 700;
 }
 
-.trailer-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  margin-bottom: 24px;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.buy-cta {
-  width: 100%;
-  margin-top: 4px;
-}

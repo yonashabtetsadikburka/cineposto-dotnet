@@ -28,6 +28,13 @@ public static class RomeClock
         return (DateOnly.FromDateTime(local), local.ToString("HH:mm", CultureInfo.InvariantCulture));
     }
 
+    /// <summary>The moment a showing of Rome starts, with the offset of Rome on that day (+01:00 or +02:00).</summary>
+    public static DateTimeOffset AtRome(DateOnly date, string time)
+    {
+        DateTime local = date.ToDateTime(TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(MinutesOf(time))));
+        return new DateTimeOffset(local, Rome.GetUtcOffset(local));
+    }
+
     /// <summary>Today and the next days.</summary>
     public static IReadOnlyList<DateOnly> Week(DateOnly today) => [.. Enumerable.Range(0, WindowDays).Select(today.AddDays)];
 

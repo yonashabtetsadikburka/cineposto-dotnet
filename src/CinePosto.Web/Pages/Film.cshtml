@@ -1,3 +1,194 @@
 @page "/film/{slug}"
 @model FilmModel
-<div id="view" class="view"></div>
+@using CinePosto.Web.Film
+@using CinePosto.Web.Home
+@{
+    var t = Model.T;
+    var shows = Model.Showtimes;
+    var film = Model.Film;
+    string StateClass(Ticket ticket) => ticket.State switch
+    {
+        TicketState.Next => "is-next",
+        TicketState.Past => "is-past",
+        _ => "is-later",
+    };
+
+    // A filter: a group of real buttons, in a form that keeps the other choices. A pressed button sends an empty value,
+    // which removes the filter.
+    void FilterRow(string name, string label, string groupLabel, IReadOnlyList<string> values, string? current, bool canClear)
+    {
+        <form class="filter-row" method="get" action="@(Model.FilmPath)#orari" role="group" aria-label="@groupLabel">
+          <span class="filter-label" aria-hidden="true">@label</span>
+          @foreach (var (field, value) in Model.KeptFields(name))
+          {
+          <input type="hidden" name="@field" value="@value" />
+          }
+          @foreach (string value in values)
+          {
+              bool pressed = value == current;
+          <button type="submit" class="chip" name="@name" value="@(pressed && canClear ? "" : value)" aria-pressed="@(pressed ? "true" : "false")">@Model.OptionName(value)</button>
+          }
+        </form>
+    }
+}
+@section Head {
+  <script type="application/ld+json">@Html.Raw(Model.StructuredData)</script>
+}
+<div id="view" class="container film-page" data-date="@(shows.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))">
+  <nav class="crumbs" aria-label="@t["film.breadcrumb"]">
+    <a href="/">@t["film.crumbHome"]</a><span aria-hidden="true">/</span><a href="/film">@t["nav.films"]</a><span aria-hidden="true">/</span><span aria-current="page">@film.Title</span>
+  </nav>
+
+  <div class="film-layout">
+    <!-- From 960px the poster stays in view while the showtimes scroll. -->
+    <aside class="film-side">
+      @if (film.Poster is not null)
+      {
+      <span class="poster-frame film-poster"><img class="poster-art" data-poster src="@film.Poster" alt="@t.Format("film.posterAlt", ("title", film.Title))" data-initial="@film.Title[..1]" /></span>
+      }
+      <a class="film-action" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=@Uri.EscapeDataString(film.Title + " trailer")"><svg class="icon icon-small" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>@t["film.watchTrailer"]</a>
+      <!-- Shown by the script, which can share or copy the address. -->
+      <button type="button" class="film-action film-action-quiet" data-share hidden>@t["film.share"]</button>
+      <p class="share-status" role="status"></p>
+    </aside>
+
+    <div class="film-main">
+      <h1 class="film-heading">@film.Title</h1>
+      @if (Model.Meta.Length > 0)
+      {
+      <p class="film-meta-line">@Model.Meta</p>
+      }
+      @if (film.Description is not null)
+      {
+      <p class="film-synopsis" id="synopsis">@film.Description</p>
+      <button type="button" class="read-more" data-read-more aria-controls="synopsis" aria-expanded="false" data-more="@t["film.readMore"]" data-less="@t["film.showLess"]" hidden>@t["film.readMore"]</button>
+      }
+
+      <section class="showtimes" id="orari" aria-labelledby="orariTitle">
+        <h2 id="orariTitle">@t["film.showtimes"]</h2>
+        @if (shows.Date is not DateOnly date)
+        {
+        <p class="empty-text">@t["film.noShowings"]</p>
+        }
+        else
+        {
+        <nav class="day-scroll film-days" aria-label="@t["home.chooseDay"]">
+          @foreach (DateOnly day in shows.Days)
+          {
+          <a class="day" href="@Model.Link(day: day)" aria-label="@Model.DayLabel(day)" aria-current="@(day == date ? "date" : null)"><span class="day-name">@Model.DayName(day)</span><span class="day-number">@day.Day</span></a>
+          }
+        </nav>
+
+        <div class="filters">
+          @if (shows.Languages.Count > 0)
+          {
+              FilterRow("lingua", t["film.filterLanguage"], t["film.filterLanguage"], shows.Languages, Model.Query.Language, canClear: true);
+          }
+          @if (shows.Formats.Count > 0)
+          {
+              FilterRow("formato", t["film.filterFormat"], t["film.filterFormat"], shows.Formats, Model.Query.Format, canClear: true);
+          }
+          @if (shows.PartsOfDay.Count > 0)
+          {
+              FilterRow("quando", t["film.filterWhen"], t["film.filterWhenLabel"], shows.PartsOfDay, Model.Query.PartOfDay, canClear: true);
+          }
+          @{ FilterRow("ordina", t["film.filterSort"], t["film.filterSortLabel"], Model.Sorts, shows.Sort, canClear: false); }
+        </div>
+
+        <div class="showtimes-summary">
+          <p aria-live="polite">@Model.Summary</p>
+          @if (Model.Query.HasFilters)
+          {
+          <a class="text-link" href="@Model.Link(language: null, format: null, partOfDay: null, showAll: false)">@t["film.resetFilters"]</a>
+          }
+        </div>
+        @if (Model.LeadText is string lead)
+        {
+        <p class="film-lead@(shows.Lead!.Today ? " is-countdown" : "")" data-film-lead data-cinema="@shows.Lead.Cinema">@lead</p>
+        }
+
+        @if (shows.Cards.Count == 0)
+        {
+        <div class="state showtimes-empty">
+          <p class="state-title">@t["film.noFilterResults"]</p>
+          <p class="state-sub">@t["film.noFilterResultsHint"]</p>
+          <a class="btn primary" href="@Model.Link(language: null, format: null, partOfDay: null, showAll: false)">@t["film.resetFilters"]</a>
+        </div>
+        }
+        else
+        {
+        <div class="film-cinemas" data-film-tickets>
+          @for (int i = 0; i < shows.VisibleCards; i++)
+          {
+              FilmCinemaCard card = shows.Cards[i];
+              var cinema = card.Cinema;
+              string? logo = IndexModel.ChainLogo(cinema.Chain);
+          <article class="film-cinema">
+            <div class="film-cinema-head">
+              <div class="cinema-block-id">
+                <span class="cinema-avatar chain-@(cinema.Chain ?? "independent")" aria-hidden="true">
+                  @if (logo is not null)
+                  {
+                  <img src="@logo" alt="" width="48" height="48" loading="lazy" />
+                  }
+                  else
+                  {
+                  @IndexModel.Monogram(cinema.Name)
+                  }
+                </span>
+                <div>
+                  <h3 class="film-cinema-name"><a href="/cinema/@Uri.EscapeDataString(cinema.Slug)">@cinema.Name</a></h3>
+                  <p class="film-cinema-sub">@cinema.City@if (cinema.DistanceKm is double km)
+                      {<text>, @Model.Distance(km)</text>}</p>
+                </div>
+              </div>
+              <a class="text-link small-link" href="/cinema?vista=mappa&amp;cinema=@Uri.EscapeDataString(cinema.Slug)">@t["film.onMap"]<span class="sr-only">: @cinema.Name</span></a>
+            </div>
+            <div class="tickets film-tickets">
+              @foreach (Ticket ticket in card.Tickets)
+              {
+                  string sub = string.Join(' ', new[] { ticket.Language, ticket.Format }.OfType<string>());
+              <a class="ticket film-ticket @StateClass(ticket)" href="@Model.CinemaTimeUrl(cinema)" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" aria-label="@Model.TicketLabel(ticket)">@ticket.Time@if (sub.Length > 0)
+                  {<small class="ticket-sub" aria-hidden="true">@sub</small>}</a>
+              }
+            </div>
+            @if (card.TicketsUrl is not null)
+            {
+            <a class="text-link small-link film-cinema-site" href="@card.TicketsUrl" target="_blank" rel="noopener">@t["home.ticketsOnSite"]<span class="sr-only">: @cinema.Name</span></a>
+            }
+          </article>
+          }
+        </div>
+            @if (shows.Cards.Count > shows.VisibleCards)
+            {
+        <a class="btn-more" href="@Model.Link(showAll: true)">@t.Format("film.showMore", ("count", shows.Cards.Count - shows.VisibleCards))</a>
+            }
+            else if (Model.Query.ShowAll && shows.Cards.Count > FilmShowtimes.FirstCinemas)
+            {
+        <a class="btn-more" href="@Model.Link(showAll: false)">@t["film.showFewer"]</a>
+            }
+        }
+        }
+      </section>
+    </div>
+  </div>
+
+  @if (Model.OtherFilms.Count > 0)
+  {
+  <section class="other-films" aria-labelledby="otherFilmsTitle">
+    <h2 id="otherFilmsTitle">@t["film.otherFilms"]</h2>
+    <div class="other-films-grid">
+      @foreach (var other in Model.OtherFilms)
+      {
+      <a class="other-film" href="/film/@Uri.EscapeDataString(other.Slug)">
+        <span class="poster-frame">@if (other.Poster is not null)
+            {<img class="poster-art" data-poster src="@other.Poster" alt="" data-initial="@other.Title[..1]" loading="lazy" />}
+            else
+            {<span class="poster-art placeholder" aria-hidden="true">@other.Title[..1]</span>}</span>
+        <span class="other-film-title">@other.Title</span>
+      </a>
+      }
+    </div>
+  </section>
+  }
+</div>

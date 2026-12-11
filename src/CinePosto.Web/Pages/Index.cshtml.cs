@@ -129,43 +129,6 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>The film page.</summary>
     public static string FilmUrl(FilmInfo film) => $"/film/{Uri.EscapeDataString(film.Slug)}";
 
-    /// <summary>
-    /// What a ticket says without its state, for screen readers ("20:30, lingua originale, 3D, Sala 4"). The script adds
-    /// the state, which changes while the page is open.
-    /// </summary>
-    public string TicketBase(Ticket ticket)
-    {
-        List<string> parts = [ticket.Time];
-        if (ticket.Language == "VO")
-        {
-            parts.Add(T["ticket.vo"]);
-        }
-        else if (ticket.Language == "ITA")
-        {
-            parts.Add(T["ticket.italian"]);
-        }
-
-        if (ticket.Format is not null)
-        {
-            parts.Add(ticket.Format);
-        }
-
-        if (ticket.Room is not null)
-        {
-            parts.Add(ticket.Room);
-        }
-
-        return string.Join(", ", parts);
-    }
-
-    /// <summary>The full name of a ticket: what it says, then its state.</summary>
-    public string TicketLabel(Ticket ticket) => ticket.State switch
-    {
-        TicketState.Next => $"{TicketBase(ticket)}, {T["ticket.next"]}",
-        TicketState.Past => $"{TicketBase(ticket)}, {T["ticket.past"]}",
-        _ => TicketBase(ticket),
-    };
-
     /// <summary>"Già iniziato: 14:10" or "Già iniziati: 14:10, 14:15"; empty when nothing started.</summary>
     public string StartedText(IReadOnlyList<string> started) => started.Count == 0
         ? string.Empty
@@ -195,10 +158,6 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         card.Film.DurationMinutes is int minutes ? T.Format("film.minutes", ("n", minutes)) : null,
         T.Format("home.inCinemas", ("count", card.CinemaCount)),
     }.Where(p => !string.IsNullOrEmpty(p)));
-
-    /// <summary>The distance as the cards write it: one decimal under 10 km, whole kilometres above.</summary>
-    public string Distance(double km) =>
-        T.Format("home.distance", ("km", km < 10 ? km.ToString("0.0", Culture) : Math.Round(km).ToString("0", Culture)));
 
     /// <summary>The day of the bar: "Oggi" or the short weekday.</summary>
     public string DayName(DateOnly day) => day == Now.Date ? T["date.today"] : RomeClock.ShortWeekday(day, Culture);

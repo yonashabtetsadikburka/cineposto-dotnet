@@ -232,6 +232,8 @@ function Invoke-Smoke {
     if ($tests.Status -ne '404') { Stop-Smoke 31 'web' "the frontend tests are served by the web app (status $($tests.Status))" $tests.Body }
     Write-Pass 'frontend tests are not shipped in the image'
     Test-Data 'film page' 32 '/film/nebbia-sul-lago' '<title>Nebbia sul Lago '
+    Test-Data 'film (showtimes)' 32 '/film/nebbia-sul-lago?giorno=2026-09-22' 'class="ticket film-ticket'
+    Test-Data 'film (schema.org)' 32 '/film/nebbia-sul-lago' '"@type":"ScreeningEvent"'
     Test-Data 'cinema page' 32 '/cinema/uci-perugia' 'data-slug="uci-perugia"'
     Test-Data 'map view' 32 '/cinema?vista=mappa' 'data-page="map"'
     Test-Data 'not indexed' 32 '/' '<meta name="robots" content="noindex" />'
