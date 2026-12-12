@@ -16,7 +16,74 @@ public sealed record CinemaInfo(
     string? Website = null,
     string? Chain = null,
     DateTimeOffset? ShowingsUpdatedAt = null,
-    double? DistanceKm = null);
+    double? DistanceKm = null,
+    string? Region = null,
+    string? Province = null,
+    string? CitySlug = null,
+    string? RegionSlug = null,
+    string? ProvinceSlug = null);
+
+/// <summary>A cinema found by a search, with its films of the day and its next start time.</summary>
+public sealed record CinemaMatchInfo(CinemaInfo Cinema, int FilmCount, string? NextTime);
+
+/// <summary>One page of a search of cinemas: how many there are, how many more without the radius, and the page.</summary>
+public sealed record CinemaSearchInfo(int Total, int OutsideRadius, IReadOnlyList<CinemaMatchInfo> Items);
+
+/// <summary>What <c>/api/v1/cinemas/search</c> is asked for. Null values are not sent.</summary>
+public sealed record CinemaSearchRequest
+{
+    public string? Text { get; init; }
+
+    public GeoPoint? From { get; init; }
+
+    public int? RadiusKm { get; init; }
+
+    /// <summary>The rectangle to search in: west, south, east, north.</summary>
+    public string? Bounds { get; init; }
+
+    public string? Region { get; init; }
+
+    public string? Province { get; init; }
+
+    public string? City { get; init; }
+
+    public string? Chain { get; init; }
+
+    public bool OpenOnly { get; init; }
+
+    public required DateOnly Date { get; init; }
+
+    public required TimeOnly After { get; init; }
+
+    public required string Sort { get; init; }
+
+    public int Page { get; init; } = 1;
+
+    public required int PageSize { get; init; }
+
+    /// <summary>The request as the query of the Api writes it.</summary>
+    public string ToQuery()
+    {
+        List<(string Name, string? Value)> fields =
+        [
+            ("q", Text),
+            ("radius", RadiusKm?.ToString(CultureInfo.InvariantCulture)),
+            ("bbox", Bounds),
+            ("region", Region),
+            ("province", Province),
+            ("city", City),
+            ("chain", Chain),
+            ("open", OpenOnly ? "true" : null),
+            ("date", Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("after", After.ToString("HH:mm", CultureInfo.InvariantCulture)),
+            ("sort", Sort),
+            ("page", Page.ToString(CultureInfo.InvariantCulture)),
+            ("pageSize", PageSize.ToString(CultureInfo.InvariantCulture)),
+        ];
+        string text = string.Join('&', fields.Where(f => f.Value is not null).Select(f => $"{f.Name}={Uri.EscapeDataString(f.Value!)}"));
+        return From is GeoPoint point ? $"{point.ToQuery()}&{text}" : text;
+    }
+}
 
 /// <summary>A film as the Api sends it.</summary>
 public sealed record FilmInfo(
@@ -72,6 +139,19 @@ public sealed class CatalogClient(HttpClient http, IMemoryCache cache)
         string path = from is GeoPoint point ? $"api/v1/cinemas?{point.ToQuery()}" : "api/v1/cinemas";
         List<CinemaInfo> cinemas = await GetCachedAsync<List<CinemaInfo>>(path, cancellationToken);
         return cinemas.Where(c => !string.IsNullOrEmpty(c.Slug) && !string.IsNullOrEmpty(c.Name)).ToList();
+    }
+
+    /// <summary>One page of the cinemas that match the request, ordered and measured by the Api.</summary>
+    public async Task<CinemaSearchInfo> SearchCinemasAsync(CinemaSearchRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string path = $"api/v1/cinemas/search?{request.ToQuery()}";
+
+        // What visitors type and where they move the map is not kept: it would fill the cache with answers that nobody
+        // asks for again.
+        return request.Text is null && request.Bounds is null
+            ? await GetCachedAsync<CinemaSearchInfo>(path, cancellationToken)
+            : (await GetJsonAsync<CinemaSearchInfo>(path, cancellationToken))!;
     }
 
     /// <summary>The films that have showings on the day.</summary>

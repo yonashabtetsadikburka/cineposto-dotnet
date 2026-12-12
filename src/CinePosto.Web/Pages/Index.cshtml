@@ -220,21 +220,11 @@
       {
           var cinema = block.Cinema;
           string heading = "cinema-" + cinema.Slug;
-          string? logo = IndexModel.ChainLogo(cinema.Chain);
       <article class="cinema-block" aria-labelledby="@heading">
         <div class="cinema-block-head">
           <div class="cinema-block-id">
             <!-- The color of a chain is never the only cue: the name is always written next to it. -->
-            <span class="cinema-avatar chain-@(cinema.Chain ?? "independent")" aria-hidden="true">
-              @if (logo is not null)
-              {
-              <img src="@logo" alt="" width="48" height="48" loading="lazy" />
-              }
-              else
-              {
-              @IndexModel.Monogram(cinema.Name)
-              }
-            </span>
+            @await Html.PartialAsync("_CinemaAvatar", cinema)
             <div class="cinema-block-name">
               <h3 id="@heading">@cinema.Name</h3>
               <span class="cinema-city">@cinema.City@if (cinema.DistanceKm is double km)

@@ -18,6 +18,9 @@ public sealed record Cinema
     /// <summary>Region where the cinema is located.</summary>
     public string Region { get; init; } = "Umbria";
 
+    /// <summary>Name of the province where the cinema is located ("Perugia"), when known.</summary>
+    public string? Province { get; init; }
+
     /// <summary>Geographic latitude of the cinema.</summary>
     public required double Latitude { get; init; }
 

@@ -17,14 +17,14 @@ public sealed class TranslatorTests
     }
 
     [Theory]
-    [InlineData("it", 1, "1 proiezione")]
-    [InlineData("it", 4, "4 proiezioni")]
-    [InlineData("it", 0, "0 proiezioni")]
+    [InlineData("it", 1, "1 spettacolo")]
+    [InlineData("it", 4, "4 spettacoli")]
+    [InlineData("it", 0, "0 spettacoli")]
     [InlineData("en", 1, "1 showing")]
     [InlineData("en", 2, "2 showings")]
     public void APluralKey_IsChosenByCount(string language, int count, string expected)
     {
-        Assert.Equal(expected, Texts.For(language).Format("cinema.showingsCount", ("count", count)));
+        Assert.Equal(expected, Texts.For(language).Format("film.summaryShowings", ("count", count)));
     }
 
     [Fact]

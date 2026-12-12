@@ -26,6 +26,11 @@ public interface IShowtimeReader
     /// </summary>
     Task<IReadOnlyList<CalendarDay>> GetCalendarAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Returns, for each cinema with at least one start time on the day, how many films it shows and its start times.
+    /// </summary>
+    Task<IReadOnlyList<CinemaDayProgramme>> GetDayProgrammesAsync(DateOnly date, CancellationToken cancellationToken);
+
     /// <summary>Returns the row counts of the stored catalog.</summary>
     Task<DatasetInfo> GetDatasetInfoAsync(CancellationToken cancellationToken);
 }

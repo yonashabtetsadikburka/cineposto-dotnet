@@ -1,5 +1,6 @@
 using System.Globalization;
 using CinePosto.Domain.Abstractions;
+using CinePosto.Domain.Cinemas;
 using CinePosto.Domain.Geo;
 using CinePosto.Domain.Models;
 
@@ -12,6 +13,7 @@ internal static class CatalogEndpoints
     {
         RouteGroupBuilder api = app.MapGroup("/api/v1");
         api.MapGet("/cinemas", GetCinemasAsync);
+        api.MapGet("/cinemas/search", SearchCinemasAsync);
         api.MapGet("/films", GetFilmsAsync);
         api.MapGet("/films/{slug}", GetFilmAsync);
         api.MapGet("/showings", GetShowingsAsync);
@@ -41,6 +43,25 @@ internal static class CatalogEndpoints
             .Select(c => CinemaDto.From(c, GeoDistance.Kilometres(latitude, longitude, c.Latitude, c.Longitude)))
             .OrderBy(c => c.DistanceKm)
             .ThenBy(c => c.Name, StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// The cinemas that match every condition of the query, one page at a time (<see cref="CinemaSearchParameters"/>).
+    /// 400 with a code when a value cannot be read.
+    /// </summary>
+    internal static async Task<IResult> SearchCinemasAsync(
+        IShowtimeReader reader,
+        [AsParameters] CinemaSearchParameters parameters,
+        CancellationToken cancellationToken)
+    {
+        if (!parameters.TryRead(out CinemaSearchQuery query, out DateOnly? date, out TimeOnly? after, out string? error))
+        {
+            return Results.Json(new ErrorBody(error), statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        IReadOnlyList<Cinema> cinemas = await reader.GetCinemasAsync(cancellationToken);
+        IReadOnlyList<CinemaDayProgramme> programmes = date is DateOnly day ? await reader.GetDayProgrammesAsync(day, cancellationToken) : [];
+        return Results.Ok(CinemaSearchDto.From(CinemaSearch.Run(cinemas, programmes, query, after), query));
     }
 
     /// <summary>The days that have showings, and the cinemas of each day.</summary>

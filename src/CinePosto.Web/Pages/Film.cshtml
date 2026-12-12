@@ -122,20 +122,10 @@
           {
               FilmCinemaCard card = shows.Cards[i];
               var cinema = card.Cinema;
-              string? logo = IndexModel.ChainLogo(cinema.Chain);
           <article class="film-cinema">
             <div class="film-cinema-head">
               <div class="cinema-block-id">
-                <span class="cinema-avatar chain-@(cinema.Chain ?? "independent")" aria-hidden="true">
-                  @if (logo is not null)
-                  {
-                  <img src="@logo" alt="" width="48" height="48" loading="lazy" />
-                  }
-                  else
-                  {
-                  @IndexModel.Monogram(cinema.Name)
-                  }
-                </span>
+                @await Html.PartialAsync("_CinemaAvatar", cinema)
                 <div>
                   <h3 class="film-cinema-name"><a href="/cinema/@Uri.EscapeDataString(cinema.Slug)">@cinema.Name</a></h3>
                   <p class="film-cinema-sub">@cinema.City@if (cinema.DistanceKm is double km)

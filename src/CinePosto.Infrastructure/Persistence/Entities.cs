@@ -13,6 +13,9 @@ internal sealed class CinemaEntity
 
     public required string Region { get; set; }
 
+    /// <summary>Name of the province, or null when it is not known.</summary>
+    public string? Province { get; set; }
+
     public double Latitude { get; set; }
 
     public double Longitude { get; set; }

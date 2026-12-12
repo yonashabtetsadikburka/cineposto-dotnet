@@ -50,6 +50,8 @@ services:
       # Off by default: the data of The Space and UCI must not be republished (requirements, section 9).
       CINEPOSTO_ALLOW_INDEXING: ${CINEPOSTO_ALLOW_INDEXING:-false}
       CINEPOSTO_PUBLIC_BASE_URL: ${CINEPOSTO_PUBLIC_BASE_URL:-}
+      # Where the images of the map come from. Empty: the public server of OpenStreetMap.
+      CINEPOSTO_MAP_TILE_URL: ${CINEPOSTO_MAP_TILE_URL:-}
     depends_on:
       api:
         condition: service_healthy

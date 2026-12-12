@@ -187,6 +187,7 @@ expect_data "showings (uci)" 23 /api/v1/showings "uci-perugia"
 expect_data "cinemas (the space)" 21 /api/v1/cinemas "the-space-terni"
 expect_data "cinemas (chain)" 21 /api/v1/cinemas '"chain":"uci"'
 expect_data "cinemas (distance)" 21 '/api/v1/cinemas?lat=43.11&lon=12.39' '"distanceKm":'
+expect_data "cinemas (search)" 21 '/api/v1/cinemas/search?region=umbria&province=terni&date=2026-09-22' '"total":1'
 expect_data "calendar" 23 /api/v1/calendar '"date":"2026-09-22"'
 expect_data "films (the space)" 22 /api/v1/films "La Mappa di Vetro"
 expect_data "showings (the space)" 23 /api/v1/showings "the-space-corciano"
@@ -209,8 +210,12 @@ pass "frontend tests are not shipped in the image"
 expect_data "film page" 32 /film/nebbia-sul-lago '<title>Nebbia sul Lago '
 expect_data "film (showtimes)" 32 '/film/nebbia-sul-lago?giorno=2026-09-22' 'class="ticket film-ticket'
 expect_data "film (schema.org)" 32 /film/nebbia-sul-lago '"@type":"ScreeningEvent"'
+expect_data "cinemas (list)" 32 /cinema '<article class="cinema-tile">'
+expect_data "cinemas (a province)" 32 /cinema/umbria/terni 'The Space Cinema Terni</a>'
 expect_data "cinema page" 32 /cinema/uci-perugia 'data-slug="uci-perugia"'
 expect_data "map view" 32 '/cinema?vista=mappa' 'data-page="map"'
+expect_data "map (an area)" 32 '/cinema?vista=mappa&area=12.5,42.5,12.8,42.7' 'data-cinema="the-space-terni"'
+expect_data "map library" 30 /vendor/leaflet/leaflet.js 'Leaflet 1.9.4'
 expect_data "not indexed" 32 / '<meta name="robots" content="noindex" />'
 get /film/non-esiste
 [ "$HTTP_STATUS" = "404" ] || fail 32 web "an unknown film: expected 404, got $HTTP_STATUS" "$HTTP_BODY"

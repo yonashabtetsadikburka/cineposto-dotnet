@@ -5,3 +5,6 @@ Dockerfile text eol=lf
 .dockerignore text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+# Third-party files stay byte for byte as released (web/vendor/README.md lists their checksums).
+web/vendor/leaflet/** -text
+web/vendor/leaflet.markercluster/** -text

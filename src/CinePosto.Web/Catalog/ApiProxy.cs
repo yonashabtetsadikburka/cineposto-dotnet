@@ -14,7 +14,7 @@ public static class ApiProxy
     /// <summary>Maps the forwarded routes. Every other address under /api is not found.</summary>
     public static IEndpointRouteBuilder MapApiProxy(this IEndpointRouteBuilder app)
     {
-        foreach (string pattern in (string[])["/api/v1/cinemas", "/api/v1/films", "/api/v1/films/{slug}", "/api/v1/showings", "/api/v1/calendar"])
+        foreach (string pattern in (string[])["/api/v1/cinemas", "/api/v1/cinemas/search", "/api/v1/films", "/api/v1/films/{slug}", "/api/v1/showings", "/api/v1/calendar"])
         {
             app.MapGet(pattern, ForwardAsync);
         }

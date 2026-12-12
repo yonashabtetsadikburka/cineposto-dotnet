@@ -130,11 +130,12 @@ is deployed to Azure. You need Docker with the Compose plugin
 4. **Open the web app.** Go to <http://localhost:8080> (the port is `WEB_PORT`).
    The pages are drawn by the web app at real addresses (`/`, `/film`,
    `/film/{slug}`, `/cinema`, `/cinema?vista=mappa`, `/cinema/{slug}`,
-   `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
+   `/cinema/{region}/{province}/{city}`, `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
    inside the Compose network and forwards to it the read-only catalog requests
    of the pages (`/api/v1/cinemas`, `films`, `showings`, `calendar`), never the
-   admin endpoint. The home is drawn on the server; the other pages still draw
-   their content with a script. The page is in Italian by default; the language,
+   admin endpoint. The home, the film page and the list of cinemas are drawn on
+   the server; the other pages still draw their content with a script. The list
+   is searched, filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
    theme and city chosen in the header are kept in cookies for a year. "Vicino a
    me" asks the browser for the position only when it is chosen; the position
    is kept rounded to about 1 km for 30 days, and the distances are computed by
@@ -142,6 +143,21 @@ is deployed to Azure. You need Docker with the Compose plugin
    engines not to index them (`CINEPOSTO_ALLOW_INDEXING`). The fonts are served
    by the app itself (`web/assets/fonts`, SIL Open Font License), so no font
    service is called.
+
+   The map (`/cinema?vista=mappa`) is drawn by Leaflet, also served by the app
+   (`web/vendor`). Only its images come from outside: the browser asks them from
+   the public server of OpenStreetMap, under its
+   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+   (visible credits, a valid `Referer`, the browser cache, no prefetching and no
+   bulk download). `CINEPOSTO_MAP_TILE_URL` names another server that draws
+   OpenStreetMap data. When the images do not load, the list still works.
+
+   The position of each cinema is stored in the catalog, and the searches use
+   only that. No geocoding service is called. If a new cinema ever needs one,
+   use a script that runs once, under the
+   [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+   (at most one request per second, an identifying `User-Agent`, saved results,
+   no autocomplete).
 
    The saved responses are dated 2026-09-22 and 2026-09-25, which is in the
    past. The home therefore opens on the closest day that has data and shows

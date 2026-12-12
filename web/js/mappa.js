@@ -1,120 +1,236 @@
-// Map of the cinemas, drawn with Leaflet from the cinemas the API returns. There is no built-in fallback list:
-// if the API has no cinemas, the page says so instead of showing places that are not in the data.
-import { loadCatalog } from './data.js';
+// The map of the cinemas, next to the list that the server draws (Pages/Cinemas.cshtml). Each row of the list says
+// where its cinema is, and holds the card that the map shows when the cinema is chosen. Without the map the rows are
+// links to the cinemas, so the page works all the same.
+// The library (Leaflet with its cluster plugin) is served by the app: web/vendor/README.md. The images come from the
+// address in data-tiles; nothing is loaded ahead of what is on screen, as the policy of OpenStreetMap asks.
 import { t } from './i18n.js';
-import { esc, ICONS, scrollBehavior } from './util.js';
-import { cinemaColor, cinemaLogo } from './cinema-theme.js';
+import { ICONS, scrollBehavior } from './util.js';
 
-// Tile providers: Esri dark gray, which needs no key, with an automatic switch to OpenStreetMap. Esri Dark Gray
-// stops at zoom 16: maxNativeZoom avoids the "Map data not yet available" tiles beyond it.
-const TILE_PRIMARY = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
-const ATTR_PRIMARY = 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics';
-const TILE_FALLBACK = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTR_FALLBACK = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const ATTRIBUTION_URL = 'https://www.openstreetmap.org/copyright';
+const ITALY = [[36.6, 6.6], [47.1, 18.6]];
+const CITY_ZOOM = 11;
+const CINEMA_ZOOM = 14;
+const MAX_ZOOM = 19;
+// The choices that a search of another area keeps. A text, a place and a radius would work against the area.
+const KEPT_IN_AREA = ['catena', 'oggi', 'ordina'];
+const PIN = '<svg width="44" height="52" viewBox="0 0 44 52" aria-hidden="true"><path d="M22 50C22 50 4 31 4 20A18 18 0 0 1 40 20C40 31 22 50 22 50Z"/><circle cx="22" cy="20" r="7"/></svg>';
 
-export async function renderMappa(view, { showLoading, showError, showNoData }) {
-  showLoading(view, t('state.loadingMap'));
-  let catalog;
-  try {
-    catalog = await loadCatalog();
-  } catch (e) {
-    showError(view, e, () => renderMappa(view, { showLoading, showError, showNoData }));
-    return;
-  }
+/** The numbers of a list such as "12.1,42.9,12.7,43.3", or null when there are not exactly `count` of them. */
+export function readNumbers(text, count) {
+  const numbers = (text || '').split(',').map((part) => (part.trim() === '' ? NaN : Number(part)));
+  return numbers.length === count && numbers.every(Number.isFinite) ? numbers : null;
+}
 
-  const points = catalog.cinemas
-    .filter((c) => Number.isFinite(c.latitude) && Number.isFinite(c.longitude))
-    .map((c) => ({ ...c, color: cinemaColor(c.slug), logo: cinemaLogo(c.slug) }));
-  if (!points.length) {
-    showNoData(view, () => renderMappa(view, { showLoading, showError, showNoData }));
-    return;
-  }
+/** The address of the map that searches the given area, with the filters of the current address. */
+export function areaAddress(search, { west, south, east, north }) {
+  const current = new URLSearchParams(search);
+  const params = new URLSearchParams();
+  for (const name of KEPT_IN_AREA) if (current.get(name)) params.set(name, current.get(name));
+  // Zoomed all the way out the map shows more than the Earth.
+  const limit = (value, max) => Number(Math.min(max, Math.max(-max, value)).toFixed(4));
+  const area = [limit(west, 180), limit(south, 90), limit(east, 180), limit(north, 90)].join(',');
+  params.set('vista', 'mappa');
+  return `/cinema?${params}&area=${area}`;
+}
 
+export function enhanceMap(view) {
+  const stage = view.querySelector('#mapStage');
+  const list = view.querySelector('#mapList');
+  const status = stage.querySelector('.map-status');
+  const cardBox = stage.querySelector('.map-selected');
+  stage.hidden = false;
   const leaflet = window.L;
-  view.innerHTML = `
-    ${leaflet ? `<div id="map" role="application" aria-label="${esc(t('map.label'))}"></div>` : `<p class="state-sub">${esc(t('map.unavailable'))}</p>`}
-    <div class="map-legend" aria-label="${esc(t('map.legend'))}">
-      ${points.map((c) => `
-        <button class="legend-chip" data-focus="${esc(c.slug)}" aria-label="${esc(t('map.show', { name: c.name }))}">
-          <span class="legend-dot" style="--cinema-color:${c.color}" aria-hidden="true">${esc(c.name[0])}</span>${esc(c.name)}
-        </button>`).join('')}
-    </div>
-    <div class="cinema-list">
-      ${points.map((c) => `
-        <div class="cinema-card">
-          <strong>${esc(c.name)}</strong><br />
-          <span class="state-sub">${esc(c.address || '')}</span><br />
-          <button type="button" class="btn ghost" data-focus="${esc(c.slug)}" aria-label="${esc(t('map.showOnMapOf', { name: c.name }))}">${esc(t('map.showOnMap'))}</button>
-          <a class="btn ghost link-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c.latitude},${c.longitude}">${esc(t('map.openInMaps'))} ${ICONS.arrowR}</a>
-        </div>`).join('')}
-    </div>`;
-
-  if (!leaflet) return;
-
-  const map = leaflet.map('map', { scrollWheelZoom: false });
-  const layer = leaflet.tileLayer(TILE_PRIMARY, { attribution: ATTR_PRIMARY, maxNativeZoom: 16, maxZoom: 19 });
-  layer.on('tileerror', () => {
-    // After repeated errors (provider down or policy changed) switch to OpenStreetMap, once.
-    layer._errCount = (layer._errCount || 0) + 1;
-    if (layer._errCount >= 6 && !layer._fallbackActive) {
-      layer._fallbackActive = true;
-      map.attributionControl.removeAttribution(ATTR_PRIMARY);
-      map.attributionControl.addAttribution(ATTR_FALLBACK);
-      layer.setUrl(TILE_FALLBACK);
-    }
-  });
-  layer.addTo(map);
-
-  // Nearby cinemas collapse into a numbered circle at low zoom. Without the plugin a plain layer group is used.
-  const group = typeof leaflet.markerClusterGroup === 'function'
-    ? leaflet.markerClusterGroup({
-      showCoverageOnHover: false,
-      maxClusterRadius: 60,
-      iconCreateFunction: (cluster) => leaflet.divIcon({
-        html: `<div class="cp-cluster"><span>${cluster.getChildCount()}</span></div>`,
-        className: 'cp-cluster-wrap',
-        iconSize: [44, 44],
-      }),
-    })
-    : leaflet.layerGroup();
-  group.addTo(map);
-
-  const markers = {};
-  const bounds = [];
-  for (const c of points) {
-    const icon = leaflet.divIcon({
-      className: 'cp-marker',
-      html: `<div class="cp-pin" style="--cinema-color:${c.color}">`
-        + (c.logo ? `<img src="${esc(c.logo)}" alt="" onerror="this.remove()" />` : '')
-        + `<span>${esc(c.name[0])}</span></div>`,
-      iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18],
-    });
-    const marker = leaflet.marker([c.latitude, c.longitude], { icon })
-      .bindTooltip(esc(c.name), { direction: 'top', offset: [0, -20], className: 'cp-tip' })
-      .bindPopup(`<strong>${esc(c.name)}</strong><br>${esc(c.address || '')}`);
-    group.addLayer(marker);
-    markers[c.slug] = marker;
-    bounds.push([c.latitude, c.longitude]);
+  if (!leaflet?.markerClusterGroup) {
+    stage.classList.add('is-unavailable');
+    status.textContent = t('map.unavailable');
+    return;
   }
-  map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
 
-  // The buttons of the legend and of the cards center the marker (opening its cluster) and show the popup.
-  function focusCinema(slug) {
-    const marker = markers[slug];
-    if (!marker) return;
-    document.getElementById('map')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-    if (typeof group.zoomToShowLayer === 'function') group.zoomToShowLayer(marker, () => marker.openPopup());
-    else { map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 14), { duration: 0.6 }); marker.openPopup(); }
-  }
-  view.querySelectorAll('[data-focus]').forEach((button) => {
-    button.addEventListener('click', () => focusCinema(button.dataset.focus));
+  const calm = scrollBehavior() === 'auto';
+  const map = leaflet.map('map', {
+    zoomControl: false, scrollWheelZoom: false, maxZoom: MAX_ZOOM, zoomAnimation: !calm, fadeAnimation: !calm, markerZoomAnimation: !calm,
   });
-
+  map.attributionControl.setPrefix(false);
+  leaflet.control.zoom({ zoomInTitle: t('map.zoomIn'), zoomOutTitle: t('map.zoomOut') }).addTo(map);
+  // The wheel scrolls the page until the visitor uses the map.
   map.on('focus', () => map.scrollWheelZoom.enable());
   map.on('blur', () => map.scrollWheelZoom.disable());
-  // "On the map" of a film page names the cinema to show: /cinema?vista=mappa&cinema={slug}.
-  const wanted = new URLSearchParams(location.search).get('cinema');
-  if (wanted && markers[wanted]) focusCinema(wanted);
 
+  const tiles = leaflet.tileLayer(stage.dataset.tiles, {
+    maxZoom: MAX_ZOOM,
+    attribution: `<a href="${ATTRIBUTION_URL}" target="_blank" rel="noopener">${t('map.attribution')}</a>`,
+  });
+  // One missing image is not a problem; a map without any is, and the visitor is told that the list still works.
+  let drawn = false;
+  tiles.on('tileload', () => {
+    if (!drawn && status.textContent === t('map.unavailable')) status.textContent = '';
+    drawn = true;
+  });
+  tiles.on('tileerror', () => { if (!drawn) status.textContent = t('map.unavailable'); });
+
+  const pins = leaflet.markerClusterGroup({
+    showCoverageOnHover: false,
+    maxClusterRadius: 50,
+    animate: !calm,
+    iconCreateFunction: (cluster) => leaflet.divIcon({
+      className: 'map-cluster',
+      html: `<span aria-hidden="true">${cluster.getChildCount()}</span><span class="sr-only">${t('map.cluster', { count: cluster.getChildCount() })}</span>`,
+      iconSize: [48, 48],
+    }),
+  });
+
+  const cinemas = new Map();
+  let chosen = null;
+
+  function paint(cinema) {
+    const on = cinema.slug === chosen;
+    cinema.row.setAttribute('aria-pressed', String(on));
+    const pin = cinema.marker.getElement();
+    if (pin) {
+      // The library makes the pin a button that the keyboard reaches; here it gets its name and its state.
+      pin.setAttribute('aria-label', cinema.name);
+      pin.setAttribute('aria-pressed', String(on));
+    }
+    cinema.marker.setZIndexOffset(on ? 1000 : 0);
+  }
+
+  function readList() {
+    pins.clearLayers();
+    cinemas.clear();
+    for (const row of list.querySelectorAll('[data-cinema]')) {
+      const marker = leaflet.marker([Number(row.dataset.lat), Number(row.dataset.lon)], {
+        icon: leaflet.divIcon({ className: 'map-pin', html: PIN, iconSize: [44, 52], iconAnchor: [22, 50] }),
+      });
+      const cinema = { slug: row.dataset.cinema, name: row.dataset.name, row, marker, card: row.parentElement.querySelector('.map-card') };
+      cinemas.set(cinema.slug, cinema);
+      marker.on('add', () => paint(cinema));
+      marker.on('click', () => choose(cinema.slug));
+      // With the map, a row chooses its cinema: the link to the programme is in the card.
+      row.setAttribute('role', 'button');
+      paint(cinema);
+    }
+    pins.addLayers([...cinemas.values()].map((cinema) => cinema.marker));
+  }
+
+  function showCard(cinema) {
+    cardBox.replaceChildren();
+    if (!cinema) return;
+    const card = cinema.card.cloneNode(true);
+    card.hidden = false;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'map-card-close';
+    close.setAttribute('aria-label', t('map.closeCard'));
+    close.innerHTML = ICONS.x;
+    close.addEventListener('click', () => { const { row } = cinema; choose(null); row.focus({ preventScroll: true }); });
+    card.append(close);
+    cardBox.append(card);
+  }
+
+  /** Brings the pin of the chosen cinema out of its cluster and above the card. */
+  function reveal(cinema) {
+    pins.zoomToShowLayer(cinema.marker, () => {
+      if (cinema.slug !== chosen) return;
+      map.panInside(cinema.marker.getLatLng(), { paddingTopLeft: [40, 120], paddingBottomRight: [40, cardBox.offsetHeight + 60], animate: !calm });
+    });
+  }
+
+  function choose(slug, { fromList = false } = {}) {
+    const before = cinemas.get(chosen);
+    const cinema = cinemas.get(slug) ?? null;
+    chosen = cinema?.slug ?? null;
+    if (before) paint(before);
+    showCard(cinema);
+    if (!cinema) return;
+    paint(cinema);
+    reveal(cinema);
+    if (fromList) {
+      // On phones the map is above the list.
+      stage.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
+    } else if (list.scrollHeight > list.clientHeight) {
+      // Only the list moves, never the page.
+      const offset = cinema.row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      list.scrollTo({ top: list.scrollTop + offset - (list.clientHeight - cinema.row.offsetHeight) / 2, behavior: scrollBehavior() });
+    }
+  }
+
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-cinema]');
+    if (!row || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab still opens the cinema
+    event.preventDefault();
+    choose(row.dataset.cinema, { fromList: true });
+  });
+  list.addEventListener('keydown', (event) => {
+    const row = event.target.closest('[data-cinema]');
+    if (!row || event.key !== ' ') return;
+    event.preventDefault();
+    choose(row.dataset.cinema, { fromList: true });
+  });
+  stage.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && chosen) cardBox.querySelector('.map-card-close').click();
+  });
+
+  // Another area: the server draws the page for it, and the parts that depend on the search are replaced. The map stays
+  // where it is.
+  const searchButton = stage.querySelector('[data-search-area]');
+  searchButton.addEventListener('click', async () => {
+    const bounds = map.getBounds();
+    const address = areaAddress(location.search, {
+      west: bounds.getWest(), south: bounds.getSouth(), east: bounds.getEast(), north: bounds.getNorth(),
+    });
+    searchButton.disabled = true;
+    status.textContent = t('map.searching');
+    try {
+      const response = await fetch(address);
+      if (!response.ok) throw new Error(`Cannot load the area (${response.status})`);
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      for (const part of view.querySelectorAll('[data-swap]')) {
+        const fresh = page.querySelector(`[data-swap="${part.dataset.swap}"]`);
+        part.innerHTML = fresh.innerHTML;
+        if (fresh.hasAttribute('action')) part.setAttribute('action', fresh.getAttribute('action'));
+      }
+      history.replaceState(null, '', address);
+      // The forms of the header come back to the address of the page, which has just changed.
+      for (const field of document.querySelectorAll('input[name="ritorno"]')) field.value = address;
+      status.textContent = '';
+      const kept = chosen;
+      readList();
+      if (!cinemas.has(kept)) choose(null);
+    } catch {
+      status.textContent = t('map.searchFailed');
+    } finally {
+      searchButton.disabled = false;
+      searchButton.focus({ preventScroll: true });
+    }
+  });
+
+  if ('geolocation' in navigator) {
+    const locate = stage.querySelector('[data-locate]');
+    locate.hidden = false;
+    locate.addEventListener('click', () => {
+      status.textContent = t('topbar.nearMeWorking');
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        status.textContent = '';
+        map.setView([coords.latitude, coords.longitude], CITY_ZOOM + 1, { animate: !calm });
+      }, () => { status.textContent = t('topbar.nearMeDenied'); }, { maximumAge: 10 * 60 * 1000, timeout: 15 * 1000 });
+    });
+  }
+
+  // Where the map starts: the searched area, else the cinemas found, else around the visitor, else Italy.
+  readList();
+  const area = readNumbers(stage.dataset.area, 4);
+  const from = readNumbers(stage.dataset.from, 2);
+  const wanted = cinemas.get(stage.dataset.wanted);
+  if (wanted) map.setView(wanted.marker.getLatLng(), CINEMA_ZOOM);
+  else if (area) {
+    // Slightly smaller, so that the same area gives the same zoom and not the one before.
+    map.fitBounds(leaflet.latLngBounds([area[1], area[0]], [area[3], area[2]]).pad(-0.02), { animate: false });
+  } else if (cinemas.size) {
+    map.fitBounds([...cinemas.values()].map((c) => c.marker.getLatLng()), { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: CINEMA_ZOOM, animate: false });
+  } else if (from) map.setView(from, CITY_ZOOM);
+  else map.fitBounds(ITALY, { animate: false });
+  tiles.addTo(map);
+  pins.addTo(map);
+  if (wanted) choose(wanted.slug);
   view._cleanup = () => map.remove();
 }

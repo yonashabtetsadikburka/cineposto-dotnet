@@ -13,13 +13,13 @@ public sealed class SiteSettingsTests
         (HttpStatusCode filmStatus, string filmBody, _) = await site.GetAsync($"/film/{TestSite.KnownFilm}");
         (HttpStatusCode cinemaStatus, _, _) = await site.GetAsync("/cinema/uci-perugia");
         (HttpStatusCode homeStatus, string homeBody, _) = await site.GetAsync("/");
-        (HttpStatusCode listStatus, string listBody, _) = await site.GetAsync("/cinema");
+        (HttpStatusCode listStatus, string listBody, _) = await site.GetAsync("/film");
         (HttpStatusCode proxyStatus, string proxyBody, _) = await site.GetAsync("/api/v1/films");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, filmStatus);
         Assert.Contains("Programmazione non disponibile", filmBody);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, cinemaStatus);
-        // The home is drawn here and needs the data; the list of cinemas is still drawn by its script.
+        // The home is drawn here and needs the data; the list of films is still drawn by its script.
         Assert.Equal(HttpStatusCode.ServiceUnavailable, homeStatus);
         Assert.Contains("Programmazione non disponibile", homeBody);
         Assert.Equal(HttpStatusCode.OK, listStatus);
@@ -60,6 +60,36 @@ public sealed class SiteSettingsTests
 
         Assert.Null(WebApp.Create([], settings, out string? error));
         Assert.Contains("CINEPOSTO_API_BASE_URL", error);
+    }
+
+    [Theory]
+    [InlineData(null, WebSettings.DefaultMapTileUrl)]
+    [InlineData(" ", WebSettings.DefaultMapTileUrl)]
+    [InlineData("https://tiles.example/osm/{z}/{x}/{y}.png?key=a", "https://tiles.example/osm/{z}/{x}/{y}.png?key=a")]
+    public async Task TheImagesOfTheMap_ComeFromTheSetting(string? setting, string expected)
+    {
+        await using TestSite site = await TestSite.StartAsync(settings: new Dictionary<string, string?> { [WebSettings.MapTileUrlKey] = setting });
+
+        (_, string map, _) = await site.GetAsync("/cinema?vista=mappa");
+
+        Assert.Contains($"data-tiles=\"{expected}\"", map);
+    }
+
+    [Theory]
+    [InlineData("https://tiles.example/{z}/{x}.png")]
+    [InlineData("file:///tiles/{z}/{x}/{y}.png")]
+    [InlineData("/tiles/{z}/{x}/{y}.png")]
+    public void AWrongAddressOfTheMapImages_RefusesToStart(string tiles)
+    {
+        Dictionary<string, string?> settings = new()
+        {
+            [WebSettings.ApiBaseUrlKey] = "http://127.0.0.1:9",
+            [WebSettings.MapTileUrlKey] = tiles,
+            ["WEB_ROOT"] = TestSite.WebRoot(),
+        };
+
+        Assert.Null(WebApp.Create([], settings, out string? error));
+        Assert.Contains(WebSettings.MapTileUrlKey, error);
     }
 
     [Fact]
