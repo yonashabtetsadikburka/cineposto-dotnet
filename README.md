@@ -130,11 +130,12 @@ is deployed to Azure. You need Docker with the Compose plugin
 4. **Open the web app.** Go to <http://localhost:8080> (the port is `WEB_PORT`).
    The pages are drawn by the web app at real addresses (`/`, `/film`,
    `/film/{slug}`, `/cinema`, `/cinema?vista=mappa`, `/cinema/{slug}`,
-   `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
+   `/cinema/{region}/{province}/{city}`, `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
    inside the Compose network and forwards to it the read-only catalog requests
    of the pages (`/api/v1/cinemas`, `films`, `showings`, `calendar`), never the
-   admin endpoint. The home is drawn on the server; the other pages still draw
-   their content with a script. The page is in Italian by default; the language,
+   admin endpoint. The home, the film page and the list of cinemas are drawn on
+   the server; the other pages still draw their content with a script. The list
+   is searched, filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
    theme and city chosen in the header are kept in cookies for a year. "Vicino a
    me" asks the browser for the position only when it is chosen; the position
    is kept rounded to about 1 km for 30 days, and the distances are computed by

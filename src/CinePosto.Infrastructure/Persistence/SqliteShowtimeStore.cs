@@ -110,6 +110,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             City = c.City,
             Address = c.Address,
             Region = c.Region,
+            Province = c.Province,
             Latitude = c.Latitude,
             Longitude = c.Longitude,
             Website = c.Website,
@@ -134,6 +135,24 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             .GroupBy(p => p.Date)
             .OrderBy(g => g.Key)
             .Select(g => new CalendarDay(g.Key, [.. g.Select(p => p.CinemaSlug).Order(StringComparer.Ordinal)]))
+            .ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CinemaDayProgramme>> GetDayProgrammesAsync(DateOnly date, CancellationToken cancellationToken)
+    {
+        var rows = await _db.Showings.AsNoTracking()
+            .Where(s => s.Date == date && s.TimesJson != "[]")
+            .Select(s => new { s.CinemaSlug, s.FilmId, s.TimesJson })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows
+            .GroupBy(r => r.CinemaSlug, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new CinemaDayProgramme(
+                g.Key,
+                g.Select(r => r.FilmId).Distinct().Count(),
+                [.. g.SelectMany(r => ReadTimes(r.TimesJson)).Distinct().Order()]))
             .ToList();
     }
 
@@ -184,9 +203,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             FilmId = s.FilmId,
             CinemaSlug = s.CinemaSlug,
             Date = s.Date,
-            Times = ReadStrings(s.TimesJson)
-                .Select(t => TimeOnly.ParseExact(t, TimeFormat, CultureInfo.InvariantCulture))
-                .ToList(),
+            Times = ReadTimes(s.TimesJson),
             Screen = s.Screen,
             Language = s.Language,
             SourceUrl = s.SourceUrl,
@@ -262,6 +279,9 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         Genres = ReadStrings(f.GenresJson),
     };
 
+    private static List<TimeOnly> ReadTimes(string json) =>
+        ReadStrings(json).Select(t => TimeOnly.ParseExact(t, TimeFormat, CultureInfo.InvariantCulture)).ToList();
+
     private static List<string> ReadStrings(string json)
     {
         return JsonSerializer.Deserialize<List<string>>(json) ?? [];
@@ -279,6 +299,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
                 City = cinema.City,
                 Address = cinema.Address,
                 Region = cinema.Region,
+                Province = cinema.Province,
                 Latitude = cinema.Latitude,
                 Longitude = cinema.Longitude,
                 Website = cinema.Website,
@@ -292,6 +313,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         entity.City = cinema.City;
         entity.Address = cinema.Address;
         entity.Region = cinema.Region;
+        entity.Province = cinema.Province ?? entity.Province;
         entity.Latitude = cinema.Latitude;
         entity.Longitude = cinema.Longitude;
         entity.Website = cinema.Website ?? entity.Website;

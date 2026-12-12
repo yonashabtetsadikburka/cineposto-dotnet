@@ -1,4 +1,4 @@
-// Cinema pages: the list of cinemas and the day-by-day showtimes of one cinema.
+// The page of one cinema: its showtimes day by day. The server draws the list of cinemas (Pages/Cinemas.cshtml).
 import { loadCatalog } from './data.js';
 import { t, getLocale } from './i18n.js';
 import { esc, ICONS, placeLine } from './util.js';
@@ -6,88 +6,15 @@ import { cinemaColor, cinemaLogo } from './cinema-theme.js';
 import { dayLabel, todayStr } from './dates.js';
 import { filmUrl, cinemaUrl, cinemasUrl } from './urls.js';
 
-const SORT_LABEL_KEYS = { city: 'sort.city', name: 'sort.name', count: 'sort.count' };
-
-function badge(cinema, large = false) {
+function badge(cinema) {
   const logo = cinemaLogo(cinema.slug);
-  if (logo) {
-    return large
-      ? `<img class="cinema-logo lg" src="${esc(logo)}" alt="${esc(t('cinema.logoAlt', { name: cinema.name }))}" />`
-      : `<img class="cinema-badge" src="${esc(logo)}" alt="" loading="lazy" />`;
-  }
-  return `<span class="cinema-badge initial${large ? ' lg' : ''}" aria-hidden="true">${esc((cinema.name || '?')[0])}</span>`;
-}
-
-function cinemaCard(cinema, showingCount) {
-  const empty = showingCount === 0;
-  return `<a class="cinema-card cinema-link cinema-accent${empty ? ' is-empty' : ''}" style="--cinema-color:${cinemaColor(cinema.slug)}" href="${esc(cinemaUrl(cinema.slug))}">
-    ${badge(cinema)}
-    <div><strong>${esc(cinema.name)}</strong><br />
-    <span class="state-sub">${esc(placeLine(cinema))}</span><br />
-    ${empty ? `<span class="cinema-empty">${esc(t('cinema.noShowings'))}</span>` : `<span class="state-sub">${esc(t('cinema.showingsCount', { count: showingCount }))}</span>`}</div>
-    <span class="result-arrow" aria-hidden="true">${ICONS.chevR}</span>
-  </a>`;
+  return logo
+    ? `<img class="cinema-logo lg" src="${esc(logo)}" alt="${esc(t('cinema.logoAlt', { name: cinema.name }))}" />`
+    : `<span class="cinema-badge initial lg" aria-hidden="true">${esc((cinema.name || '?')[0])}</span>`;
 }
 
 export async function renderCinema(view, query, helpers) {
-  const slug = query.get('slug');
-  return slug ? renderDetail(view, slug, helpers, query.get('giorno')) : renderList(view, helpers);
-}
-
-async function renderList(view, { showLoading, showError, showNoData }) {
-  const state = { sort: 'city' };
-
-  async function load({ force = false } = {}) {
-    showLoading(view, t('state.loadingCinemas'));
-    try {
-      paint(await loadCatalog({ force }));
-    } catch (e) {
-      showError(view, e, () => load({ force: true }));
-    }
-  }
-
-  function ordered(catalog) {
-    const locale = getLocale();
-    const count = (c) => catalog.showingsOfCinema(c.slug).length;
-    const byName = [...catalog.cinemas].sort((a, b) => a.name.localeCompare(b.name, locale));
-    if (state.sort === 'name') return { flat: byName };
-    if (state.sort === 'count') return { flat: [...catalog.cinemas].sort((a, b) => count(b) - count(a) || a.name.localeCompare(b.name, locale)) };
-    // By city: cities A to Z, cinemas by name, cinemas without showings last in their city.
-    const groups = new Map();
-    for (const cinema of byName) {
-      const city = cinema.city || t('cinema.otherCity');
-      if (!groups.has(city)) groups.set(city, []);
-      groups.get(city).push(cinema);
-    }
-    for (const list of groups.values()) list.sort((a, b) => ((count(a) === 0) - (count(b) === 0)) || a.name.localeCompare(b.name, locale));
-    return { groups: [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, locale)) };
-  }
-
-  function paint(catalog) {
-    if (!catalog.cinemas.length) {
-      showNoData(view, () => load({ force: true }));
-      return;
-    }
-    const total = catalog.showings.length;
-    const layout = ordered(catalog);
-    const countOf = (c) => catalog.showingsOfCinema(c.slug).length;
-    view.innerHTML = `
-      <div class="films-toolbar">
-        <span class="films-count">${esc(t('cinema.cinemasCount', { count: catalog.cinemas.length }))} · ${esc(t('cinema.showingsCount', { count: total }))}</span>
-        <label>${esc(t('sort.label'))}
-          <select id="cSort">${Object.entries(SORT_LABEL_KEYS).map(([k, key]) => `<option value="${k}" ${k === state.sort ? 'selected' : ''}>${esc(t(key))}</option>`).join('')}</select>
-        </label>
-      </div>
-      ${layout.groups ? layout.groups.map(([city, list]) => `
-        <section class="city-group">
-          <div class="section-head"><h3>${esc(city)}</h3><span class="state-sub">${esc(t('cinema.cinemasCount', { count: list.length }))}</span></div>
-          <div class="cinema-list">${list.map((c) => cinemaCard(c, countOf(c))).join('')}</div>
-        </section>`).join('')
-    : `<div class="cinema-list cinema-list-flat">${layout.flat.map((c) => cinemaCard(c, countOf(c))).join('')}</div>`}`;
-    view.querySelector('#cSort').addEventListener('change', (e) => { state.sort = e.target.value; paint(catalog); });
-  }
-
-  await load();
+  return renderDetail(view, query.get('slug'), helpers, query.get('giorno'));
 }
 
 /** `day` (yyyy-MM-dd) opens the page on that day when the cinema has showings then, as the start times of the home ask. */
@@ -109,7 +36,7 @@ async function renderDetail(view, slug, { showLoading, showError }, day = null) 
     view.innerHTML = `
       <a class="back-link" href="${cinemasUrl()}">${ICONS.chevL} ${esc(t('cinema.all'))}</a>
       <div class="cinema-head" style="--cinema-color:${cinemaColor(slug)}">
-        ${badge(cinema, true)}
+        ${badge(cinema)}
         <div>
           <h1>${esc(cinema.name)}</h1>
           <p class="state-sub">${esc(placeLine(cinema))}</p>

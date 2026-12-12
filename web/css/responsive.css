@@ -22,8 +22,7 @@
 
   .cinema-block-empty { padding: 10px 24px 14px; }
 
-  .view > .cinema-list,
-  .city-group .cinema-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .view > .cinema-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .other-films-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -67,6 +66,10 @@
   .menu-panel { display: none !important; }
   .header-pref { display: contents !important; }
   .city-control { gap: 8px; max-width: 12em; padding: 0 14px 0 16px; }
+
+  .cinemas-tools .view-switch { flex: 0 0 auto; margin-left: auto; }
+  .cinemas-filter-group,
+  .cinemas-filters > .filter-row { flex-wrap: wrap; margin-inline: 0; padding: 0; overflow-x: visible; }
 }
 
 /* ===== Small tablets: the one row of the header has just enough room, so it is tighter ===== */
@@ -78,8 +81,10 @@
   .site-controls { flex-shrink: 1; gap: 6px; }
 }
 
-/* ===== Film page from 960px: the poster stays in view while the showtimes scroll ===== */
+/* ===== From 960px: the poster of a film stays in view while the showtimes scroll; "Explore" is on the left ===== */
 @media (min-width: 960px) {
+  .explore { order: -1; max-width: 280px; }
+
   .film-side {
     position: sticky;
     top: calc(var(--header-height, 0px) + 20px);
@@ -151,8 +156,7 @@
     row-gap: 36px;
   }
 
-  .view > .cinema-list,
-  .city-group .cinema-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .view > .cinema-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   .other-films-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }

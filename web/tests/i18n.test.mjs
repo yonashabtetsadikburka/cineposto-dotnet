@@ -106,6 +106,6 @@ test('loadLanguage switches the current language and locale', async () => {
   assert.equal(t('films.count', { count: 2 }), '2 films');
   await loadLanguage('it', loader);
   assert.equal(t('nav.films'), 'Film');
-  assert.equal(t('cinema.showingsCount', { count: 1 }), '1 proiezione');
-  assert.equal(t('cinema.showingsCount', { count: 4 }), '4 proiezioni');
+  assert.equal(t('film.summaryShowings', { count: 1 }), '1 spettacolo');
+  assert.equal(t('film.summaryShowings', { count: 4 }), '4 spettacoli');
 });

@@ -59,7 +59,6 @@ async function renderPage() {
     films: () => renderFilms(view, helpers),
     film: () => enhanceFilm(view),
     search: () => renderCerca(view, params, helpers),
-    cinemas: () => renderCinema(view, new URLSearchParams(), helpers),
     cinema: () => renderCinema(view, params, helpers),
     map: () => renderMappa(view, helpers),
   };
@@ -135,6 +134,14 @@ function askPosition() {
     citySelect.value = chosenLocation;
     locationStatus.textContent = t('topbar.nearMeDenied');
   }, { maximumAge: 10 * 60 * 1000, timeout: 15 * 1000 });
+}
+
+// "Use my location" of the cinemas page: the same question, asked only when it is pressed.
+if ('geolocation' in navigator) {
+  for (const button of document.querySelectorAll('[data-near-me]')) {
+    button.hidden = false;
+    button.addEventListener('click', askPosition);
+  }
 }
 
 citySelect.addEventListener('change', () => {

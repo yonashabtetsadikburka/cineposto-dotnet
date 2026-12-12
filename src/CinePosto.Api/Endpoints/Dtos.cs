@@ -1,6 +1,8 @@
 using System.Globalization;
 using CinePosto.Domain.Models;
+using CinePosto.Domain.Cinemas;
 using CinePosto.Domain.Showings;
+using PlaceSlug = CinePosto.Domain.Text.Slug;
 
 namespace CinePosto.Api.Endpoints;
 
@@ -13,6 +15,10 @@ internal sealed record CinemaDto(
     string City,
     string Address,
     string Region,
+    string? Province,
+    string CitySlug,
+    string RegionSlug,
+    string? ProvinceSlug,
     double Latitude,
     double Longitude,
     string? Website,
@@ -28,12 +34,34 @@ internal sealed record CinemaDto(
             cinema.City,
             cinema.Address,
             cinema.Region,
+            cinema.Province,
+            PlaceSlug.From(cinema.City),
+            PlaceSlug.From(cinema.Region),
+            string.IsNullOrEmpty(cinema.Province) ? null : PlaceSlug.From(cinema.Province),
             cinema.Latitude,
             cinema.Longitude,
             cinema.Website,
             cinema.Chain,
             cinema.ShowingsUpdatedAt,
             distanceKm is double km ? Math.Round(km, 1) : null);
+}
+
+/// <summary>A cinema found by a search, with its films of the day and its next start time (<c>HH:mm</c>).</summary>
+internal sealed record CinemaMatchDto(CinemaDto Cinema, int FilmCount, string? NextTime);
+
+/// <summary>One page of a search of cinemas. <c>OutsideRadius</c> is how many more there are without the radius.</summary>
+internal sealed record CinemaSearchDto(int Total, int OutsideRadius, int Page, int PageSize, IReadOnlyList<CinemaMatchDto> Items)
+{
+    public static CinemaSearchDto From(CinemaSearchResult result, CinemaSearchQuery query) =>
+        new(
+            result.Total,
+            result.OutsideRadius,
+            query.Page,
+            query.PageSize,
+            [.. result.Items.Select(m => new CinemaMatchDto(
+                CinemaDto.From(m.Cinema, m.DistanceKm),
+                m.FilmCount,
+                m.NextTime?.ToString(ShowingDto.TimeFormat, CultureInfo.InvariantCulture)))]);
 }
 
 internal sealed record CalendarDayDto(string Date, IReadOnlyList<string> Cinemas)

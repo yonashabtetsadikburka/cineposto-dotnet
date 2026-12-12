@@ -1,0 +1,13 @@
+@using CinePosto.Web.Catalog
+@model CinemaInfo
+@{ string? logo = IndexModel.ChainLogo(Model.Chain); }
+<span class="cinema-avatar chain-@(Model.Chain ?? "independent")" aria-hidden="true">
+  @if (logo is not null)
+  {
+  <img src="@logo" alt="" width="48" height="48" loading="lazy" />
+  }
+  else
+  {
+  @IndexModel.Monogram(Model.Name)
+  }
+</span>

@@ -1,4 +1,8 @@
+using System.Globalization;
 using System.Net;
+using CinePosto.Domain.Cinemas;
+using CinePosto.Domain.Models;
+using CinePosto.Domain.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -109,7 +113,18 @@ public sealed class TestSite : IAsyncDisposable
         await _api.DisposeAsync();
     }
 
-    private sealed record FakeCinema(string Slug, string Name, string City, string Address, double Latitude, double Longitude, string? Website, string? Chain, DateTimeOffset? ShowingsUpdatedAt, double? DistanceKm = null);
+    private sealed record FakeCinema(string Slug, string Name, string City, string Address, double Latitude, double Longitude, string? Website, string? Chain, DateTimeOffset? ShowingsUpdatedAt, double? DistanceKm = null)
+    {
+        public string Region => "Umbria";
+
+        public string Province => "Perugia";
+
+        public string RegionSlug => "umbria";
+
+        public string ProvinceSlug => "perugia";
+
+        public string CitySlug => Domain.Text.Slug.From(City);
+    }
 
     private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? Poster = null, string? Backdrop = null);
 
@@ -118,6 +133,76 @@ public sealed class TestSite : IAsyncDisposable
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    // The search of the Api, with its real rules on the cinemas of this class (and copies of them, when asked for many).
+    private static object SearchCinemas(IQueryCollection query, FakeCinema[] cinemas, FakeShowing[] showings)
+    {
+        string? Value(string name) => query[name].FirstOrDefault();
+        double? Number(string name) => Value(name) is string text ? double.Parse(text, CultureInfo.InvariantCulture) : null;
+
+        CinemaSearchQuery search = new()
+        {
+            Text = Value("q"),
+            From = Number("lat") is double lat && Number("lon") is double lon ? (lat, lon) : null,
+            RadiusKm = Number("radius"),
+            Region = Value("region"),
+            Province = Value("province"),
+            City = Value("city"),
+            Chain = Value("chain"),
+            WithShowingsOnly = Value("open") == "true",
+            Sort = Value("sort") switch { "name" => CinemaSort.Name, "films" => CinemaSort.Films, _ => CinemaSort.Default },
+            Page = int.Parse(Value("page")!, CultureInfo.InvariantCulture),
+            PageSize = int.Parse(Value("pageSize")!, CultureInfo.InvariantCulture),
+        };
+        List<CinemaDayProgramme> programmes = [.. showings
+            .Where(s => s.Date == Value("date"))
+            .GroupBy(s => s.CinemaSlug)
+            .Select(g => new CinemaDayProgramme(
+                g.Key,
+                g.Select(s => s.FilmId).Distinct().Count(),
+                [.. g.SelectMany(s => s.Times).Select(t => TimeOnly.ParseExact(t, "HH:mm", CultureInfo.InvariantCulture))]))];
+        List<Cinema> domain = [.. cinemas.Select(c => new Cinema
+        {
+            Slug = c.Slug,
+            Name = c.Name,
+            City = c.City,
+            Address = c.Address,
+            Province = c.Province,
+            Latitude = c.Latitude,
+            Longitude = c.Longitude,
+            Chain = c.Chain,
+        })];
+
+        // "molti" stands for a large catalogue: 60 cinemas, on three pages.
+        if (search.Text == "molti")
+        {
+            domain = [.. Enumerable.Range(1, 60).Select(i => domain[0] with { Slug = $"copia-{i:00}", Name = $"Copia {i:00}" })];
+            search = search with { Text = null };
+        }
+
+        CinemaSearchResult result = CinemaSearch.Run(domain, programmes, search, TimeOnly.ParseExact(Value("after")!, "HH:mm", CultureInfo.InvariantCulture));
+        return new
+        {
+            result.Total,
+            result.OutsideRadius,
+            search.Page,
+            search.PageSize,
+            items = result.Items.Select(m => new
+            {
+                cinema = new
+                {
+                    m.Cinema.Slug,
+                    m.Cinema.Name,
+                    m.Cinema.City,
+                    m.Cinema.Address,
+                    m.Cinema.Chain,
+                    DistanceKm = m.DistanceKm is double km ? Math.Round(km, 1) : (double?)null,
+                },
+                m.FilmCount,
+                NextTime = m.NextTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
+            }),
+        };
     }
 
     private static string AddressOf(WebApplication app) =>
@@ -160,6 +245,7 @@ public sealed class TestSite : IAsyncDisposable
                 .Select(c => c with { DistanceKm = Math.Round(Math.Sqrt(Math.Pow(c.Latitude - la, 2) + Math.Pow(c.Longitude - lo, 2)) * 111, 1) })
                 .OrderBy(c => c.DistanceKm)]
             : new[] { castello, uci });
+        api.MapGet("/api/v1/cinemas/search", (HttpRequest request) => SearchCinemas(request.Query, [castello, uci], showings));
         api.MapGet("/api/v1/films", (string? date) => date is null or day ? new[] { film, other } : []);
         api.MapGet("/api/v1/films/{slug}", (string slug) => slug == KnownFilm
             ? Results.Ok(film)

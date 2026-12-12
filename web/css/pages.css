@@ -799,17 +799,173 @@
 .other-film .poster-frame { border-radius: 10px; }
 .other-film-title { font-weight: 700; line-height: 1.25; }
 
-/* --- CINEMA: list and detail --- */
-.cinema-link {
+/* --- CINEMAS: the list, near the visitor or of a place. On wide screens "Explore" is on the left. --- */
+.cinemas-page { padding-top: 20px; }
+
+.cinemas-title {
+  margin: 20px 0 0;
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.cinemas-count {
+  margin: 10px 0 22px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.cinemas-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+
+.cinemas-search {
+  flex: 1 1 280px;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  max-width: 520px;
+}
+
+.cinemas-search .search-field {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+}
+
+.cinemas-tools .btn { min-height: 48px; font-size: 16px; }
+/* On phones the switch takes its own line and the filters scroll sideways, so the first cinema is not far down. */
+.cinemas-tools .view-switch { flex: 1 0 100%; }
+.cinemas-tools .view-switch a { flex: 1; justify-content: center; }
+.near-button svg { width: 18px; height: 18px; }
+.near-button[hidden] { display: none; }
+
+.cinemas-filters { margin: 14px 0 26px; }
+
+.cinemas-filter-group,
+.cinemas-filters > .filter-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin-inline: -8px;
+  padding: 4px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cinemas-filter-group::-webkit-scrollbar,
+.cinemas-filters > .filter-row::-webkit-scrollbar { display: none; }
+
+.cinemas-filter-group .filter-row { flex: 0 0 auto; flex-wrap: nowrap; }
+.cinemas-filters .filter-label { flex-basis: auto; margin-right: 4px; }
+
+.cinemas-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 40px 48px;
+}
+
+.cinemas-main {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.cinema-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+
+.cinema-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+
+.cinema-tile p { margin: 0; }
+.cinema-tile-place { font-size: 17px; }
+.cinema-tile-today { font-weight: 700; }
+
+.cinema-tile-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: auto;
+}
+
+.cinema-tile-links .btn { border-color: var(--ink); font-size: 16px; }
+
+.cinemas-empty {
+  padding: 32px 24px;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px;
+}
+
+.cinemas-empty p { margin: 0 0 8px; }
+.cinemas-empty .btn { margin-top: 8px; border-color: var(--ink); }
+
+.cinemas-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 28px;
+}
+
+.cinemas-foot .btn { min-height: 48px; font-size: 16px; }
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.explore {
+  flex: 1 1 240px;
+  min-width: 220px;
+}
+
+.explore h2 { margin: 0 0 14px; font-family: var(--font-body); font-size: 20px; font-weight: 700; }
+.explore h3 { margin: 22px 0 6px; color: var(--muted); font-family: var(--font-body); font-size: 17px; font-weight: 700; }
+
+.explore ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explore a {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
   text-decoration: none;
 }
 
-.cinema-link.cinema-accent { border-left: 4px solid var(--cinema-color, var(--line)); }
-.cinema-link .result-arrow { margin-left: auto; }
+.explore a:hover { text-decoration: underline; }
+.explore a[aria-current="page"] { font-weight: 700; }
+.explore-count { color: var(--muted); font-weight: 400; }
 
+.explore .explore-provinces {
+  margin-bottom: 8px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line);
+}
+
+/* --- CINEMA: detail --- */
 .cinema-badge {
   flex: 0 0 auto;
   width: 40px;
@@ -869,19 +1025,6 @@
   text-decoration: none;
 }
 
-.city-group { margin-top: 20px; }
-
-.city-group .section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.city-group h3 { margin: 0; font-size: 22px; }
-.city-group .cinema-list { margin: 0; }
-
 .cinema-list {
   display: grid;
   gap: 10px;
@@ -895,17 +1038,6 @@
 }
 
 .cinema-card .btn { margin: 10px 8px 0 0; }
-
-.cinema-empty {
-  display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
 
 /* --- MAP (the map tiles stay dark in both themes) --- */
 #map {

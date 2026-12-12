@@ -13,13 +13,13 @@ public sealed class SiteSettingsTests
         (HttpStatusCode filmStatus, string filmBody, _) = await site.GetAsync($"/film/{TestSite.KnownFilm}");
         (HttpStatusCode cinemaStatus, _, _) = await site.GetAsync("/cinema/uci-perugia");
         (HttpStatusCode homeStatus, string homeBody, _) = await site.GetAsync("/");
-        (HttpStatusCode listStatus, string listBody, _) = await site.GetAsync("/cinema");
+        (HttpStatusCode listStatus, string listBody, _) = await site.GetAsync("/film");
         (HttpStatusCode proxyStatus, string proxyBody, _) = await site.GetAsync("/api/v1/films");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, filmStatus);
         Assert.Contains("Programmazione non disponibile", filmBody);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, cinemaStatus);
-        // The home is drawn here and needs the data; the list of cinemas is still drawn by its script.
+        // The home is drawn here and needs the data; the list of films is still drawn by its script.
         Assert.Equal(HttpStatusCode.ServiceUnavailable, homeStatus);
         Assert.Contains("Programmazione non disponibile", homeBody);
         Assert.Equal(HttpStatusCode.OK, listStatus);

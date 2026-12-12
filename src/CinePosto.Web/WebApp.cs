@@ -1,4 +1,5 @@
 using CinePosto.Web.Catalog;
+using CinePosto.Web.Cinemas;
 using CinePosto.Web.Preferences;
 using CinePosto.Web.Texts;
 using System.Text.Encodings.Web;
@@ -69,7 +70,9 @@ public static class WebApp
             http.BaseAddress = apiBase;
             http.Timeout = ApiTimeout;
         }).ConfigurePrimaryHttpMessageHandler(Direct);
-        builder.Services.AddRazorPages();
+        builder.Services.Configure<RouteOptions>(options => options.ConstraintMap.Add(ItalianRegions.ConstraintName, typeof(ItalianRegions)));
+        builder.Services.AddRazorPages(options => options.Conventions.AddPageRoute(
+            "/Cinemas", $"/cinema/{{regione:{ItalianRegions.ConstraintName}}}/{{provincia?}}/{{citta?}}"));
         // The pages are UTF-8: letters such as à and — are written as they are; only the characters of HTML are escaped.
         builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
         builder.Services.AddHealthChecks();

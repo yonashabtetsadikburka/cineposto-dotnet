@@ -24,6 +24,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The fake Api searches the cinemas with the real rules. -->
+    <ProjectReference Include="..\..\src\CinePosto.Domain\CinePosto.Domain.csproj" />
     <ProjectReference Include="..\..\src\CinePosto.Web\CinePosto.Web.csproj" />
   </ItemGroup>
 

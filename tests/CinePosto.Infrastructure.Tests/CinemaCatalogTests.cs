@@ -125,6 +125,14 @@ public sealed class CinemaCatalogTests
     }
 
     [Fact]
+    public void Province_IsTheOneOfThePostalAddress()
+    {
+        // Not a field of the legacy configuration: its addresses end with the code of the province.
+        Dictionary<string, string> codes = new() { ["PG"] = "Perugia", ["TR"] = "Terni" };
+        Assert.All(CinemaCatalog.All, c => Assert.Equal(codes[c.Address[^2..]], c.Province));
+    }
+
+    [Fact]
     public void Slugs_AreUniqueAndEveryCinemaIsFound()
     {
         Assert.Equal(CinemaCatalog.All.Count, CinemaCatalog.All.Select(c => c.Slug).Distinct(StringComparer.Ordinal).Count());

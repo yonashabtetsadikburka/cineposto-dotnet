@@ -89,6 +89,85 @@ public sealed class CatalogEndpointsTests
     }
 
     [Fact]
+    public async Task SearchCinemasAsync_SendsOnePage_WithDistanceFilmsAndNextTime()
+    {
+        FakeReader reader = new()
+        {
+            Cinemas = [Terni with { Province = "Terni" }, Perugia with { Province = "Perugia" }],
+            Programmes = [new CinemaDayProgramme("uci-perugia", 9, [new TimeOnly(14, 0), new TimeOnly(20, 30)])],
+        };
+
+        IResult result = await CatalogEndpoints.SearchCinemasAsync(
+            reader,
+            new CinemaSearchParameters { Lat = "43.11", Lon = "12.39", Radius = "30", Date = "2026-09-22", After = "14:37" },
+            CancellationToken.None);
+
+        CinemaSearchDto dto = ((Ok<CinemaSearchDto>)result).Value!;
+        Assert.Equal((1, 1, 1, 24), (dto.Total, dto.OutsideRadius, dto.Page, dto.PageSize));
+        CinemaMatchDto match = Assert.Single(dto.Items);
+        Assert.Equal(("uci-perugia", 9, "20:30"), (match.Cinema.Slug, match.FilmCount, match.NextTime));
+        Assert.Equal(("umbria", "perugia", "perugia"), (match.Cinema.RegionSlug, match.Cinema.ProvinceSlug, match.Cinema.CitySlug));
+        Assert.Equal(Math.Round(match.Cinema.DistanceKm!.Value, 1), match.Cinema.DistanceKm);
+        Assert.Equal(new DateOnly(2026, 9, 22), reader.ProgrammesDay);
+    }
+
+    [Fact]
+    public async Task SearchCinemasAsync_WithoutADay_ReadsNoProgramme_AndAnAreaIsWestSouthEastNorth()
+    {
+        FakeReader reader = new() { Cinemas = [Terni, Perugia] };
+
+        IResult result = await CatalogEndpoints.SearchCinemasAsync(reader, new CinemaSearchParameters { Bbox = "12.5,42.5,12.7,42.6", PageSize = "1000" }, CancellationToken.None);
+
+        Assert.Equal("the-space-terni", Assert.Single(((Ok<CinemaSearchDto>)result).Value!.Items).Cinema.Slug);
+        Assert.Null(reader.ProgrammesDay);
+    }
+
+    public static TheoryData<string, string> WrongValues() => new()
+    {
+        { "date=22/09/2026", "invalid_date" },
+        { "after=25:00", "invalid_time" },
+        { "lat=43", "invalid_position" },
+        { "radius=0", "invalid_radius" },
+        { "radius=molto", "invalid_radius" },
+        { "bbox=12,42,13", "invalid_bbox" },
+        { "bbox=13,42,12,43", "invalid_bbox" },
+        { "chain=odeon", "invalid_chain" },
+        { "open=forse", "invalid_open" },
+        { "sort=city", "invalid_sort" },
+        { "page=0", "invalid_page" },
+        { "page=-1", "invalid_page" },
+        { "pageSize=1001", "invalid_page" },
+    };
+
+    [Theory]
+    [MemberData(nameof(WrongValues))]
+    public async Task SearchCinemasAsync_WithAWrongValue_Returns400WithItsCode(string field, string code)
+    {
+        string[] parts = field.Split('=');
+        string? Value(string name) => parts[0] == name ? parts[1] : null;
+
+        IResult result = await CatalogEndpoints.SearchCinemasAsync(
+            new FakeReader(),
+            new CinemaSearchParameters
+            {
+                Date = Value("date"),
+                After = Value("after"),
+                Lat = Value("lat"),
+                Radius = Value("radius"),
+                Bbox = Value("bbox"),
+                Chain = Value("chain"),
+                Open = Value("open"),
+                Sort = Value("sort"),
+                Page = Value("page"),
+                PageSize = Value("pageSize"),
+            },
+            CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, StatusOf(result));
+        Assert.Equal(code, Assert.IsType<ErrorBody>(((JsonHttpResult<ErrorBody>)result).Value).Code);
+    }
+
+    [Fact]
     public async Task GetCalendarAsync_SendsEachDayWithItsCinemas()
     {
         FakeReader reader = new() { Calendar = [new CalendarDay(new DateOnly(2026, 9, 22), ["clarici-foligno", "uci-perugia"])] };
@@ -231,6 +310,17 @@ public sealed class CatalogEndpointsTests
         public Task<IReadOnlyList<Cinema>> GetCinemasAsync(CancellationToken cancellationToken) => Task.FromResult(Cinemas);
 
         public Task<IReadOnlyList<CalendarDay>> GetCalendarAsync(CancellationToken cancellationToken) => Task.FromResult(Calendar);
+
+        public IReadOnlyList<CinemaDayProgramme> Programmes { get; init; } = [];
+
+        /// <summary>The day the programmes were read for, or null when they were not read.</summary>
+        public DateOnly? ProgrammesDay { get; private set; }
+
+        public Task<IReadOnlyList<CinemaDayProgramme>> GetDayProgrammesAsync(DateOnly date, CancellationToken cancellationToken)
+        {
+            ProgrammesDay = date;
+            return Task.FromResult(Programmes);
+        }
 
         public IReadOnlyList<Film> Films { get; init; } = [];
 

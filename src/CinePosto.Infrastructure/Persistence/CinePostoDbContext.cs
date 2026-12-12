@@ -29,6 +29,7 @@ public sealed class CinePostoDbContext : DbContext
             entity.Property(c => c.City).HasMaxLength(100);
             entity.Property(c => c.Address).HasMaxLength(300);
             entity.Property(c => c.Region).HasMaxLength(100);
+            entity.Property(c => c.Province).HasMaxLength(100);
             entity.Property(c => c.Website).HasMaxLength(500);
             entity.Property(c => c.Chain).HasMaxLength(50);
         });

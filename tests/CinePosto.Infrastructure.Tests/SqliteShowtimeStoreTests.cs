@@ -357,6 +357,32 @@ public sealed class SqliteShowtimeStoreTests
     }
 
     [Fact]
+    public async Task SaveAsync_StoresTheProvince_AndAnUnknownOneDoesNotBlankIt()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+
+        await db.Store.SaveAsync(CinemaCatalog.TheSpaceTerni, ResultOf(), CancellationToken.None);
+        await db.Store.SaveAsync(CinemaCatalog.TheSpaceTerni with { Province = null }, ResultOf(), CancellationToken.None);
+
+        Assert.Equal("Terni", Assert.Single(await db.Store.GetCinemasAsync(CancellationToken.None)).Province);
+    }
+
+    [Fact]
+    public async Task GetDayProgrammesAsync_CountsTheFilmsOfTheDayAndListsEachTimeOnce()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        ScrapedFilm first = MakeFilm("Nebbia sul Lago", ["21:00", "18:00"]);
+        first = first with { Showings = [.. first.Showings, MakeShowing(Clarici.Slug, ["18:00"]) with { Screen = "Sala 2" }, MakeShowing(Clarici.Slug, ["10:00"]) with { Date = Day.AddDays(1) }] };
+        await db.Store.SaveAsync(Clarici, ResultOf(first, MakeFilm("Il Gatto del Faro", ["16:00"])), CancellationToken.None);
+        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Nebbia sul Lago", [], Other.Slug)), CancellationToken.None);
+
+        CinemaDayProgramme programme = Assert.Single(await db.Store.GetDayProgrammesAsync(Day, CancellationToken.None));
+
+        Assert.Equal(("clarici-foligno", 2), (programme.CinemaSlug, programme.FilmCount));
+        Assert.Equal([new TimeOnly(16, 0), new TimeOnly(18, 0), new TimeOnly(21, 0)], programme.Times);
+    }
+
+    [Fact]
     public async Task SaveAsync_DatesOnlyTheShowingsThatItReplaces()
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
@@ -401,7 +427,7 @@ public sealed class SqliteShowtimeStoreTests
     }
 
     [Fact]
-    public async Task Migrate_GivesTheirChainToTheCinemasStoredBeforeChainsExisted()
+    public async Task Migrate_GivesTheirChainAndProvinceToTheCinemasStoredBeforeThem()
     {
         string directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
         try
@@ -420,8 +446,8 @@ public sealed class SqliteShowtimeStoreTests
                 IReadOnlyList<Cinema> stored = await new SqliteShowtimeStore(context).GetCinemasAsync(CancellationToken.None);
 
                 Assert.Equal(
-                    CinemaCatalog.All.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain)),
-                    stored.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain)));
+                    CinemaCatalog.All.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain, c.Province)),
+                    stored.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain, c.Province)));
                 Assert.All(stored, c => Assert.Null(c.ShowingsUpdatedAt));
             }
         }
