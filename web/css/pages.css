@@ -472,26 +472,6 @@
 
 .cinema-block-empty .text-link { margin-left: 8px; color: var(--ink); }
 
-/* ===== Other pages: a narrower column ===== */
-.films-toolbar,
-.films-chips,
-.films-grid,
-.view > .carousel,
-.city-group,
-.view > .cinema-list-flat,
-#results,
-.view > .searchbar,
-.view > .map-legend,
-.view > .cinema-list,
-.view > .back-link,
-.cinema-head,
-#cinemaDates,
-#cinemaFilms {
-  width: calc(100% - 2 * var(--gutter));
-  max-width: 960px;
-  margin-inline: auto;
-}
-
 .view > .carousel { margin-top: 16px; }
 
 /* --- FILMS --- */
@@ -1000,6 +980,9 @@
   font-size: 32px;
 }
 
+/* The days start and end where the rest of the page does. */
+#cinemaDates { margin-top: 16px; padding-inline: 0; }
+
 .cinema-head {
   display: flex;
   align-items: center;
@@ -1025,132 +1008,248 @@
   text-decoration: none;
 }
 
-.cinema-list {
-  display: grid;
-  gap: 10px;
-}
+/* --- MAP: the list on the left and the map on the right; on phones the map is above. The images are light in both
+   themes, so what lies on them has fixed colours. --- */
+.map-tools { padding-block: 20px; }
 
-.cinema-card {
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surf);
-}
+.map-tools .cinemas-filters { margin: 12px 0 0; }
 
-.cinema-card .btn { margin: 10px 8px 0 0; }
-
-/* --- MAP (the map tiles stay dark in both themes) --- */
-#map {
-  height: 60vh;
-  min-height: 320px;
-  width: calc(100% - 2 * var(--gutter));
-  max-width: 960px;
-  margin: 24px auto 0;
+.map-layout {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border-radius: 12px;
-  background: var(--hero-bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
 }
 
-.cp-cluster-wrap { background: none; border: 0; }
+.map-count {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 700;
+}
 
-.cp-cluster {
+.map-note {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.map-empty { padding: 24px 20px; }
+.map-empty p { margin: 0 0 8px; }
+.map-empty .btn { margin-top: 6px; border-color: var(--ink); }
+
+.map-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-list li + li { border-top: 1px solid var(--line); }
+
+.map-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 20px 14px 16px;
+  border-left: 4px solid transparent;
+  text-decoration: none;
+}
+
+.map-row:hover { background: var(--surf); }
+.map-row:focus-visible { outline-offset: -3px; }
+.map-row[aria-pressed="true"] { border-left-color: var(--red); background: var(--surf2); }
+.map-row-text { display: grid; gap: 2px; min-width: 0; }
+.map-row-name { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.map-row-sub { color: var(--muted); }
+.map-row[aria-pressed="true"] .map-row-sub { color: var(--ink); }
+
+.map-stage {
+  order: -1;
+  position: relative;
+  isolation: isolate;
+  height: 56vh;
+  min-height: 380px;
+  background: var(--map-water);
+}
+
+.map-stage[hidden] { display: none; }
+#map { position: absolute; inset: 0; font: inherit; }
+
+.map-stage.is-unavailable {
+  height: auto;
+  min-height: 0;
+  background: none;
+}
+
+.map-stage.is-unavailable > :not(.map-status) { display: none; }
+.map-stage.is-unavailable .map-status { position: static; max-width: none; margin: 16px 20px; box-shadow: none; transform: none; }
+
+.map-button,
+#map .leaflet-control-zoom a {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  border: 3px solid var(--hero-ink);
-  border-radius: 50%;
-  background: var(--hero-bg);
-  color: var(--hero-ink);
-  font-size: 16px;
+  border: 0;
+  background: var(--map-paper);
+  color: var(--map-ink);
   font-weight: 700;
 }
 
-.cp-pin {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
+#map .leaflet-control-zoom {
+  margin: 16px 0 0 16px;
   overflow: hidden;
-  border: 3px solid var(--cinema-color, var(--hero-ink));
-  border-radius: 50%;
-  background: var(--hero-bg);
-  color: var(--hero-ink);
-  font-weight: 700;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: var(--map-shadow);
 }
 
-.cp-pin img {
+#map .leaflet-control-zoom a { font-family: inherit; font-size: 24px; }
+#map .leaflet-control-zoom a + a { border-top: 1px solid var(--map-line); }
+#map .leaflet-control-zoom a.leaflet-disabled { color: var(--map-off); }
+
+.map-button {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.leaflet-tooltip.cp-tip {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surf);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.leaflet-tooltip-top.cp-tip::before { border-top-color: var(--surf); }
-
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.legend-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 14px 4px 6px;
-  border: 1px solid var(--line);
+  top: 16px;
+  z-index: 1000;
   border-radius: 999px;
-  background: var(--surf);
-  font-size: 14px;
-  font-weight: 700;
+  box-shadow: var(--map-shadow);
 }
 
-.legend-dot {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--cinema-color, var(--line));
-  border-radius: 50%;
+.map-button[hidden] { display: none; }
+.map-button svg { width: 22px; height: 22px; }
+.map-locate { right: 16px; }
+
+.map-search {
+  left: 50%;
+  width: auto;
+  padding: 0 20px;
+  font-size: 16px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.map-search:disabled { color: var(--map-off); cursor: progress; }
+
+.map-status {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  z-index: 1000;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--map-ink);
+  color: var(--map-ink-inverse);
+  box-shadow: var(--map-shadow);
+  transform: translateX(-50%);
+}
+
+.map-status:empty { display: none; }
+
+#map .leaflet-control-attribution {
+  padding: 3px 8px;
+  background: var(--map-credits);
+  color: var(--map-ink);
   font-size: 12px;
 }
 
-.view > .cinema-list { margin-top: 12px; }
+#map .leaflet-control-attribution a { color: var(--map-ink); }
 
-/* ===== CINEMAS: the title and the switch between list and map ===== */
-.view-switch-bar {
+/* The circle of several near cinemas, and the pin of one. The same in both themes, like the map. */
+#map .map-cluster {
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--map-paper);
+  border-radius: 50%;
+  background: var(--map-ink);
+  color: var(--map-ink-inverse);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: var(--map-shadow);
+}
+
+.map-pin svg {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+.map-pin path { fill: var(--map-pin); stroke: var(--map-paper); stroke-width: 2.5; }
+.map-pin circle { fill: var(--map-paper); }
+.map-pin[aria-pressed="true"] svg { transform: scale(1.2); }
+.map-pin[aria-pressed="true"] path { stroke: var(--map-ink); stroke-width: 3; }
+
+.map-stage .map-pin:focus-visible,
+.map-stage .map-cluster:focus-visible,
+.map-stage button:focus-visible,
+#map .leaflet-control-zoom a:focus-visible {
+  outline: 3px solid var(--map-ink);
+  outline-offset: 2px;
+}
+
+#map .leaflet-control-zoom a:focus-visible { outline-offset: -5px; }
+
+/* The card of the chosen cinema: above the credits, which always stay visible. */
+.map-selected {
+  position: absolute;
+  right: 16px;
+  bottom: 34px;
+  left: 16px;
+  z-index: 1000;
+  max-width: 440px;
+  pointer-events: none;
+}
+
+.map-card {
+  position: relative;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+  color: var(--ink);
+  box-shadow: var(--map-card-shadow);
+  pointer-events: auto;
+}
+
+.map-card[hidden] { display: none; }
+.map-card p { margin: 2px 0 0; }
+.map-card .map-card-name { margin: 0 44px 0 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
+
+.map-card .map-card-today {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  width: calc(100% - 2 * var(--gutter));
-  max-width: 960px;
-  margin: 24px auto 0;
+  gap: 14px;
+  margin-top: 12px;
+  font-weight: 700;
 }
 
-.page-title {
-  margin: 0;
-  font-size: clamp(24px, 3vw, 34px);
+.map-card .cinema-tile-links { margin-top: 14px; }
+
+.map-card-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
 }
 
+.map-card-close svg { width: 20px; height: 20px; }
+.map-stage .map-card button:focus-visible { outline-color: var(--focus); }
+
+/* ===== CINEMAS: the switch between list and map ===== */
 .view-switch {
   display: inline-flex;
   gap: 4px;

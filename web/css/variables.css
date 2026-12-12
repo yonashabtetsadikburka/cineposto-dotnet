@@ -36,6 +36,18 @@
   --hero-text: #E6DFD6;
   --hero-red: #FF3333;
   --hero-gold: #E2AE1C;
+
+  /* What lies on the map. Its images are light in both themes, so these do not change. */
+  --map-water: #AAD3DF;
+  --map-paper: #FFFFFF;
+  --map-ink: #151212;
+  --map-ink-inverse: #F3EEE7;
+  --map-line: #D6D0C4;
+  --map-off: #6E675F;
+  --map-pin: #FF3333;
+  --map-credits: rgb(255 255 255 / 85%);
+  --map-shadow: 0 1px 6px rgb(0 0 0 / 32%);
+  --map-card-shadow: 0 4px 18px rgb(0 0 0 / 28%);
   --hero-past: #A19A93;
   --hero-past-line: #4A4240;
   --hero-outline: rgba(243, 238, 231, 0.55);

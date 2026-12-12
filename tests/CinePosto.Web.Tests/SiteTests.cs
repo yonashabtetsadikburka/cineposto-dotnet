@@ -47,7 +47,9 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         Assert.Matches(new Regex("<a href=\"/cinema\\?vista=mappa\" aria-current=\"page\">Mappa</a>"), map);
         // The map library is loaded only by the map view.
         Assert.DoesNotContain("leaflet.js", list);
-        Assert.Contains("leaflet.js", map);
+        Assert.Contains("<script src=\"/vendor/leaflet/leaflet.js\">", map);
+        // It is served by the app, not by someone else.
+        Assert.DoesNotContain("unpkg", map);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace CinePosto.Web;
 
 /// <summary>Settings of the web app, read from environment variables. Nothing here is secret.</summary>
-public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowIndexing)
+public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowIndexing, string MapTileUrl)
 {
     /// <summary>Address of the Api, such as <c>http://api:8080</c>. Required.</summary>
     public const string ApiBaseUrlKey = "CINEPOSTO_API_BASE_URL";
@@ -16,6 +16,16 @@ public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowI
     /// their data (requirements, section 9), so the site is for personal use until that changes.
     /// </summary>
     public const string AllowIndexingKey = "CINEPOSTO_ALLOW_INDEXING";
+
+    /// <summary>
+    /// Where the images of the map come from, with <c>{z}</c>, <c>{x}</c> and <c>{y}</c>. Optional: the public server of
+    /// OpenStreetMap (https://operations.osmfoundation.org/policies/tiles/). Another server must draw OpenStreetMap
+    /// data too, because the map credits its contributors.
+    /// </summary>
+    public const string MapTileUrlKey = "CINEPOSTO_MAP_TILE_URL";
+
+    /// <summary>The value of <see cref="MapTileUrlKey"/> when it is not set.</summary>
+    public const string DefaultMapTileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
     /// <summary>Reads the settings. Returns <see langword="null"/> and an error message when one is missing or wrong.</summary>
     public static WebSettings? Read(IConfiguration configuration, out string? error)
@@ -42,8 +52,21 @@ public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowI
             return null;
         }
 
-        return new WebSettings(api, publicBase, allowIndexing);
+        string? tilesText = configuration[MapTileUrlKey];
+        string tiles = string.IsNullOrWhiteSpace(tilesText) ? DefaultMapTileUrl : tilesText.Trim();
+        if (!IsTileUrl(tiles))
+        {
+            error = $"{MapTileUrlKey} must be an http(s) address with {{z}}, {{x}} and {{y}}.";
+            return null;
+        }
+
+        return new WebSettings(api, publicBase, allowIndexing, tiles);
     }
+
+    private static bool IsTileUrl(string text) =>
+        text.Contains("{z}", StringComparison.Ordinal) && text.Contains("{x}", StringComparison.Ordinal) && text.Contains("{y}", StringComparison.Ordinal)
+        && Uri.TryCreate(text, UriKind.Absolute, out Uri? url)
+        && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
 
     // An empty value is valid and gives null. The address is kept without a trailing slash, so that paths can be added.
     private static bool TryReadBaseUrl(string? text, out Uri? url)

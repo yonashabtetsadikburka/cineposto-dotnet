@@ -62,6 +62,36 @@ public sealed class SiteSettingsTests
         Assert.Contains("CINEPOSTO_API_BASE_URL", error);
     }
 
+    [Theory]
+    [InlineData(null, WebSettings.DefaultMapTileUrl)]
+    [InlineData(" ", WebSettings.DefaultMapTileUrl)]
+    [InlineData("https://tiles.example/osm/{z}/{x}/{y}.png?key=a", "https://tiles.example/osm/{z}/{x}/{y}.png?key=a")]
+    public async Task TheImagesOfTheMap_ComeFromTheSetting(string? setting, string expected)
+    {
+        await using TestSite site = await TestSite.StartAsync(settings: new Dictionary<string, string?> { [WebSettings.MapTileUrlKey] = setting });
+
+        (_, string map, _) = await site.GetAsync("/cinema?vista=mappa");
+
+        Assert.Contains($"data-tiles=\"{expected}\"", map);
+    }
+
+    [Theory]
+    [InlineData("https://tiles.example/{z}/{x}.png")]
+    [InlineData("file:///tiles/{z}/{x}/{y}.png")]
+    [InlineData("/tiles/{z}/{x}/{y}.png")]
+    public void AWrongAddressOfTheMapImages_RefusesToStart(string tiles)
+    {
+        Dictionary<string, string?> settings = new()
+        {
+            [WebSettings.ApiBaseUrlKey] = "http://127.0.0.1:9",
+            [WebSettings.MapTileUrlKey] = tiles,
+            ["WEB_ROOT"] = TestSite.WebRoot(),
+        };
+
+        Assert.Null(WebApp.Create([], settings, out string? error));
+        Assert.Contains(WebSettings.MapTileUrlKey, error);
+    }
+
     [Fact]
     public void WithoutTheTexts_TheSiteRefusesToStart()
     {

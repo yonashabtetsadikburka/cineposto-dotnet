@@ -9,13 +9,15 @@ namespace CinePosto.Web.Cinemas;
 /// <param name="Sort"><c>distanza</c>, <c>nome</c> or <c>film</c>, or null for the default.</param>
 /// <param name="Radius">One of <see cref="Radii"/>, <see cref="Everywhere"/>, or null for the default.</param>
 /// <param name="Page">The page, from 1.</param>
+/// <param name="Area">The part of the map that is searched, or null. Only the map uses it.</param>
 public sealed record CinemaListQuery(
     string? Text = null,
     string? Chain = null,
     bool OpenToday = false,
     string? Sort = null,
     int? Radius = null,
-    int Page = 1)
+    int Page = 1,
+    MapArea? Area = null)
 {
     public const string Independents = "indipendenti";
 
@@ -38,14 +40,15 @@ public sealed record CinemaListQuery(
     /// Reads the query of the address. A value that is not one of the known ones is ignored, so an old or hand-made
     /// address still shows the page.
     /// </summary>
-    public static CinemaListQuery Read(string? text, string? chain, string? openToday, string? sort, string? radius, string? page) => new(
+    public static CinemaListQuery Read(string? text, string? chain, string? openToday, string? sort, string? radius, string? page, string? area = null) => new(
         string.IsNullOrWhiteSpace(text) ? null : text.Trim(),
         chain is not null && Chains.Contains(chain) ? chain : null,
         openToday == "1",
         sort is ByDistance or ByName or ByFilms ? sort : null,
         radius == EverywhereText ? Everywhere
             : int.TryParse(radius, NumberStyles.None, CultureInfo.InvariantCulture, out int km) && Radii.Contains(km) ? km : null,
-        int.TryParse(page, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number > 1 ? number : 1);
+        int.TryParse(page, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number > 1 ? number : 1,
+        MapArea.Parse(area));
 
     /// <summary>True when the text or a filter (not the order, not the radius) narrows the list.</summary>
     public bool IsNarrowed => Text is not null || Chain is not null || OpenToday;
@@ -68,6 +71,7 @@ public sealed record CinemaListQuery(
                 Everywhere => EverywhereText,
                 int km => km.ToString(CultureInfo.InvariantCulture),
             }),
+            ("area", Area?.ToString()),
             ("pagina", Page > 1 ? Page.ToString(CultureInfo.InvariantCulture) : null),
         ];
         return [.. fields.Where(f => f.Value is not null).Select(f => (f.Name, f.Value!))];

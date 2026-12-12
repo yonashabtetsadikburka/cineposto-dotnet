@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using CinePosto.Domain.Cinemas;
+using CinePosto.Domain.Geo;
 using CinePosto.Domain.Models;
 using CinePosto.Domain.Text;
 using Microsoft.AspNetCore.Builder;
@@ -146,6 +147,9 @@ public sealed class TestSite : IAsyncDisposable
             Text = Value("q"),
             From = Number("lat") is double lat && Number("lon") is double lon ? (lat, lon) : null,
             RadiusKm = Number("radius"),
+            Bounds = Value("bbox") is string box && box.Split(',').Select(n => double.Parse(n, CultureInfo.InvariantCulture)).ToArray() is [var west, var south, var east, var north]
+                ? new GeoBounds(west, south, east, north)
+                : null,
             Region = Value("region"),
             Province = Value("province"),
             City = Value("city"),
@@ -174,10 +178,10 @@ public sealed class TestSite : IAsyncDisposable
             Chain = c.Chain,
         })];
 
-        // "molti" stands for a large catalogue: 60 cinemas, on three pages.
+        // "molti" stands for a large catalogue: 60 cinemas, on three pages of the list, or 250 for the map.
         if (search.Text == "molti")
         {
-            domain = [.. Enumerable.Range(1, 60).Select(i => domain[0] with { Slug = $"copia-{i:00}", Name = $"Copia {i:00}" })];
+            domain = [.. Enumerable.Range(1, search.PageSize > 100 ? 250 : 60).Select(i => domain[0] with { Slug = $"copia-{i:00}", Name = $"Copia {i:00}" })];
             search = search with { Text = null };
         }
 
@@ -196,6 +200,8 @@ public sealed class TestSite : IAsyncDisposable
                     m.Cinema.Name,
                     m.Cinema.City,
                     m.Cinema.Address,
+                    m.Cinema.Latitude,
+                    m.Cinema.Longitude,
                     m.Cinema.Chain,
                     DistanceKm = m.DistanceKm is double km ? Math.Round(km, 1) : (double?)null,
                 },

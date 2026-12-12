@@ -144,6 +144,21 @@ is deployed to Azure. You need Docker with the Compose plugin
    by the app itself (`web/assets/fonts`, SIL Open Font License), so no font
    service is called.
 
+   The map (`/cinema?vista=mappa`) is drawn by Leaflet, also served by the app
+   (`web/vendor`). Only its images come from outside: the browser asks them from
+   the public server of OpenStreetMap, under its
+   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+   (visible credits, a valid `Referer`, the browser cache, no prefetching and no
+   bulk download). `CINEPOSTO_MAP_TILE_URL` names another server that draws
+   OpenStreetMap data. When the images do not load, the list still works.
+
+   The position of each cinema is stored in the catalog, and the searches use
+   only that. No geocoding service is called. If a new cinema ever needs one,
+   use a script that runs once, under the
+   [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+   (at most one request per second, an identifying `User-Agent`, saved results,
+   no autocomplete).
+
    The saved responses are dated 2026-09-22 and 2026-09-25, which is in the
    past. The home therefore opens on the closest day that has data and shows
    a "data is out of date" notice. The days from today onwards are empty.

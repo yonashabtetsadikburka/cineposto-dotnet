@@ -22,8 +22,6 @@
 
   .cinema-block-empty { padding: 10px 24px 14px; }
 
-  .view > .cinema-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
   .other-films-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -83,7 +81,14 @@
 
 /* ===== From 960px: the poster of a film stays in view while the showtimes scroll; "Explore" is on the left ===== */
 @media (min-width: 960px) {
+  .map-layout { flex-direction: row; height: max(560px, calc(100vh - var(--header-height, 69px) - 146px)); }
+  .map-list { flex: 0 1 440px; min-width: 340px; overflow-y: auto; border-right: 1px solid var(--line); }
+  .map-stage { order: 0; flex: 1; min-width: 0; height: auto; }
+  .map-stage.is-unavailable { flex: 0 0 auto; }
+
   .explore { order: -1; max-width: 280px; }
+
+  .films-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 32px 20px; }
 
   .film-side {
     position: sticky;
@@ -155,8 +160,6 @@
     grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
     row-gap: 36px;
   }
-
-  .view > .cinema-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   .other-films-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }

@@ -214,6 +214,8 @@ expect_data "cinemas (list)" 32 /cinema '<article class="cinema-tile">'
 expect_data "cinemas (a province)" 32 /cinema/umbria/terni 'The Space Cinema Terni</a>'
 expect_data "cinema page" 32 /cinema/uci-perugia 'data-slug="uci-perugia"'
 expect_data "map view" 32 '/cinema?vista=mappa' 'data-page="map"'
+expect_data "map (an area)" 32 '/cinema?vista=mappa&area=12.5,42.5,12.8,42.7' 'data-cinema="the-space-terni"'
+expect_data "map library" 30 /vendor/leaflet/leaflet.js 'Leaflet 1.9.4'
 expect_data "not indexed" 32 / '<meta name="robots" content="noindex" />'
 get /film/non-esiste
 [ "$HTTP_STATUS" = "404" ] || fail 32 web "an unknown film: expected 404, got $HTTP_STATUS" "$HTTP_BODY"

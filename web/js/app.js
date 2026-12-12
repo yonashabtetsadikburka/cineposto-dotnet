@@ -5,7 +5,7 @@
 import { enhanceHome } from './home.js';
 import { enhanceFilm } from './film.js';
 import { renderCerca } from './cerca.js';
-import { renderMappa } from './mappa.js';
+import { enhanceMap } from './mappa.js';
 import { renderCinema } from './cinema.js';
 import { renderFilms } from './films.js';
 import { loadCatalog } from './data.js';
@@ -60,7 +60,7 @@ async function renderPage() {
     film: () => enhanceFilm(view),
     search: () => renderCerca(view, params, helpers),
     cinema: () => renderCinema(view, params, helpers),
-    map: () => renderMappa(view, helpers),
+    map: () => enhanceMap(view),
   };
   const render = pages[document.body.dataset.page];
   if (!render) return;
@@ -140,7 +140,11 @@ function askPosition() {
 if ('geolocation' in navigator) {
   for (const button of document.querySelectorAll('[data-near-me]')) {
     button.hidden = false;
-    button.addEventListener('click', askPosition);
+    button.addEventListener('click', () => {
+      // The page comes back around the visitor, not to the place or the area it was showing.
+      nearForm.elements.ritorno.value = button.dataset.nearMe;
+      askPosition();
+    });
   }
 }
 

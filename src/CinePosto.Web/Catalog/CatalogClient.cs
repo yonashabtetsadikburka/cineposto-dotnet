@@ -38,6 +38,9 @@ public sealed record CinemaSearchRequest
 
     public int? RadiusKm { get; init; }
 
+    /// <summary>The rectangle to search in: west, south, east, north.</summary>
+    public string? Bounds { get; init; }
+
     public string? Region { get; init; }
 
     public string? Province { get; init; }
@@ -65,6 +68,7 @@ public sealed record CinemaSearchRequest
         [
             ("q", Text),
             ("radius", RadiusKm?.ToString(CultureInfo.InvariantCulture)),
+            ("bbox", Bounds),
             ("region", Region),
             ("province", Province),
             ("city", City),
@@ -143,8 +147,9 @@ public sealed class CatalogClient(HttpClient http, IMemoryCache cache)
         ArgumentNullException.ThrowIfNull(request);
         string path = $"api/v1/cinemas/search?{request.ToQuery()}";
 
-        // What visitors type is not kept: it would fill the cache with answers that nobody asks for again.
-        return request.Text is null
+        // What visitors type and where they move the map is not kept: it would fill the cache with answers that nobody
+        // asks for again.
+        return request.Text is null && request.Bounds is null
             ? await GetCachedAsync<CinemaSearchInfo>(path, cancellationToken)
             : (await GetJsonAsync<CinemaSearchInfo>(path, cancellationToken))!;
     }

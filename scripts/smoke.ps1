@@ -239,6 +239,8 @@ function Invoke-Smoke {
     Test-Data 'cinemas (a province)' 32 '/cinema/umbria/terni' 'The Space Cinema Terni</a>'
     Test-Data 'cinema page' 32 '/cinema/uci-perugia' 'data-slug="uci-perugia"'
     Test-Data 'map view' 32 '/cinema?vista=mappa' 'data-page="map"'
+    Test-Data 'map (an area)' 32 '/cinema?vista=mappa&area=12.5,42.5,12.8,42.7' 'data-cinema="the-space-terni"'
+    Test-Data 'map library' 30 '/vendor/leaflet/leaflet.js' 'Leaflet 1.9.4'
     Test-Data 'not indexed' 32 '/' '<meta name="robots" content="noindex" />'
     $missing = Get-Http '/film/non-esiste'
     if ($missing.Status -ne '404') { Stop-Smoke 32 'web' "an unknown film: expected 404, got $($missing.Status)" $missing.Body }
