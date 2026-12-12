@@ -38,6 +38,17 @@ function showNoData(target, retry) {
 const helpers = { showLoading, showError, showEmpty, showNoData };
 
 // ---- The content of the page ----
+/** On phones the days do not all fit: brings the chosen one into view, moving only its own strip and not the page. */
+function showChosenDay() {
+  const day = view.querySelector('.day-scroll .day[aria-current]');
+  const strip = day?.closest('.day-scroll');
+  if (!strip) return;
+  const dayBox = day.getBoundingClientRect();
+  const stripBox = strip.getBoundingClientRect();
+  if (dayBox.left >= stripBox.left && dayBox.right <= stripBox.right) return;
+  strip.scrollLeft += dayBox.left + dayBox.width / 2 - (stripBox.left + stripBox.width / 2);
+}
+
 async function renderPage() {
   if (!view) return; // the error pages have no content to draw
   const params = new URLSearchParams(location.search);
@@ -59,6 +70,7 @@ async function renderPage() {
   } catch (e) {
     showError(view, e, () => location.reload());
   }
+  showChosenDay();
   // An address with #orari opens the film page at its showtimes, which exist only once the script has drawn them.
   view.querySelector('[data-autoscroll]')?.scrollIntoView({ block: 'start' });
 }
