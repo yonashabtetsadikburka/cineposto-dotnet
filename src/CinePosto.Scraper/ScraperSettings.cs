@@ -179,7 +179,14 @@ internal sealed record ScraperSettings
         string? unknown = slugs.FirstOrDefault(slug => CinemaCatalog.Find(slug) is null);
         if (unknown is not null)
         {
-            error = $"SCRAPER_CINEMAS has an unknown cinema: '{unknown}'. Known cinemas: {string.Join(", ", CinemaCatalog.All.Select(c => c.Slug))}.";
+            error = $"SCRAPER_CINEMAS has an unknown cinema: '{unknown}'. Known cinemas: {string.Join(", ", CinemaCatalog.WithConnector.Select(c => c.Slug))}.";
+            return false;
+        }
+
+        string? listedOnly = slugs.FirstOrDefault(slug => CinemaCatalog.ListedOnly.Any(c => string.Equals(c.Slug, slug, StringComparison.Ordinal)));
+        if (listedOnly is not null)
+        {
+            error = $"SCRAPER_CINEMAS has '{listedOnly}', which has no connector: the site only lists it (docs/01-analysis/requirements.md, section 9).";
             return false;
         }
 

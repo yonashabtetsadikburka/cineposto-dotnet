@@ -167,9 +167,9 @@ Meaning of the results:
 | Metropolis (`cinemametropolis.it`) | Allows everything | Privacy policy only: the page sitemap lists no terms page | No terms of use found |
 | Astra, Gubbio (`cinemaastra.com`) | Allows everything | None: the page sitemap lists no legal page | No terms of use found |
 | Sala Frau (`cinemasalafrau.it`) | Allows everything | None: the page sitemap lists no legal page | No terms of use found |
-| Nuovo Cinema Caporali (`nuovocinemacaporali.it`) | Allows everything | None | Not checked |
+| Nuovo Cinema Caporali (`nuovocinemacaporali.it`) | Allows everything | None | Not checked: listed without showtimes |
 | Politeama Lucioli (`cinemapoliteamaterni.it`) | None (404) | Privacy policy only, supplied by the maintainer | No terms of use found |
-| Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked |
+| Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked: listed without showtimes |
 | UCI (`ucicinemas.it` and its backend) | Website: disallows 3 technical paths. Backend: allows everything | Only the index of the `Regolamenti` page, supplied by the maintainer | Not cleared |
 
 - **Zenith and PostModernissimo:** both texts were read in full.
@@ -179,6 +179,7 @@ Meaning of the results:
 - **Cinema Esperia (2026-12-14):** the venue is open. The home page saved by the Python project of the maintainer on 2026-12-03 lists five films.
 - **Cinema Esperia:** the sitemap lists a page named `chiusura-cinema` ("cinema closure"), which was not opened. Check that the venue is open before building its connector.
 - **Politeama Lucioli:** `sitemap.xml` answers 404 too. The search found only a cookie policy hosted by iubenda, and the matching iubenda address for terms answers 404. The maintainer then supplied the short version of the privacy policy of the site (iubenda, last updated 2026-07-08): it has no clause on reusing the content or on automated access. No terms of use were supplied. The check did not request the home page, so whether it links another legal page is still to be confirmed.
+- **Cinegatti and Caporali (2026-12-15):** the two websites are on the same server. The maintainer could open both in a browser. A first request of curl was answered, and then every connection from the same computer failed, also with other programs and with a browser. This looks like a protection that blocks the address after an automated request, which was not proven. No other request was made. The legal pages were not read.
 - **Cinegatti:** `robots.txt` redirects to `www.cinegatti.it`, where the TLS handshake failed twice with curl. The browser of the maintainer could not reach the site either (2026-11-28). Search results show pages of that site, but they can be old. NFR-07 asks for the check before a source is added, so it stays open.
 - **UCI:** the search and the sitemap showed no terms for the use of the website. The `Regolamenti` page redirects to Queue-it, a virtual waiting room service. The client kept no cookies, so the redirects looped, and the check stopped there. The maintainer then supplied the text of that page: an index of documents (among them the online purchase conditions, the rules for spectators, the myUCI programme and prize competitions). The documents themselves were not read, and the index names no terms for the use of the website. Reading them would not remove the following objection. The legacy documentation gives the reason for using the backend (scraper `architecture.md`): "il sito `ucicinemas.it` è protetto da Cloudflare WAF; il backend Cloud Run non lo è" (the website is protected by the Cloudflare web application firewall, the backend is not). NFR-07 does not allow circumventing anti-bot protections.
 
@@ -200,3 +201,5 @@ Meaning of the results:
 - **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** the condition "personal use only" above conflicts with a public site. It must be reviewed before the site is published.
 - **TMDB:** its terms must be read again for a public site before it is published.
 - **Every other cinema:** its terms are checked before its connector is built.
+
+**Owner decision (2026-12-15): Cinegatti (Méliès, Sant'Angelo, Carpine) and Caporali are only listed.** The site shows them on the list and on the map with a link to their own website, without showtimes. They have no connector: NFR-07 does not allow circumventing anti-bot protections, and their terms were not read. This replaces "no decision" above for Cinegatti. A connector can be built if the operators authorize it.

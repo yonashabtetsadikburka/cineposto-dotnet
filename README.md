@@ -16,7 +16,8 @@ TODO: add a one-paragraph project summary once the scope is final.
 
 ## Project status
 
-Early stage. The Domain, seven cinema connectors for fourteen cinemas, a
+Early stage. The Domain, seven cinema connectors for fourteen cinemas (four more
+are only listed, with a link to their website), a
 minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
 exist yet.

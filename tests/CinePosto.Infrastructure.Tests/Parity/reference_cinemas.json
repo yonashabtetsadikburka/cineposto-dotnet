@@ -98,5 +98,45 @@
     "lat": 42.7347318,
     "lon": 12.7368038,
     "website": "https://cinemasalafrau.it"
+  },
+  "cinema-melies": {
+    "name": "Nuovo Cinema Méliès",
+    "address": "Via della Viola 1, 06122 Perugia PG",
+    "city": "Perugia",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.111615,
+    "lon": 12.392027,
+    "website": "https://www.cinegatti.it/sale/cinema-melies/"
+  },
+  "sant-angelo-cinematografo": {
+    "name": "Sant'Angelo Cinematografo",
+    "address": "Via Lucida 6, 06122 Perugia PG",
+    "city": "Perugia",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.117312,
+    "lon": 12.388545,
+    "website": "https://www.cinegatti.it/sale/cinema-sant-angelo/"
+  },
+  "nuovo-cinema-carpine": {
+    "name": "Nuovo Cinema Carpine",
+    "address": "Piazzale Giacomo Matteotti, 06063 Magione PG",
+    "city": "Magione",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.142613,
+    "lon": 12.203699,
+    "website": "https://www.cinegatti.it/sale/nuovo-cinema-carpine/"
+  },
+  "cinema-caporali": {
+    "name": "Nuovo Cinema Caporali",
+    "address": "Piazzetta San Domenico 1, 06061 Castiglione del Lago PG",
+    "city": "Castiglione del Lago",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.1267154,
+    "lon": 12.0526383,
+    "website": "https://www.nuovocinemacaporali.it"
   }
 }
