@@ -2,7 +2,7 @@
   "films": [
     {
       "title": "Vapore 0",
-      "title_normalized": "Vapore",
+      "title_normalized": "Vapore 0",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -24,7 +24,7 @@
     },
     {
       "title": "Vapore 1",
-      "title_normalized": "Vapore",
+      "title_normalized": "Vapore 1",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -46,7 +46,7 @@
     },
     {
       "title": "Vapore 2",
-      "title_normalized": "Vapore",
+      "title_normalized": "Vapore 2",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -68,7 +68,7 @@
     },
     {
       "title": "Vapore 3",
-      "title_normalized": "Vapore",
+      "title_normalized": "Vapore 3",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -90,7 +90,7 @@
     },
     {
       "title": "Vapore 4",
-      "title_normalized": "Vapore",
+      "title_normalized": "Vapore 4",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -112,7 +112,7 @@
     },
     {
       "title": "Vapore 5",
-      "title_normalized": "Vapore",
+      "title_normalized": "Vapore 5",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",

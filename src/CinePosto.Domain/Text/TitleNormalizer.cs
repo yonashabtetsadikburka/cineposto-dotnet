@@ -3,7 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace CinePosto.Domain.Text;
 
-/// <summary>Faithful port of the legacy Python title normalizer (parity first, see ADR 0002).</summary>
+/// <summary>Port of the legacy Python title normalizer (parity first, see ADR 0002).</summary>
+/// <remarks>
+/// Two deliberate changes: the number at the end of a title is kept, because "Toy Story 4" is not "Toy Story", and a title
+/// that is only a year ("1917") is kept too, instead of becoming empty.
+/// </remarks>
 public static partial class TitleNormalizer
 {
     /// <summary>Normalizes a scraped film title for display and comparison.</summary>
@@ -29,7 +33,8 @@ public static partial class TitleNormalizer
         }
 
         t = RieditionSuffix().Replace(t, string.Empty).Trim();
-        t = YearSuffix().Replace(t, string.Empty).Trim();
+        string withoutYear = YearSuffix().Replace(t, string.Empty).Trim();
+        t = withoutYear.Length > 0 ? withoutYear : t;
         t = CASuffix().Replace(t, string.Empty).Trim();
         t = AndWord().Replace(t, string.Empty).Trim();
         t = FranchisePrefixes().Replace(t, string.Empty).Trim();
@@ -37,11 +42,6 @@ public static partial class TitleNormalizer
         t = CollapseWhitespace().Replace(t, " ");
 
         t = t.Trim(' ', '.', ',', ';', ':', '!', '?', '-', '–', '—');
-
-        if (t.Length > 0 && t[^1] is not ')' and not ']' and not '}')
-        {
-            t = t.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Trim(' ', '.', ',', ';', ':', '!', '?', '-', '–', '—');
-        }
 
         return t;
     }

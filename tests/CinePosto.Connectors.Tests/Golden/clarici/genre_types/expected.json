@@ -2,7 +2,7 @@
   "films": [
     {
       "title": "Genere 0",
-      "title_normalized": "Genere",
+      "title_normalized": "Genere 0",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -25,7 +25,7 @@
     },
     {
       "title": "Genere 1",
-      "title_normalized": "Genere",
+      "title_normalized": "Genere 1",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -47,7 +47,7 @@
     },
     {
       "title": "Genere 2",
-      "title_normalized": "Genere",
+      "title_normalized": "Genere 2",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -67,7 +67,7 @@
     },
     {
       "title": "Genere 3",
-      "title_normalized": "Genere",
+      "title_normalized": "Genere 3",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -89,7 +89,7 @@
     },
     {
       "title": "Genere 4",
-      "title_normalized": "Genere",
+      "title_normalized": "Genere 4",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
