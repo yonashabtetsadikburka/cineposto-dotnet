@@ -1,0 +1,24 @@
+{
+  "films": [
+    {
+      "title": "Evento Unico",
+      "title_normalized": "Evento Unico",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "21:15"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

@@ -328,5 +328,43 @@ public sealed class FixtureTests
 
     internal static string TheSpaceFixtureDirectory(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "thespace", name);
 
+    [Fact]
+    public void LoadPages_ReadsEveryPageByAddress()
+    {
+        Dictionary<string, FixtureResponse> pages = PageFixtureCase.Load(PageFixtureDirectory("window"));
+
+        Assert.Contains("https://cinemazenith.it/", pages.Keys);
+        Assert.Contains("https://www.16noniassisi.it/programmazione/", pages.Keys);
+        Assert.Throws<InvalidOperationException>(() => PageFixtureCase.Load(PageFixtureDirectory("does-not-exist")));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("{\"pages\": [5]}")]
+    [InlineData("{\"pages\": [{\"body\": \"a.html\"}]}")]
+    [InlineData("{\"pages\": [{\"url\": \"/a\", \"body\": \"a.html\"}]}")]
+    [InlineData("{\"pages\": [{\"url\": \"file:///a\", \"body\": \"a.html\"}]}")]
+    [InlineData("{\"pages\": [{\"url\": \"https://example.test/\", \"body\": \"../a.html\"}]}")]
+    [InlineData("{\"pages\": [{\"url\": \"https://example.test/\", \"body\": \"a.html\"}, {\"url\": \"https://example.test\", \"body\": \"a.html\"}]}")]
+    public void LoadPages_RejectsAnUnusableCase(string paramsJson)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "params.json"), paramsJson);
+            File.WriteAllText(Path.Combine(directory, "a.html"), "<p></p>");
+
+            Assert.Throws<InvalidOperationException>(() => PageFixtureCase.Load(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    internal static string PageFixtureDirectory(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "pages", name);
+
     internal static string TmdbFixtureDirectory(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "tmdb_fixtures", name);
 }

@@ -16,8 +16,8 @@ TODO: add a one-paragraph project summary once the scope is final.
 
 ## Project status
 
-Early stage. The Domain, three cinema connectors (Clarici, UCI and The Space,
-for five cinemas), a minimal Scraper, a minimal API and a web frontend exist,
+Early stage. The Domain, four cinema connectors (Clarici, UCI, The Space and
+a shared one for the websites with schema.org data, for eleven cinemas), a minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
 exist yet.
 
@@ -26,6 +26,7 @@ exist yet.
 - [x] First cinema connector (Clarici: Politeama and Supercinema in Foligno)
 - [x] Second cinema connector (UCI)
 - [x] Third cinema connector (The Space, Corciano and Terni; saved responses only)
+- [x] Fourth cinema connector (websites that mark up their showtimes with schema.org: Zenith, Esperia, Concordia, Castello, Nido dell'Aquila, Ridotto)
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)
@@ -118,7 +119,8 @@ is deployed to Azure. You need Docker with the Compose plugin
    `tests/CinePosto.Connectors.Tests/Golden` (mounted read-only) and never
    uses the network. It reads one saved case per source:
    `SCRAPER_CLARICI_FIXTURES_CASE`, `SCRAPER_UCI_FIXTURES_CASE`,
-   `SCRAPER_THESPACE_FIXTURES_CASE` (a folder with one case per venue) and
+   `SCRAPER_THESPACE_FIXTURES_CASE` (a folder with one case per venue),
+   `SCRAPER_PAGES_FIXTURES_CASE` (the pages of the other cinemas) and
    `SCRAPER_TMDB_FIXTURES_CASE` (film backdrops, no token needed). The days of
    the run come from the Clarici case, and the cinema cases cover the same days.
    The database is created or migrated automatically.

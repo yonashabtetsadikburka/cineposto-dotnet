@@ -81,8 +81,90 @@ public static class CinemaCatalog
         Chain = CinemaChains.TheSpace,
     };
 
+    /// <summary>Cinema Zenith, in Perugia.</summary>
+    public static Cinema Zenith { get; } = new()
+    {
+        Slug = "cinema-zenith",
+        Name = "Cinema Zenith",
+        City = "Perugia",
+        Address = "Via Benedetto Bonfigli, 5, 06126 Perugia PG",
+        Province = "Perugia",
+        Latitude = 43.10421,
+        Longitude = 12.39403,
+        Website = "https://cinemazenith.it",
+    };
+
+    /// <summary>Cinema Esperia, in Bastia Umbra.</summary>
+    public static Cinema Esperia { get; } = new()
+    {
+        Slug = "cinema-esperia",
+        Name = "Cinema Esperia",
+        City = "Bastia Umbra",
+        Address = "Via Roma 25, 06083 Bastia Umbra PG",
+        Province = "Perugia",
+        Latitude = 43.067976,
+        Longitude = 12.551408,
+        Website = "https://www.cinemaesperiabastia.it",
+    };
+
+    /// <summary>Cinema Teatro Concordia, in Marsciano.</summary>
+    public static Cinema Concordia { get; } = new()
+    {
+        Slug = "cinema-teatro-concordia",
+        Name = "Cinema Teatro Concordia",
+        City = "Marsciano",
+        Address = "Largo Carlo Goldoni 9, 06055 Marsciano PG",
+        Province = "Perugia",
+        Latitude = 42.90966,
+        Longitude = 12.33726,
+        Website = "https://www.cineconcordia.it",
+    };
+
+    /// <summary>Nuovo Cinema Castello, in Città di Castello.</summary>
+    public static Cinema Castello { get; } = new()
+    {
+        Slug = "nuovo-cinema-castello",
+        Name = "Nuovo Cinema Castello",
+        City = "Città di Castello",
+        Address = "Piazza Gioberti, 06012 Città di Castello PG",
+        Province = "Perugia",
+        Latitude = 43.45808,
+        Longitude = 12.24147,
+        Website = "https://www.nuovocinemacastello.it",
+    };
+
+    /// <summary>Cinema Nido dell'Aquila, in Todi.</summary>
+    public static Cinema NidoDellAquila { get; } = new()
+    {
+        Slug = "cinema-nido-dell-aquila",
+        Name = "Cinema Nido dell'Aquila",
+        City = "Todi",
+        Address = "Via Paolo Rolli 12, 06059 Todi PG",
+        Province = "Perugia",
+        Latitude = 42.783265,
+        Longitude = 12.404545,
+        Website = "https://www.cinemanidodellaquila.it",
+    };
+
+    /// <summary>Cinema al Ridotto, in Assisi.</summary>
+    public static Cinema RidottoAssisi { get; } = new()
+    {
+        Slug = "cinema-ridotto-assisi",
+        Name = "Cinema al Ridotto",
+        City = "Assisi",
+        Address = "Ridotto del Teatro Comunale Metastasio, Piazzetta Verdi, 06081 Assisi PG",
+        Province = "Perugia",
+        Latitude = 43.071598,
+        Longitude = 12.6123285,
+        Website = "https://www.16noniassisi.it",
+    };
+
     /// <summary>All cinemas that have a connector.</summary>
-    public static IReadOnlyList<Cinema> All { get; } = [Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni];
+    public static IReadOnlyList<Cinema> All { get; } =
+    [
+        Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
+        Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
+    ];
 
     /// <summary>Finds a cinema by slug, or returns <see langword="null"/> when no connector exists for it.</summary>
     public static Cinema? Find(string slug)

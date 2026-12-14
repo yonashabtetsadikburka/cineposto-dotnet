@@ -40,8 +40,8 @@ $ErrorActionPreference = 'Continue'
 
 Push-Location (Join-Path $PSScriptRoot '..')
 
-# Five cinemas. Supercinema has nothing here, "Nebbia sul Lago" is in all the others and "La Mappa di Vetro" in both venues of The Space: 4 films.
-$ExpectedCounts = '{"cinemas":5,"films":4,"showings":10}'
+# Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
+$ExpectedCounts = '{"cinemas":11,"films":4,"showings":19}'
 $Started = Get-Date
 $script:Base = ''
 # The compose service whose logs are shown when a check of Test-Data fails.
@@ -50,7 +50,7 @@ $script:Service = 'api'
 # Names of the environment variables this script sets. Their original values are restored at the end, because
 # `$env:` changes would otherwise stay in the caller's session.
 $ManagedVariables = @(
-    'COMPOSE_PROJECT_NAME', 'WEB_PORT', 'API_ADMIN_PORT', 'CINEPOSTO_ALLOW_INDEXING', 'CINEPOSTO_PUBLIC_BASE_URL', 'SCRAPER_MODE', 'SCRAPER_CINEMAS', 'SCRAPER_CLARICI_FIXTURES_CASE', 'SCRAPER_UCI_FIXTURES_CASE', 'SCRAPER_THESPACE_FIXTURES_CASE', 'SCRAPER_TMDB_FIXTURES_CASE', 'TMDB_READ_TOKEN', 'FIXTURES_DIR',
+    'COMPOSE_PROJECT_NAME', 'WEB_PORT', 'API_ADMIN_PORT', 'CINEPOSTO_ALLOW_INDEXING', 'CINEPOSTO_PUBLIC_BASE_URL', 'SCRAPER_MODE', 'SCRAPER_CINEMAS', 'SCRAPER_CLARICI_FIXTURES_CASE', 'SCRAPER_UCI_FIXTURES_CASE', 'SCRAPER_THESPACE_FIXTURES_CASE', 'SCRAPER_PAGES_FIXTURES_CASE', 'SCRAPER_TMDB_FIXTURES_CASE', 'TMDB_READ_TOKEN', 'FIXTURES_DIR',
     'CINEPOSTO_DB_PATH', 'SCRAPER_USER_AGENT', 'SCRAPER_HTTP_TIMEOUT_SECONDS', 'ADMIN_TOKEN'
 )
 
@@ -141,6 +141,7 @@ function Invoke-Smoke {
     $env:SCRAPER_CLARICI_FIXTURES_CASE = 'settings_valid'
     $env:SCRAPER_UCI_FIXTURES_CASE = 'eight_day_window'
     $env:SCRAPER_THESPACE_FIXTURES_CASE = 'eight_day_window'
+    $env:SCRAPER_PAGES_FIXTURES_CASE = 'window'
     $env:SCRAPER_TMDB_FIXTURES_CASE = 'window'
     # A placeholder, so that a real token in .env is never passed to these containers. Fixtures mode does not read it.
     $env:TMDB_READ_TOKEN = 'not-used-in-fixtures'
@@ -196,6 +197,7 @@ function Invoke-Smoke {
     Write-Host $scrape.Output
     if ($scrape.ExitCode -ne 0) { Stop-Smoke 14 'api' "the scraper exited with code $($scrape.ExitCode)" $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=clarici-foligno mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for clarici-foligno' $scrape.Output }
+    if (-not $scrape.Output.Contains('cinema=cinema-zenith mode=fixtures films=1 showings=2 errors=0')) { Stop-Smoke 14 'api' 'the scraper did not read the page of cinema-zenith' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=uci-perugia mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for uci-perugia' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=the-space-corciano mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-corciano' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=the-space-terni mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-terni' $scrape.Output }

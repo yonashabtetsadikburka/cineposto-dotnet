@@ -1,0 +1,35 @@
+{
+  "today": "2026-09-22",
+  "dates": [
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-25",
+    "2026-09-26",
+    "2026-09-27",
+    "2026-09-28",
+    "2026-09-29"
+  ],
+  "pages": [
+    {
+      "url": "https://cinemazenith.it/",
+      "status": 200,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://cinemazenith.it/film/nebbia-sul-lago/",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cineconcordia.it/",
+      "status": 200,
+      "body": "page_2.html"
+    },
+    {
+      "url": "https://www.cineconcordia.it/films/nebbia-sul-lago/",
+      "status": 403,
+      "body": "page_3.html"
+    }
+  ]
+}

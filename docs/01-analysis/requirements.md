@@ -23,7 +23,7 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 | Connector | Source type | Venues |
 |---|---|---|
 | Clarici | Structured JSON | Foligno (Politeama, Supercinema) |
-| Zenith | Static HTML (weekly table) | Perugia |
+| schema.org pages | HTML with schema.org data (JSON-LD or microdata), one shared connector | Perugia (Zenith), Bastia Umbra (Esperia), Marsciano (Concordia), Città di Castello (Castello), Todi (Nido dell'Aquila), Assisi (Ridotto) |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
 The Space runs on saved responses only: the public site lists its venues without showtimes (see section 9, decision of 2026-12-14).
@@ -157,12 +157,23 @@ Meaning of the results:
 | PostModernissimo (`postmodernissimo.com`) | No rule | [Terms](https://www.postmodernissimo.com/termini-e-condizioni), updated 2025-01-13: tickets, conduct, privacy, liability | No restriction found |
 | Clarici (`cinemaclarici.it`, Politeama and Supercinema) | Disallows only `/kubrick/` | [Online purchase terms](https://www.cinemaclarici.it/condizioni-acquisti) | No restriction found |
 | Cinema Esperia (`cinemaesperiabastia.it`) | Allows everything | Privacy statement only: the page sitemap lists no terms page | No terms of use found |
+| Concordia (`cineconcordia.it`) | Allows everything | Privacy policy only: the page sitemap lists no terms page | No terms of use found |
+| Nuovo Cinema Castello (`nuovocinemacastello.it`) | Disallows only `/wp-admin/` | [Terms](https://www.nuovocinemacastello.it/termini-e-condizioni/), updated 2026-01-01: online booking and purchase | No restriction found |
+| Nido dell'Aquila (`cinemanidodellaquila.it`) | Allows everything | Privacy policy only: the page sitemap lists no terms page | No terms of use found |
+| Ridotto, Assisi (`16noniassisi.it`) | Allows everything | Privacy and cookie page only: the page sitemap lists no terms page | No terms of use found |
+| Metropolis (`cinemametropolis.it`) | Allows everything | Privacy policy only: the page sitemap lists no terms page | No terms of use found |
+| Astra, Gubbio (`cinemaastra.com`) | Allows everything | None: the page sitemap lists no legal page | No terms of use found |
+| Sala Frau (`cinemasalafrau.it`) | Allows everything | None: the page sitemap lists no legal page | No terms of use found |
+| Nuovo Cinema Caporali (`nuovocinemacaporali.it`) | Allows everything | None | Not checked |
 | Politeama Lucioli (`cinemapoliteamaterni.it`) | None (404) | Privacy policy only, supplied by the maintainer | No terms of use found |
 | Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked |
 | UCI (`ucicinemas.it` and its backend) | Website: disallows 3 technical paths. Backend: allows everything | Only the index of the `Regolamenti` page, supplied by the maintainer | Not cleared |
 
 - **Zenith and PostModernissimo:** both texts were read in full.
 - **Clarici:** the page is drawn by JavaScript, so its text was taken from the static script of the site, which was downloaded and not run. The text was searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions, and was not read in full. The prohibitions found are about conduct in the cinema. `robots.txt` does not disallow `/backend/`, which the connector reads. Nothing else in the script was used.
+- **Concordia, Castello, Nido dell'Aquila, Ridotto, Metropolis, Astra, Sala Frau and Caporali (2026-12-14):** only `robots.txt`, the sitemaps and the legal pages were requested, with the default User-Agent of curl. The terms of Castello were read in full: they are those of Zenith, which runs the cinema. The privacy pages were searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions. The footer of the Ridotto page reserves all rights ("Tutti i diritti riservati"), which is not a clause on automated access.
+- **Caporali:** after `robots.txt` the server broke the TLS handshake, again in a second attempt, so its list of pages was not read. Its connector waits for the check.
+- **Cinema Esperia (2026-12-14):** the venue is open. The home page saved by the Python project of the maintainer on 2026-12-03 lists five films.
 - **Cinema Esperia:** the sitemap lists a page named `chiusura-cinema` ("cinema closure"), which was not opened. Check that the venue is open before building its connector.
 - **Politeama Lucioli:** `sitemap.xml` answers 404 too. The search found only a cookie policy hosted by iubenda, and the matching iubenda address for terms answers 404. The maintainer then supplied the short version of the privacy policy of the site (iubenda, last updated 2026-07-08): it has no clause on reusing the content or on automated access. No terms of use were supplied. The check did not request the home page, so whether it links another legal page is still to be confirmed.
 - **Cinegatti:** `robots.txt` redirects to `www.cinegatti.it`, where the TLS handshake failed twice with curl. The browser of the maintainer could not reach the site either (2026-11-28). Search results show pages of that site, but they can be old. NFR-07 asks for the check before a source is added, so it stays open.
