@@ -468,9 +468,10 @@ public sealed class SqliteShowtimeStoreTests
         {
             await using (CinePostoDbContext context = CinePostoDatabase.CreateContext(Path.Combine(directory, "old.db")))
             {
-                // A database at the migration before chains, with the cinemas of the catalog in it.
+                // A database at the migration before chains, with the cinemas that the catalog had then.
                 await context.GetService<IMigrator>().MigrateAsync("20261208134613_AddFilmSlug");
-                foreach (Cinema cinema in CinemaCatalog.All)
+                Cinema[] known = [CinemaCatalog.Clarici, CinemaCatalog.UciPerugia, CinemaCatalog.TheSpaceCorciano, CinemaCatalog.TheSpaceTerni];
+                foreach (Cinema cinema in known)
                 {
                     await context.Database.ExecuteSqlAsync(
                         $"INSERT INTO cinemas (Slug, Name, City, Address, Region, Latitude, Longitude) VALUES ({cinema.Slug}, {cinema.Name}, {cinema.City}, {cinema.Address}, {cinema.Region}, {cinema.Latitude}, {cinema.Longitude})");
@@ -480,7 +481,7 @@ public sealed class SqliteShowtimeStoreTests
                 IReadOnlyList<Cinema> stored = await new SqliteShowtimeStore(context).GetCinemasAsync(CancellationToken.None);
 
                 Assert.Equal(
-                    CinemaCatalog.All.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain, c.Province)),
+                    known.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain, c.Province)),
                     stored.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => (c.Slug, c.Chain, c.Province)));
                 Assert.All(stored, c => Assert.Null(c.ShowingsUpdatedAt));
             }

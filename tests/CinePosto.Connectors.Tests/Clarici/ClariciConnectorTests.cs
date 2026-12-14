@@ -15,7 +15,19 @@ public class ClariciConnectorTests
 
     [Theory]
     [MemberData(nameof(GoldenCases))]
-    public async Task ScrapeAsync_MatchesGoldenCase(string caseName)
+    public Task ScrapeAsync_MatchesGoldenCase(string caseName) => MatchesAsync(caseName, new ClariciOptions(), "expected.json");
+
+    /// <summary>The other venue of the same files: what the legacy code gives when it reads "Supercinema".</summary>
+    [Theory]
+    [InlineData("two_venues")]
+    [InlineData("settings_valid")]
+    [InlineData("json_string")]
+    [InlineData("movies_body_not_json")]
+    [InlineData("movies_http500")]
+    public Task ScrapeAsync_AtSupercinema_MatchesGoldenCase(string caseName) =>
+        MatchesAsync(caseName, new ClariciOptions().AtSupercinema(), "expected_supercinema.json");
+
+    private static async Task MatchesAsync(string caseName, ClariciOptions venue, string expectedFile)
     {
         string caseDir = Path.Combine(AppContext.BaseDirectory, GoldenRoot, caseName);
         using JsonDocument paramsDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(caseDir, "params.json")));
@@ -42,7 +54,7 @@ public class ClariciConnectorTests
             settingsBody = File.ReadAllText(settingsPath);
         }
 
-        ClariciOptions options = new()
+        ClariciOptions options = venue with
         {
             MoviesUrl = "https://test.local/movies.json",
             SettingsUrl = "https://test.local/settings.json",
@@ -53,7 +65,7 @@ public class ClariciConnectorTests
 
         Domain.Models.ScrapeResult actual = await connector.ScrapeAsync(today, dates, CancellationToken.None);
 
-        using JsonDocument expectedDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(caseDir, "expected.json")));
+        using JsonDocument expectedDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(caseDir, expectedFile)));
         JsonElement expectedRoot = expectedDoc.RootElement;
 
         JsonElement.ArrayEnumerator expectedFilms = expectedRoot.GetProperty("films").EnumerateArray();
@@ -83,6 +95,7 @@ public class ClariciConnectorTests
             foreach (JsonElement expectedShowing in expectedShowings)
             {
                 Domain.Models.ScrapedShowing actualShowing = actualFilm.Showings[showingIndex++];
+                Assert.Equal(venue.CinemaSlug, actualShowing.CinemaSlug);
                 Assert.Equal(expectedShowing.GetProperty("date").GetString(), actualShowing.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                 Assert.Equal(
                     expectedShowing.GetProperty("times").EnumerateArray().Select(e => e.GetString()!).ToList(),

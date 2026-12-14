@@ -40,8 +40,8 @@ $ErrorActionPreference = 'Continue'
 
 Push-Location (Join-Path $PSScriptRoot '..')
 
-# Four cinemas. "Nebbia sul Lago" is in all of them and "La Mappa di Vetro" in both venues of The Space: 4 films.
-$ExpectedCounts = '{"cinemas":4,"films":4,"showings":10}'
+# Five cinemas. Supercinema has nothing here, "Nebbia sul Lago" is in all the others and "La Mappa di Vetro" in both venues of The Space: 4 films.
+$ExpectedCounts = '{"cinemas":5,"films":4,"showings":10}'
 $Started = Get-Date
 $script:Base = ''
 # The compose service whose logs are shown when a check of Test-Data fails.

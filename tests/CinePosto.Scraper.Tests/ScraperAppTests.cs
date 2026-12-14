@@ -16,10 +16,10 @@ public sealed class ScraperAppTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
 
     /// <summary>
-    /// What the saved responses of all four cinemas give. "Nebbia sul Lago" is in all of them and
-    /// "La Mappa di Vetro" in both venues of The Space, so there are 4 films.
+    /// What the saved responses of all five cinemas give. Supercinema has nothing in them, "Nebbia sul Lago" is in all the
+    /// others and "La Mappa di Vetro" in both venues of The Space, so there are 4 films.
     /// </summary>
-    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 4, Films = 4, Showings = 10 };
+    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 5, Films = 4, Showings = 10 };
 
     private string DatabasePath => Path.Combine(_directory, "scraper.db");
 
@@ -190,7 +190,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(1, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 4, Films = 3, Showings = 8 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 5, Films = 3, Showings = 8 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(0, exit);
         Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
-        Assert.Equal(new DatasetInfo { Cinemas = 4, Films = 2, Showings = 2 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 5, Films = 2, Showings = 2 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -208,6 +208,17 @@ public sealed class ScraperAppTests : IDisposable
     {
         Assert.Equal(["the-space-corciano", "the-space-terni", "uci-perugia"], ConnectorRegistry.WithoutShowtimes(ScraperMode.Live).Order(StringComparer.Ordinal));
         Assert.Empty(ConnectorRegistry.WithoutShowtimes(ScraperMode.Fixtures));
+    }
+
+    [Fact]
+    public async Task Run_WithBothVenuesOfClarici_KeepsTheirShowingsApart_AndSharesTheFilms()
+    {
+        (int exit, string output, _) = await RunAsync("two_venues", cinemas: "clarici-foligno,multisala-supercinema-clarici");
+
+        Assert.Equal(0, exit);
+        Assert.Contains("cinema=clarici-foligno mode=fixtures films=3 showings=3 errors=0", output);
+        Assert.Contains("cinema=multisala-supercinema-clarici mode=fixtures films=3 showings=4 errors=0", output);
+        Assert.Equal(new DatasetInfo { Cinemas = 5, Films = 4, Showings = 7 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -309,7 +320,7 @@ public sealed class ScraperAppTests : IDisposable
             client, TimeProvider.System, new ClariciOptions(), new UciOptions(), TheSpaceOptions.Corciano, TheSpaceOptions.Terni);
 
         string[] slugs = [.. registrations.Select(r => r.Connector.CinemaSlug)];
-        Assert.Equal(new[] { "clarici-foligno", "uci-perugia", "the-space-corciano", "the-space-terni" }, slugs);
+        Assert.Equal(new[] { "clarici-foligno", "multisala-supercinema-clarici", "uci-perugia", "the-space-corciano", "the-space-terni" }, slugs);
         Assert.Equal(slugs.Length, slugs.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(CinemaCatalog.All.Select(c => c.Slug).Order(StringComparer.Ordinal), slugs.Order(StringComparer.Ordinal));
         Assert.All(registrations, r => Assert.Same(CinemaCatalog.Find(r.Connector.CinemaSlug), r.Cinema));

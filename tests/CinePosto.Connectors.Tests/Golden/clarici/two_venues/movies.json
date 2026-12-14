@@ -1,0 +1,62 @@
+[
+  {
+    "id": "sintetico",
+    "title": "Nebbia sul Lago",
+    "duration": 100,
+    "director": "Regia Inventata",
+    "genre": [
+      "Fantasia Sintetica"
+    ],
+    "description": "Trama inventata per i test.",
+    "image": "https://example.test/p.jpg",
+    "backdrop": "https://example.test/b.jpg",
+    "isVisible": true,
+    "cinemas": {
+      "Politeama": [
+        "Mar 22/09: 20:00"
+      ],
+      "Supercinema": [
+        "Mar 22/09: 17:30 21:30",
+        "Mer 23/09: 18:00(5€)"
+      ]
+    }
+  },
+  {
+    "id": "sintetico",
+    "title": "Solo Politeama Sintetico",
+    "duration": 100,
+    "director": "Regia Inventata",
+    "genre": [
+      "Fantasia Sintetica"
+    ],
+    "description": "Trama inventata per i test.",
+    "image": "https://example.test/p.jpg",
+    "backdrop": "https://example.test/b.jpg",
+    "isVisible": true,
+    "cinemas": {
+      "Politeama": [
+        "Gio 24/09: 19:15(4K)"
+      ],
+      "Supercinema": []
+    }
+  },
+  {
+    "id": "sintetico",
+    "title": "Solo Supercinema Sintetico",
+    "duration": 100,
+    "director": "Regia Inventata",
+    "genre": [
+      "Fantasia Sintetica"
+    ],
+    "description": "Trama inventata per i test.",
+    "image": "https://example.test/p.jpg",
+    "backdrop": null,
+    "isVisible": true,
+    "cinemas": {
+      "Supercinema": [
+        "Gio 24/09: 21:00"
+      ]
+    },
+    "isVO": true
+  }
+]

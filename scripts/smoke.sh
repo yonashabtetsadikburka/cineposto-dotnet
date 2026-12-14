@@ -58,8 +58,8 @@ API="http://127.0.0.1:${API_ADMIN_PORT}"
 WEB="http://127.0.0.1:${WEB_PORT}"
 # get and expect_data call the api unless BASE is set to the web app.
 BASE="$API"
-# Four cinemas. "Nebbia sul Lago" is in all of them and "La Mappa di Vetro" in both venues of The Space: 4 films.
-EXPECTED_COUNTS='{"cinemas":4,"films":4,"showings":10}'
+# Five cinemas. Supercinema has nothing here, "Nebbia sul Lago" is in all the others and "La Mappa di Vetro" in both venues of The Space: 4 films.
+EXPECTED_COUNTS='{"cinemas":5,"films":4,"showings":10}'
 STARTED=$SECONDS
 HTTP_STATUS=""
 HTTP_BODY=""
