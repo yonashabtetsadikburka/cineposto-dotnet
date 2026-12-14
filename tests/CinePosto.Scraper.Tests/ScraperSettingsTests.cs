@@ -34,7 +34,7 @@ public sealed class ScraperSettingsTests
     [Fact]
     public void TryParse_Live_NeedsNoFixtures_AndUsesDefaults()
     {
-        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "LIVE")), out ScraperSettings? settings, out _);
+        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "LIVE"), ("SCRAPER_CINEMAS", "clarici-foligno")), out ScraperSettings? settings, out _);
 
         Assert.True(ok);
         Assert.Equal(ScraperMode.Live, settings!.Mode);
@@ -45,7 +45,7 @@ public sealed class ScraperSettingsTests
     [Fact]
     public void TryParse_UsesTheConfiguredUserAgent()
     {
-        ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_USER_AGENT", "Custom/1.0")), out ScraperSettings? settings, out _);
+        ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("SCRAPER_USER_AGENT", "Custom/1.0")), out ScraperSettings? settings, out _);
 
         Assert.Equal("Custom/1.0", settings!.UserAgent);
     }
@@ -132,7 +132,7 @@ public sealed class ScraperSettingsTests
     [InlineData("  placeholder.not-a_token  ", "placeholder.not-a_token")]
     public void TryParse_Live_ReadsTheOptionalTmdbToken(string? value, string? expected)
     {
-        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("TMDB_READ_TOKEN", value)), out ScraperSettings? settings, out _);
+        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("TMDB_READ_TOKEN", value)), out ScraperSettings? settings, out _);
 
         Assert.True(ok);
         Assert.Equal(expected, settings!.TmdbReadToken);
@@ -144,7 +144,7 @@ public sealed class ScraperSettingsTests
     [InlineData("\"quoted\"")]
     public void TryParse_RejectsATokenThatCannotBeOne_WithoutRepeatingIt(string value)
     {
-        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("TMDB_READ_TOKEN", value)), out _, out string? error);
+        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("TMDB_READ_TOKEN", value)), out _, out string? error);
 
         Assert.False(ok);
         Assert.Contains("TMDB_READ_TOKEN", error);
@@ -154,7 +154,7 @@ public sealed class ScraperSettingsTests
     [Fact]
     public void ToString_NeverContainsTheToken()
     {
-        ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("TMDB_READ_TOKEN", "placeholder-not-a-token")), out ScraperSettings? settings, out _);
+        ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("TMDB_READ_TOKEN", "placeholder-not-a-token")), out ScraperSettings? settings, out _);
 
         Assert.DoesNotContain("placeholder-not-a-token", settings!.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("placeholder-not-a-token", $"{settings}", StringComparison.Ordinal);
@@ -191,11 +191,76 @@ public sealed class ScraperSettingsTests
     [InlineData("abc")]
     public void TryParse_RejectsAnInvalidTimeout(string timeout)
     {
-        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_HTTP_TIMEOUT_SECONDS", timeout)), out _, out string? error);
+        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("SCRAPER_HTTP_TIMEOUT_SECONDS", timeout)), out _, out string? error);
 
         Assert.False(ok);
         Assert.Contains("SCRAPER_HTTP_TIMEOUT_SECONDS", error);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" , ")]
+    public void TryParse_LiveWithoutCinemas_IsRejected(string? cinemas)
+    {
+        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", cinemas)), out ScraperSettings? settings, out string? error);
+
+        Assert.False(ok);
+        Assert.Null(settings);
+        Assert.Contains("SCRAPER_CINEMAS is required", error);
+    }
+
+    [Theory]
+    [InlineData("uci-perugia")]
+    [InlineData("clarici-foligno,uci-perugia")]
+    public void TryParse_LiveWithUci_IsRejected(string cinemas)
+    {
+        bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", cinemas)), out ScraperSettings? settings, out string? error);
+
+        Assert.False(ok);
+        Assert.Null(settings);
+        Assert.Contains("'uci-perugia', which must not run in live mode", error);
+    }
+
+    [Theory]
+    [InlineData("live")]
+    [InlineData("fixtures")]
+    public void TryParse_WithAnUnknownCinema_IsRejected_AndListsTheKnownOnes(string mode)
+    {
+        bool ok = ScraperSettings.TryParse(CinemasEnv(mode, "clarici-foligno,nowhere"), out ScraperSettings? settings, out string? error);
+
+        Assert.False(ok);
+        Assert.Null(settings);
+        Assert.Contains("'nowhere'", error);
+        Assert.Contains("the-space-terni", error);
+    }
+
+    [Fact]
+    public void TryParse_ReadsTheCinemas_WithSpacesAndRepetitions()
+    {
+        bool ok = ScraperSettings.TryParse(CinemasEnv("live", " clarici-foligno, the-space-terni ,,clarici-foligno"), out ScraperSettings? settings, out _);
+
+        Assert.True(ok);
+        Assert.Equal(["clarici-foligno", "the-space-terni"], settings!.Cinemas!.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void TryParse_Fixtures_AllowsUci_AndMeansAllCinemasWhenNoneIsNamed()
+    {
+        Assert.True(ScraperSettings.TryParse(CinemasEnv("fixtures", "uci-perugia"), out ScraperSettings? one, out _));
+        Assert.True(ScraperSettings.TryParse(CinemasEnv("fixtures", ""), out ScraperSettings? all, out _));
+
+        Assert.Equal(["uci-perugia"], one!.Cinemas!);
+        Assert.Null(all!.Cinemas);
+    }
+
+    private static Func<string, string?> CinemasEnv(string mode, string cinemas) => Env(
+        ("SCRAPER_MODE", mode),
+        ("SCRAPER_CINEMAS", cinemas),
+        ("SCRAPER_CLARICI_FIXTURES_DIR", "/fixtures/x"),
+        ("SCRAPER_UCI_FIXTURES_DIR", "/fixtures/uci/y"),
+        ("SCRAPER_THESPACE_FIXTURES_DIR", "/fixtures/thespace/z"),
+        ("SCRAPER_TMDB_FIXTURES_DIR", "/fixtures/tmdb_fixtures/w"));
 
     internal static Func<string, string?> Env(params (string Name, string? Value)[] values)
     {

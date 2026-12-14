@@ -29,6 +29,10 @@ public sealed class ScraperAppTests : IDisposable
         return output.Split('\n').Single(line => line.StartsWith($"cinema={slug} ", StringComparison.Ordinal));
     }
 
+    /// <summary>The cinemas that the scraper printed a summary line for.</summary>
+    private static string[] CinemasOf(string output) =>
+        [.. output.Split('\n').Where(line => line.StartsWith("cinema=", StringComparison.Ordinal)).Select(line => line.Split(' ')[0]["cinema=".Length..])];
+
     [Fact]
     public async Task Run_InFixturesMode_PopulatesTheDatabase()
     {
@@ -190,6 +194,48 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     [Fact]
+    public async Task Run_WithOneCinema_RunsAndStoresOnlyThatOne()
+    {
+        (int exit, string output, _) = await RunAsync("settings_valid", cinemas: "clarici-foligno");
+
+        Assert.Equal(0, exit);
+        Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
+        Assert.Equal(new DatasetInfo { Cinemas = 1, Films = 2, Showings = 2 }, await ReadInfoAsync());
+    }
+
+    [Fact]
+    public async Task Run_WithOneCinema_LeavesTheDataOfTheOthersUnchanged()
+    {
+        await RunAsync("settings_valid");
+
+        // UCI would fail with these responses: the run succeeds because it is not asked.
+        (int exit, string output, _) = await RunAsync("settings_valid", "eight_day_window_http500", cinemas: "clarici-foligno");
+
+        Assert.Equal(0, exit);
+        Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
+        Assert.Equal(AllCinemas, await ReadInfoAsync());
+    }
+
+    [Theory]
+    [InlineData(null, "SCRAPER_CINEMAS is required")]
+    [InlineData("uci-perugia", "must not run in live mode")]
+    public async Task Run_LiveWithoutAllowedCinemas_RefusesToStart(string? cinemas, string message)
+    {
+        StringWriter error = new();
+
+        int exit = await ScraperApp.RunAsync(
+            ScraperSettingsTests.Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", cinemas), ("CINEPOSTO_DB_PATH", DatabasePath)),
+            new StringWriter(),
+            error,
+            TimeProvider.System,
+            CancellationToken.None);
+
+        Assert.Equal(ScraperApp.ExitConfiguration, exit);
+        Assert.Contains(message, error.ToString());
+        Assert.False(File.Exists(DatabasePath));
+    }
+
+    [Fact]
     public async Task Run_WithoutAMode_RefusesToStart()
     {
         StringWriter error = new();
@@ -271,13 +317,14 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     private async Task<(int Exit, string Output, string Error)> RunAsync(
-        string fixture, string uciFixture = "eight_day_window", string theSpaceFixture = "eight_day_window", string? token = null)
+        string fixture, string uciFixture = "eight_day_window", string theSpaceFixture = "eight_day_window", string? token = null, string? cinemas = null)
     {
         StringWriter output = new();
         StringWriter error = new();
         int exit = await ScraperApp.RunAsync(
             ScraperSettingsTests.Env(
                 ("SCRAPER_MODE", "fixtures"),
+                ("SCRAPER_CINEMAS", cinemas),
                 ("SCRAPER_CLARICI_FIXTURES_DIR", FixtureTests.FixtureDirectory(fixture)),
                 ("SCRAPER_UCI_FIXTURES_DIR", FixtureTests.UciFixtureDirectory(uciFixture)),
                 ("SCRAPER_THESPACE_FIXTURES_DIR", FixtureTests.TheSpaceFixtureDirectory(theSpaceFixture)),

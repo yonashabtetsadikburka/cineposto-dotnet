@@ -81,6 +81,8 @@ services:
     environment:
       # fixtures reads the saved responses mounted below and never touches the network. live uses the real sites.
       SCRAPER_MODE: ${SCRAPER_MODE:-fixtures}
+      # The cinemas of the run, separated by commas. Empty: all of them in fixtures mode, an error in live mode.
+      SCRAPER_CINEMAS: ${SCRAPER_CINEMAS:-}
       # One saved case per connector. The days of the run come from the Clarici case; the others cover the same days.
       SCRAPER_CLARICI_FIXTURES_DIR: /fixtures/clarici/${SCRAPER_CLARICI_FIXTURES_CASE:-settings_valid}
       SCRAPER_UCI_FIXTURES_DIR: /fixtures/uci/${SCRAPER_UCI_FIXTURES_CASE:-eight_day_window}

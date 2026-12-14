@@ -170,7 +170,7 @@ Meaning of the results:
 
 **Owner decisions (2026-11-28).** They do not change the results of the checks.
 
-- **UCI:** the connector, its tests and its synthetic fixtures stay. UCI is not cleared and must not run in live mode. The scraper cannot leave a cinema out of a run yet, so live mode must not be run until it can.
+- **UCI:** the connector, its tests and its synthetic fixtures stay. UCI is not cleared and must not run in live mode. The scraper enforces it: live mode needs the list of cinemas in `SCRAPER_CINEMAS` and always refuses UCI.
 - **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** their connectors go ahead, and the owner accepts what the checks leave open. Conditions:
   - Personal use only.
   - Requests carry a User-Agent that identifies the project, never one that imitates a browser, and have a pause between them.
@@ -179,3 +179,10 @@ Meaning of the results:
   - Development and tests use synthetic fixtures only.
   - Before the Cinema Esperia connector is built, check that the venue is open.
 - **Cinegatti:** no decision. Its connector waits for the check.
+
+**Owner decision (2026-12-14): the site will be public.** It does not change the results of the checks.
+
+- **The Space Corciano, The Space Terni and UCI Perugia:** the public site lists them and shows them on the map with a link to their own website, without showtimes, until an authorization exists. Their collected data must never be in the public database.
+- **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** the condition "personal use only" above conflicts with a public site. It must be reviewed before the site is published.
+- **TMDB:** its terms must be read again for a public site before it is published.
+- **Every other cinema:** its terms are checked before its connector is built.
