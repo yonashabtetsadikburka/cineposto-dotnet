@@ -496,6 +496,40 @@ public sealed class SqliteShowtimeStoreTests
         }
     }
 
+    [Fact]
+    public async Task MigrateAsync_GivesItsOwnKeyToAStoredFilmWithANumber_SoThatItsRowIsNotTakenByAnother()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            await using CinePostoDbContext context = CinePostoDatabase.CreateContext(Path.Combine(directory, "numbers.db"));
+            await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+
+            // As they were stored before the correction, and one that is not concerned.
+            context.Films.AddRange(
+                new FilmEntity { Title = "Storia Sintetica 2", TitleNormalized = "Storia Sintetica", TitleKey = "storiasintetica", Slug = "storia-sintetica-2" },
+                new FilmEntity { Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago", TitleKey = "nebbiasullago", Slug = "nebbia-sul-lago" });
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+
+            await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+            await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+            await new SqliteShowtimeStore(context).SaveAsync(
+                CinemaCatalog.Clarici, ResultOf(MakeFilm("Storia Sintetica", ["20:00"]), MakeFilm("Storia Sintetica 2", ["21:00"])), CancellationToken.None);
+
+            context.ChangeTracker.Clear();
+            Assert.Equal(
+                [("storia-sintetica-2", "storiasintetica2"), ("nebbia-sul-lago", "nebbiasullago"), ("storia-sintetica", "storiasintetica")],
+                (await context.Films.OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Slug!, f.TitleKey)));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static ScrapeResult ResultOf(params ScrapedFilm[] films) => new() { Films = films };
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

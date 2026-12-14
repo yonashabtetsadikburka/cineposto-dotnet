@@ -2,7 +2,7 @@
   "films": [
     {
       "title": "Durata 0",
-      "title_normalized": "Durata",
+      "title_normalized": "Durata 0",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -24,7 +24,7 @@
     },
     {
       "title": "Durata 1",
-      "title_normalized": "Durata",
+      "title_normalized": "Durata 1",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -46,7 +46,7 @@
     },
     {
       "title": "Durata 2",
-      "title_normalized": "Durata",
+      "title_normalized": "Durata 2",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -68,7 +68,7 @@
     },
     {
       "title": "Durata 3",
-      "title_normalized": "Durata",
+      "title_normalized": "Durata 3",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
@@ -90,7 +90,7 @@
     },
     {
       "title": "Durata 4",
-      "title_normalized": "Durata",
+      "title_normalized": "Durata 4",
       "poster": "https://example.test/p.jpg",
       "backdrop": "https://example.test/b.jpg",
       "description": "Trama inventata per i test.",
