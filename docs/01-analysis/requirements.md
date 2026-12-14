@@ -26,7 +26,7 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 | Zenith | Static HTML (weekly table) | Perugia |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
-The Space is built for personal, non-public use only, as an exception to NFR-07 (see section 9).
+The Space runs on saved responses only: the public site lists its venues without showtimes (see section 9, decision of 2026-12-14).
 
 ### 3.2 After the MVP
 
@@ -182,7 +182,7 @@ Meaning of the results:
 
 **Owner decision (2026-12-14): the site will be public.** It does not change the results of the checks.
 
-- **The Space Corciano, The Space Terni and UCI Perugia:** the public site lists them and shows them on the map with a link to their own website, without showtimes, until an authorization exists. Their collected data must never be in the public database.
+- **The Space Corciano, The Space Terni and UCI Perugia:** the public site lists them and shows them on the map with a link to their own website, without showtimes, until an authorization exists. Their collected data must never be in the public database. The scraper enforces it: live mode refuses the three cinemas and deletes the showings stored for them. This replaces the decision of 2026-11-27 to run The Space for personal use.
 - **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** the condition "personal use only" above conflicts with a public site. It must be reviewed before the site is published.
 - **TMDB:** its terms must be read again for a public site before it is published.
 - **Every other cinema:** its terms are checked before its connector is built.

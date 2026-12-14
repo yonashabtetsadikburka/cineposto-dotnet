@@ -28,7 +28,7 @@ public sealed class CinemaModel(CatalogClient catalog, Translations translations
 
         Slug = cinema.Slug;
         Title = PageTitle(cinema.Name);
-        Description = T.Format("page.cinemaDescription", ("name", cinema.Name), ("city", cinema.City));
+        Description = T.Format(cinema.ShowtimesElsewhere is null ? "page.cinemaDescription" : "page.cinemaDescriptionNoTimes", ("name", cinema.Name), ("city", cinema.City));
         return Page();
     }
 }

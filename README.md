@@ -25,7 +25,7 @@ exist yet.
 - [x] Domain model (scraped models, title normalization, persistence abstractions)
 - [x] First cinema connector (Clarici)
 - [x] Second cinema connector (UCI)
-- [x] Third cinema connector (The Space, Corciano and Terni; personal use only)
+- [x] Third cinema connector (The Space, Corciano and Terni; saved responses only)
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)
@@ -191,7 +191,9 @@ Notes:
   empty, which means all of them.
 - **`SCRAPER_MODE=live` calls the real websites.** It starts only when
   `SCRAPER_CINEMAS` names the cinemas, for example `clarici-foligno`, and it
-  always refuses `uci-perugia`. UCI is not cleared: no terms of use were read,
+  always refuses `uci-perugia`, `the-space-corciano` and `the-space-terni`. The
+  site lists these three with a link to their own website, and a live run
+  deletes the showings that saved responses left for them. UCI is not cleared: no terms of use were read,
   and the legacy project used its undocumented backend API because the website
   is protected and the backend is not. That API can also change without notice.
   Section 9 of `docs/01-analysis/requirements.md` records the checks and
@@ -199,14 +201,15 @@ Notes:
   `robots.txt` of each source, and set `SCRAPER_USER_AGENT` to a value that
   identifies you, never one that imitates a browser. The mode has no default on
   purpose.
-- **The Space is for personal, non-public use only.** Its terms do not allow
-  copying or republishing the site's data without authorization. Section 9 of
-  `docs/01-analysis/requirements.md` records the check, the owner's decision and
-  its conditions. A deployment that includes this source must not be reachable
-  by other people. In live mode the connector asks for a guest session and then
-  for one day at a time, one second apart; the first failed or refused request
-  ends the run for that venue, and there is no browser fallback. It has never
-  been run against the real site.
+- **The Space runs on saved responses only.** Its terms do not allow copying or
+  republishing the site's data without authorization, and the site is meant to
+  be public. Section 9 of `docs/01-analysis/requirements.md` records the check
+  and the owner's decisions. The connector has never been run against the real
+  site.
+- **Every cinema of the catalog is listed after a run**, also those that were
+  not scraped. A cinema whose showtimes were never collected says "Orari sul
+  sito del cinema" instead of "nothing today". A public database must start
+  empty, so that no film of the saved responses is left in it.
 - Ports, the database path and the fixtures folder are set in `.env`. Every
   variable is described in `.env.example`.
 

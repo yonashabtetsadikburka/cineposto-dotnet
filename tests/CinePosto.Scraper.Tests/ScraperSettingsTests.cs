@@ -211,15 +211,17 @@ public sealed class ScraperSettingsTests
     }
 
     [Theory]
-    [InlineData("uci-perugia")]
-    [InlineData("clarici-foligno,uci-perugia")]
-    public void TryParse_LiveWithUci_IsRejected(string cinemas)
+    [InlineData("uci-perugia", "uci-perugia")]
+    [InlineData("clarici-foligno,uci-perugia", "uci-perugia")]
+    [InlineData("the-space-corciano", "the-space-corciano")]
+    [InlineData("the-space-terni", "the-space-terni")]
+    public void TryParse_LiveWithACinemaThatIsOnlyListed_IsRejected(string cinemas, string refused)
     {
         bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", cinemas)), out ScraperSettings? settings, out string? error);
 
         Assert.False(ok);
         Assert.Null(settings);
-        Assert.Contains("'uci-perugia', which must not run in live mode", error);
+        Assert.Contains($"'{refused}', which must not run in live mode", error);
     }
 
     [Theory]
@@ -238,7 +240,7 @@ public sealed class ScraperSettingsTests
     [Fact]
     public void TryParse_ReadsTheCinemas_WithSpacesAndRepetitions()
     {
-        bool ok = ScraperSettings.TryParse(CinemasEnv("live", " clarici-foligno, the-space-terni ,,clarici-foligno"), out ScraperSettings? settings, out _);
+        bool ok = ScraperSettings.TryParse(CinemasEnv("fixtures", " clarici-foligno, the-space-terni ,,clarici-foligno"), out ScraperSettings? settings, out _);
 
         Assert.True(ok);
         Assert.Equal(["clarici-foligno", "the-space-terni"], settings!.Cinemas!.Order(StringComparer.Ordinal));

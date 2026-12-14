@@ -100,6 +100,29 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     }
 
     /// <inheritdoc />
+    public async Task<int> ListCinemasAsync(IReadOnlyList<Cinema> cinemas, IReadOnlySet<string> withoutShowtimes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(cinemas);
+        ArgumentNullException.ThrowIfNull(withoutShowtimes);
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        int deleted = 0;
+        foreach (Cinema cinema in cinemas)
+        {
+            CinemaEntity row = await UpsertCinemaAsync(cinema, cancellationToken).ConfigureAwait(false);
+            if (withoutShowtimes.Contains(cinema.Slug))
+            {
+                deleted += await _db.Showings.Where(s => s.CinemaSlug == cinema.Slug).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+                row.ShowingsUpdatedAtUtc = null;
+            }
+        }
+
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return deleted;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Cinema>> GetCinemasAsync(CancellationToken cancellationToken)
     {
         List<CinemaEntity> rows = await _db.Cinemas.AsNoTracking().OrderBy(c => c.Name).ToListAsync(cancellationToken).ConfigureAwait(false);

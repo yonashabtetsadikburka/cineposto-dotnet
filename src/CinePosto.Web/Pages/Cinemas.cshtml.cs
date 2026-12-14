@@ -233,6 +233,7 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     /// <summary>What the cinema shows today, in one line.</summary>
     public string TodayText(CinemaMatchInfo match) => match switch
     {
+        { FilmCount: 0, Cinema.ShowtimesElsewhere: not null } => T["cinemas.showtimesOnSite"],
         { FilmCount: 0 } => T["cinemas.todayNone"],
         { NextTime: string time } => T.Format("cinemas.todayNext", ("count", match.FilmCount), ("time", time)),
         _ => T.Format("cinemas.todayOver", ("count", match.FilmCount)),

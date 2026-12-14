@@ -21,7 +21,14 @@ public sealed record CinemaInfo(
     string? Province = null,
     string? CitySlug = null,
     string? RegionSlug = null,
-    string? ProvinceSlug = null);
+    string? ProvinceSlug = null)
+{
+    /// <summary>
+    /// The website of a cinema whose showtimes are not collected: the only place where a visitor finds them. Null for
+    /// the others, and when the website is not known.
+    /// </summary>
+    public string? ShowtimesElsewhere => ShowingsUpdatedAt is null ? Website : null;
+}
 
 /// <summary>A cinema found by a search, with its films of the day and its next start time.</summary>
 public sealed record CinemaMatchInfo(CinemaInfo Cinema, int FilmCount, string? NextTime);
