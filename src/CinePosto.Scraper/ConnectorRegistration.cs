@@ -14,11 +14,24 @@ internal sealed record ConnectorRegistration(Cinema Cinema, ICinemaConnector Con
 internal static class ConnectorRegistry
 {
     /// <summary>
-    /// Cinemas that never run in live mode, whatever the configuration says. UCI is not cleared: see section 9 of the
-    /// requirements.
+    /// Cinemas that never run in live mode, whatever the configuration says: the site is public, the terms of The Space
+    /// do not allow republishing its data, and UCI is not cleared (requirements, section 9). The site lists them with a
+    /// link to their own website.
     /// </summary>
     public static IReadOnlySet<string> FixturesOnly { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { CinemaCatalog.UciPerugia.Slug };
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            CinemaCatalog.UciPerugia.Slug,
+            CinemaCatalog.TheSpaceCorciano.Slug,
+            CinemaCatalog.TheSpaceTerni.Slug,
+        };
+
+    /// <summary>
+    /// The cinemas that must have no stored showtimes after a run. In live mode what is stored for a cinema of
+    /// <see cref="FixturesOnly"/> can only be left from saved responses, so it goes.
+    /// </summary>
+    public static IReadOnlySet<string> WithoutShowtimes(ScraperMode mode) =>
+        mode == ScraperMode.Live ? FixturesOnly : new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>The connectors of the chosen cinemas, in the order of the list below. Null means all of them.</summary>
     public static IReadOnlyList<ConnectorRegistration> Create(

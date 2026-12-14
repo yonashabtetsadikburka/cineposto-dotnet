@@ -6,6 +6,7 @@ using CinePosto.Connectors.TheSpace;
 using CinePosto.Connectors.Tmdb;
 using CinePosto.Connectors.Uci;
 using CinePosto.Domain.Abstractions;
+using CinePosto.Infrastructure.Catalog;
 using CinePosto.Infrastructure.Persistence;
 using CinePosto.Scraper.Fixtures;
 
@@ -130,6 +131,10 @@ internal static class ScraperApp
             {
                 await output.WriteLineAsync($"backdrops expired={expired}").ConfigureAwait(false);
             }
+
+            // Every cinema of the catalog is listed, also those that are not part of this run.
+            int removed = await store.ListCinemasAsync(CinemaCatalog.All, ConnectorRegistry.WithoutShowtimes(settings.Mode), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"listed cinemas={CinemaCatalog.All.Count} showings_removed={removed}").ConfigureAwait(false);
 
             ScraperRunner runner = new(store, clock, output);
             IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(

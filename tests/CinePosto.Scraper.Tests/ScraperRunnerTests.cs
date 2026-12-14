@@ -143,5 +143,8 @@ public sealed class ScraperRunnerTests
             Saved.Add((cinema, result));
             return Task.FromResult(new SaveOutcome { Films = result.Films.Count, Showings = 0, ShowingsReplaced = true });
         }
+
+        public Task<int> ListCinemasAsync(IReadOnlyList<Cinema> cinemas, IReadOnlySet<string> withoutShowtimes, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The runner does not list the cinemas.");
     }
 }

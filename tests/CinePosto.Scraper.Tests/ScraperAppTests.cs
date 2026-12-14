@@ -194,13 +194,20 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_WithOneCinema_RunsAndStoresOnlyThatOne()
+    public async Task Run_WithOneCinema_RunsOnlyThatOne_AndListsTheOthers()
     {
         (int exit, string output, _) = await RunAsync("settings_valid", cinemas: "clarici-foligno");
 
         Assert.Equal(0, exit);
         Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
-        Assert.Equal(new DatasetInfo { Cinemas = 1, Films = 2, Showings = 2 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 4, Films = 2, Showings = 2 }, await ReadInfoAsync());
+    }
+
+    [Fact]
+    public void Registry_InLiveMode_LeavesNoShowtimesOfTheCinemasThatMustNotRun()
+    {
+        Assert.Equal(["the-space-corciano", "the-space-terni", "uci-perugia"], ConnectorRegistry.WithoutShowtimes(ScraperMode.Live).Order(StringComparer.Ordinal));
+        Assert.Empty(ConnectorRegistry.WithoutShowtimes(ScraperMode.Fixtures));
     }
 
     [Fact]
@@ -219,6 +226,7 @@ public sealed class ScraperAppTests : IDisposable
     [Theory]
     [InlineData(null, "SCRAPER_CINEMAS is required")]
     [InlineData("uci-perugia", "must not run in live mode")]
+    [InlineData("the-space-terni", "must not run in live mode")]
     public async Task Run_LiveWithoutAllowedCinemas_RefusesToStart(string? cinemas, string message)
     {
         StringWriter error = new();

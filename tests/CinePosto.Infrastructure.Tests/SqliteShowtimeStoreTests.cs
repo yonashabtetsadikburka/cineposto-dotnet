@@ -344,6 +344,40 @@ public sealed class SqliteShowtimeStoreTests
     }
 
     [Fact]
+    public async Task ListCinemasAsync_AddsTheMissingCinemas_AndKeepsTheShowings()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+
+        int deleted = await db.Store.ListCinemasAsync(CinemaCatalog.All, new HashSet<string>(), CancellationToken.None);
+        await db.Store.ListCinemasAsync(CinemaCatalog.All, new HashSet<string>(), CancellationToken.None);
+
+        Assert.Equal(0, deleted);
+        Dictionary<string, Cinema> cinemas = (await db.Store.GetCinemasAsync(CancellationToken.None)).ToDictionary(c => c.Slug);
+        Assert.Equal(CinemaCatalog.All.Count, cinemas.Count);
+        Assert.Equal(CinemaCatalog.UciPerugia, cinemas["uci-perugia"]);
+        Assert.Null(cinemas["uci-perugia"].ShowingsUpdatedAt);
+        Assert.NotNull(cinemas[Clarici.Slug].ShowingsUpdatedAt);
+        Assert.Single(await db.Store.GetShowingsAsync(null, Clarici.Slug, null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ListCinemasAsync_WithoutShowtimes_DeletesThoseOfThatCinemaOnly()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        string uci = CinemaCatalog.UciPerugia.Slug;
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Nebbia sul Lago", ["20:00"])), CancellationToken.None);
+        await db.Store.SaveAsync(CinemaCatalog.UciPerugia, ResultOf(MakeFilm("Festa Sintetica", ["21:00"], uci)), CancellationToken.None);
+
+        int deleted = await db.Store.ListCinemasAsync(CinemaCatalog.All, new HashSet<string> { uci }, CancellationToken.None);
+
+        Assert.Equal(1, deleted);
+        Assert.Equal(Clarici.Slug, Assert.Single(await db.Store.GetShowingsAsync(null, null, null, CancellationToken.None)).CinemaSlug);
+        Assert.Equal("Nebbia sul Lago", Assert.Single(await db.Store.GetFilmsAsync(null, CancellationToken.None)).Title);
+        Assert.Null((await db.Store.GetCinemasAsync(CancellationToken.None)).Single(c => c.Slug == uci).ShowingsUpdatedAt);
+    }
+
+    [Fact]
     public async Task SaveAsync_StoresTheChainOfTheCatalog()
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();

@@ -50,11 +50,11 @@ public sealed class TestSite : IAsyncDisposable
     /// <summary>
     /// Starts the fake Api and the site. With <paramref name="apiDown"/> the Api drops every connection without an
     /// answer, which the site sees as a network failure. (A closed port is not used: tests running in parallel could
-    /// take it.)
+    /// take it.) With <paramref name="listedOnly"/> there is a third cinema, whose showtimes are not collected.
     /// </summary>
-    public static async Task<TestSite> StartAsync(bool apiDown = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null)
+    public static async Task<TestSite> StartAsync(bool apiDown = false, bool listedOnly = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null)
     {
-        WebApplication api = await StartFakeApiAsync(apiDown);
+        WebApplication api = await StartFakeApiAsync(apiDown, listedOnly);
         string apiUrl = AddressOf(api);
 
         Dictionary<string, string?> all = new()
@@ -176,6 +176,8 @@ public sealed class TestSite : IAsyncDisposable
             Latitude = c.Latitude,
             Longitude = c.Longitude,
             Chain = c.Chain,
+            Website = c.Website,
+            ShowingsUpdatedAt = c.ShowingsUpdatedAt,
         })];
 
         // "molti" stands for a large catalogue: 60 cinemas, on three pages of the list, or 250 for the map.
@@ -203,6 +205,8 @@ public sealed class TestSite : IAsyncDisposable
                     m.Cinema.Latitude,
                     m.Cinema.Longitude,
                     m.Cinema.Chain,
+                    m.Cinema.Website,
+                    m.Cinema.ShowingsUpdatedAt,
                     DistanceKm = m.DistanceKm is double km ? Math.Round(km, 1) : (double?)null,
                 },
                 m.FilmCount,
@@ -215,7 +219,7 @@ public sealed class TestSite : IAsyncDisposable
         app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
 
     // The Api as the site sees it: camelCase JSON, a code in every error body.
-    private static async Task<WebApplication> StartFakeApiAsync(bool dropEveryConnection)
+    private static async Task<WebApplication> StartFakeApiAsync(bool dropEveryConnection, bool listedOnly)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -234,6 +238,8 @@ public sealed class TestSite : IAsyncDisposable
 
         FakeCinema castello = new("cinema-castello", "Cinema Castello", "Città di Castello", "Via 1", 43.46, 12.24, null, null, null);
         FakeCinema uci = new("uci-perugia", "UCI Cinemas Perugia", "Perugia", "Viale Centova, 1/D", 43.1, 12.36, "https://ucicinemas.it", "uci", new DateTimeOffset(2026, 9, 22, 1, 0, 0, TimeSpan.Zero));
+        FakeCinema listed = new("the-space-corciano", "The Space Cinema Corciano", "Corciano", "Via 2", 43.09, 12.31, "https://www.thespacecinema.it", "the-space", null);
+        FakeCinema[] cinemas = listedOnly ? [castello, listed, uci] : [castello, uci];
         FakeFilm film = new(1, KnownFilm, "Nebbia sul Lago", "Una trama <inventata> per i test.", ["Giallo"], 100);
         FakeFilm other = new(2, "il-gatto-del-faro", "IL GATTO DEL FARO", null, [], 90);
         const string day = "2026-09-22";
@@ -247,11 +253,11 @@ public sealed class TestSite : IAsyncDisposable
 
         // With lat and lon each cinema gets a rough distance (good enough for an order), the nearest first.
         api.MapGet("/api/v1/cinemas", (double? lat, double? lon) => lat is double la && lon is double lo
-            ? [.. new[] { castello, uci }
+            ? [.. cinemas
                 .Select(c => c with { DistanceKm = Math.Round(Math.Sqrt(Math.Pow(c.Latitude - la, 2) + Math.Pow(c.Longitude - lo, 2)) * 111, 1) })
                 .OrderBy(c => c.DistanceKm)]
-            : new[] { castello, uci });
-        api.MapGet("/api/v1/cinemas/search", (HttpRequest request) => SearchCinemas(request.Query, [castello, uci], showings));
+            : cinemas);
+        api.MapGet("/api/v1/cinemas/search", (HttpRequest request) => SearchCinemas(request.Query, cinemas, showings));
         api.MapGet("/api/v1/films", (string? date) => date is null or day ? new[] { film, other } : []);
         api.MapGet("/api/v1/films/{slug}", (string slug) => slug == KnownFilm
             ? Results.Ok(film)

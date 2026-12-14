@@ -27,6 +27,20 @@
         }
     }
 
+    // The main link of a cinema: its programme, or its own website when its showtimes are not collected.
+    void ProgrammeLink(CinePosto.Web.Catalog.CinemaMatchInfo match)
+    {
+        var cinema = match.Cinema;
+        if (match.FilmCount == 0 && cinema.ShowtimesElsewhere is string website)
+        {
+        <a class="btn" href="@website" target="_blank" rel="noopener">@t["cinemas.goToSite"]<span class="sr-only">: @cinema.Name</span></a>
+        }
+        else
+        {
+        <a class="btn" href="/cinema/@Uri.EscapeDataString(cinema.Slug)">@t["cinemas.programme"]<span class="sr-only">: @cinema.Name</span></a>
+        }
+    }
+
     // The search, "use my position" and the switch: the same for the list and the map.
     void Tools()
     {
@@ -141,7 +155,7 @@
                 <span>@Model.TodayText(match)</span>
               </p>
               <p class="cinema-tile-links">
-                <a class="btn" href="@url">@t["cinemas.programme"]</a>
+                @{ ProgrammeLink(match); }
                 <a class="text-link" href="@CinemasModel.DirectionsUrl(cinema)" target="_blank" rel="noopener">@t["map.directions"]</a>
               </p>
             </div>
@@ -255,7 +269,7 @@ else
           </div>
           <p class="cinema-tile-today">@Model.TodayText(match)</p>
           <div class="cinema-tile-links">
-            <a class="btn" href="/cinema/@slug">@t["cinemas.programme"]<span class="sr-only">: @cinema.Name</span></a>
+            @{ ProgrammeLink(match); }
             <a class="text-link" href="/cinema?vista=mappa&amp;cinema=@slug">@t["film.onMap"]<span class="sr-only">: @cinema.Name</span></a>
           </div>
         </article>

@@ -220,6 +220,7 @@
       {
           var cinema = block.Cinema;
           string heading = "cinema-" + cinema.Slug;
+          string? elsewhere = block.Films.Count == 0 && block.NextDate is null ? cinema.ShowtimesElsewhere : null;
       <article class="cinema-block" aria-labelledby="@heading">
         <div class="cinema-block-head">
           <div class="cinema-block-id">
@@ -233,7 +234,7 @@
           </div>
           <div class="cinema-block-links">
             <a class="text-link" href="/cinema/@Uri.EscapeDataString(cinema.Slug)">@t["home.cinemaPage"]<span class="sr-only">: @cinema.Name</span></a>
-            @if (cinema.Website is not null)
+            @if (cinema.Website is not null && elsewhere is null)
             {
             <a class="text-link small-link" href="@cinema.Website" target="_blank" rel="noopener">@t["home.ticketsOnSite"]<span class="sr-only">: @cinema.Name</span></a>
             }
@@ -279,6 +280,10 @@
           </li>
           }
         </ul>
+        }
+        else if (elsewhere is not null)
+        {
+        <p class="cinema-block-empty"><a class="text-link" href="@elsewhere" target="_blank" rel="noopener">@t["cinemas.showtimesOnSite"]<span class="sr-only">: @cinema.Name</span></a></p>
         }
         else
         {
