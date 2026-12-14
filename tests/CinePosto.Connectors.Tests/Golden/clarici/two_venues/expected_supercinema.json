@@ -1,0 +1,79 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": "https://example.test/p.jpg",
+      "backdrop": "https://example.test/b.jpg",
+      "description": "Trama inventata per i test.",
+      "genres": [
+        "Fantasia Sintetica"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "17:30",
+            "21:30"
+          ],
+          "language": "ITA",
+          "source_url": "https://www.cinemaclarici.it/"
+        },
+        {
+          "date": "2026-09-23",
+          "times": [
+            "18:00"
+          ],
+          "language": "ITA",
+          "source_url": "https://www.cinemaclarici.it/"
+        }
+      ]
+    },
+    {
+      "title": "Solo Supercinema Sintetico",
+      "title_normalized": "Solo Supercinema Sintetico",
+      "poster": "https://example.test/p.jpg",
+      "backdrop": null,
+      "description": "Trama inventata per i test.",
+      "genres": [
+        "Fantasia Sintetica"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "21:00"
+          ],
+          "language": "VOST",
+          "source_url": "https://www.cinemaclarici.it/"
+        }
+      ]
+    },
+    {
+      "title": "Festa Sintetica",
+      "title_normalized": "Festa Sintetica",
+      "poster": "https://example.test/ev.jpg",
+      "backdrop": null,
+      "description": "Evento inventato.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "17:30",
+            "21:15"
+          ],
+          "language": "ITA",
+          "source_url": "https://www.cinemaclarici.it/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

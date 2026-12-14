@@ -46,6 +46,7 @@ internal static class ConnectorRegistry
         ConnectorRegistration[] all =
         [
             Register(CinemaCatalog.Clarici, new ClariciConnector(httpClient, clock, clariciOptions)),
+            Register(CinemaCatalog.ClariciSupercinema, new ClariciConnector(httpClient, clock, clariciOptions.AtSupercinema())),
             Register(CinemaCatalog.UciPerugia, new UciConnector(httpClient, clock, uciOptions)),
             Register(CinemaCatalog.TheSpaceCorciano, new TheSpaceConnector(httpClient, theSpaceCorciano, clock)),
             Register(CinemaCatalog.TheSpaceTerni, new TheSpaceConnector(httpClient, theSpaceTerni, clock)),

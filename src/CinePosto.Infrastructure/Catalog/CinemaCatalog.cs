@@ -2,7 +2,8 @@ using CinePosto.Domain.Models;
 
 namespace CinePosto.Infrastructure.Catalog;
 
-/// <summary>Static data of the cinemas that have a connector. Values come from the legacy configuration.</summary>
+/// <summary>Static data of the cinemas that have a connector. Values come from the legacy configuration, or from the register of
+/// the newer Python project for the cinemas that the legacy one did not have.</summary>
 public static class CinemaCatalog
 {
     /// <summary>Multiplex Politeama Clarici in Foligno. Coordinates are approximate, as in the legacy source.</summary>
@@ -15,6 +16,19 @@ public static class CinemaCatalog
         Province = "Perugia",
         Latitude = 42.95785,
         Longitude = 12.70780,
+        Website = "https://www.cinemaclarici.it",
+    };
+
+    /// <summary>Multisala Supercinema in Foligno, of the same family as <see cref="Clarici"/>.</summary>
+    public static Cinema ClariciSupercinema { get; } = new()
+    {
+        Slug = "multisala-supercinema-clarici",
+        Name = "Multisala Supercinema",
+        City = "Foligno",
+        Address = "Corso Cavour 84, 06034 Foligno PG",
+        Province = "Perugia",
+        Latitude = 42.9539747,
+        Longitude = 12.7058513,
         Website = "https://www.cinemaclarici.it",
     };
 
@@ -68,7 +82,7 @@ public static class CinemaCatalog
     };
 
     /// <summary>All cinemas that have a connector.</summary>
-    public static IReadOnlyList<Cinema> All { get; } = [Clarici, UciPerugia, TheSpaceCorciano, TheSpaceTerni];
+    public static IReadOnlyList<Cinema> All { get; } = [Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni];
 
     /// <summary>Finds a cinema by slug, or returns <see langword="null"/> when no connector exists for it.</summary>
     public static Cinema? Find(string slug)

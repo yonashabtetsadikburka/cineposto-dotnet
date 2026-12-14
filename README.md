@@ -17,13 +17,13 @@ TODO: add a one-paragraph project summary once the scope is final.
 ## Project status
 
 Early stage. The Domain, three cinema connectors (Clarici, UCI and The Space,
-for four cinemas), a minimal Scraper, a minimal API and a web frontend exist,
+for five cinemas), a minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
 exist yet.
 
 - [x] Repository structure
 - [x] Domain model (scraped models, title normalization, persistence abstractions)
-- [x] First cinema connector (Clarici)
+- [x] First cinema connector (Clarici: Politeama and Supercinema in Foligno)
 - [x] Second cinema connector (UCI)
 - [x] Third cinema connector (The Space, Corciano and Terni; saved responses only)
 - [x] Film backdrops from TMDB (optional: needs a token)

@@ -7,7 +7,9 @@ namespace CinePosto.Infrastructure.Tests;
 /// <summary>
 /// The catalog is compared with <c>Parity/legacy_cinemas.json</c>, which is produced by reading the legacy
 /// configuration (CINEMA_LOCATIONS) with a private script, and for the corrected cinemas with
-/// <c>Parity/legacy_map_locations.json</c>, which the same script reads from the legacy web map.
+/// <c>Parity/legacy_map_locations.json</c>, which the same script reads from the legacy web map. The cinemas that the
+/// legacy project did not have are compared with <c>Parity/reference_cinemas.json</c>, read in the same way from the
+/// register of the newer Python project.
 /// </summary>
 public sealed class CinemaCatalogTests
 {
@@ -21,10 +23,12 @@ public sealed class CinemaCatalogTests
 
     private static readonly Lazy<JsonElement> LegacyMap = LoadParity("legacy_map_locations.json");
 
+    private static readonly Lazy<JsonElement> Reference = LoadParity("reference_cinemas.json");
+
     public static TheoryData<string> Slugs()
     {
         TheoryData<string> data = [];
-        foreach (Cinema cinema in CinemaCatalog.All)
+        foreach (Cinema cinema in CinemaCatalog.All.Where(c => !IsNew(c)))
         {
             data.Add(cinema.Slug);
         }
@@ -35,12 +39,28 @@ public sealed class CinemaCatalogTests
     public static TheoryData<string> UncorrectedSlugs()
     {
         TheoryData<string> data = [];
-        foreach (Cinema cinema in CinemaCatalog.All.Where(c => !PositionCorrected.Contains(c.Slug)))
+        foreach (Cinema cinema in CinemaCatalog.All.Where(c => !IsNew(c) && !PositionCorrected.Contains(c.Slug)))
         {
             data.Add(cinema.Slug);
         }
 
         return data;
+    }
+
+    private static bool IsNew(Cinema cinema) => Reference.Value.TryGetProperty(cinema.Slug, out _);
+
+    [Fact]
+    public void NewCinemas_MatchTheRegisterOfThePythonProject()
+    {
+        foreach (Cinema cinema in CinemaCatalog.All.Where(IsNew))
+        {
+            JsonElement reference = Reference.Value.GetProperty(cinema.Slug);
+            string? Text(string name) => reference.GetProperty(name).GetString();
+
+            Assert.Equal((Text("name"), Text("address"), Text("city")), (cinema.Name, cinema.Address, cinema.City));
+            Assert.Equal((Text("region"), Text("province"), Text("website")), (cinema.Region, cinema.Province, cinema.Website));
+            Assert.Equal((reference.GetProperty("lat").GetDouble(), reference.GetProperty("lon").GetDouble()), (cinema.Latitude, cinema.Longitude));
+        }
     }
 
     [Theory]
@@ -104,10 +124,10 @@ public sealed class CinemaCatalogTests
     }
 
     [Fact]
-    public void LegacyFile_ListsExactlyTheCinemasOfTheCatalog()
+    public void TheParityFiles_ListExactlyTheCinemasOfTheCatalog()
     {
-        // A cinema added to the catalog has to be added to the private generator too, so that it is compared.
-        string[] expected = [.. Legacy.Value.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)];
+        // A cinema added to the catalog has to be added to a private generator too, so that it is compared.
+        string[] expected = [.. Legacy.Value.EnumerateObject().Concat(Reference.Value.EnumerateObject()).Select(p => p.Name).Order(StringComparer.Ordinal)];
         string[] actual = [.. CinemaCatalog.All.Select(c => c.Slug).Order(StringComparer.Ordinal)];
 
         Assert.Equal(expected, actual);
@@ -118,6 +138,7 @@ public sealed class CinemaCatalogTests
     [InlineData("the-space-corciano", CinemaChains.TheSpace)]
     [InlineData("the-space-terni", CinemaChains.TheSpace)]
     [InlineData("clarici-foligno", null)]
+    [InlineData("multisala-supercinema-clarici", null)]
     public void Chain_IsSetForTheLargeChainsOnly(string slug, string? chain)
     {
         // Not from the legacy configuration, which had no chains: the brand of each cinema.

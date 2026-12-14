@@ -22,7 +22,7 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 
 | Connector | Source type | Venues |
 |---|---|---|
-| Clarici | Structured JSON | Foligno |
+| Clarici | Structured JSON | Foligno (Politeama, Supercinema) |
 | Zenith | Static HTML (weekly table) | Perugia |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
@@ -155,7 +155,7 @@ Meaning of the results:
 |---|---|---|---|
 | Zenith (`cinemazenith.it`) | Allows everything | [Terms](https://cinemazenith.it/termini-e-condizioni/), updated 2026-01-01: online booking and purchase | No restriction found |
 | PostModernissimo (`postmodernissimo.com`) | No rule | [Terms](https://www.postmodernissimo.com/termini-e-condizioni), updated 2025-01-13: tickets, conduct, privacy, liability | No restriction found |
-| Clarici (`cinemaclarici.it`) | Disallows only `/kubrick/` | [Online purchase terms](https://www.cinemaclarici.it/condizioni-acquisti) | No restriction found |
+| Clarici (`cinemaclarici.it`, Politeama and Supercinema) | Disallows only `/kubrick/` | [Online purchase terms](https://www.cinemaclarici.it/condizioni-acquisti) | No restriction found |
 | Cinema Esperia (`cinemaesperiabastia.it`) | Allows everything | Privacy statement only: the page sitemap lists no terms page | No terms of use found |
 | Politeama Lucioli (`cinemapoliteamaterni.it`) | None (404) | Privacy policy only, supplied by the maintainer | No terms of use found |
 | Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked |
