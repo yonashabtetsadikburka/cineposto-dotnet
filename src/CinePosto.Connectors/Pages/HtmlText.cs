@@ -1,6 +1,6 @@
 using AngleSharp.Dom;
 
-namespace CinePosto.Connectors.SchemaOrg;
+namespace CinePosto.Connectors.Pages;
 
 /// <summary>Reading of text from a parsed page, as the Python connectors do with Beautiful Soup.</summary>
 internal static class HtmlText

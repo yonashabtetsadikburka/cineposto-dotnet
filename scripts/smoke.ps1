@@ -41,7 +41,7 @@ $ErrorActionPreference = 'Continue'
 Push-Location (Join-Path $PSScriptRoot '..')
 
 # Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
-$ExpectedCounts = '{"cinemas":11,"films":4,"showings":19}'
+$ExpectedCounts = '{"cinemas":14,"films":4,"showings":26}'
 $Started = Get-Date
 $script:Base = ''
 # The compose service whose logs are shown when a check of Test-Data fails.
@@ -198,6 +198,7 @@ function Invoke-Smoke {
     if ($scrape.ExitCode -ne 0) { Stop-Smoke 14 'api' "the scraper exited with code $($scrape.ExitCode)" $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=clarici-foligno mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for clarici-foligno' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=cinema-zenith mode=fixtures films=1 showings=2 errors=0')) { Stop-Smoke 14 'api' 'the scraper did not read the page of cinema-zenith' $scrape.Output }
+    if (-not $scrape.Output.Contains('cinema=cinema-sala-frau mode=fixtures films=1 showings=2 errors=0')) { Stop-Smoke 14 'api' 'the scraper did not read the pages of cinema-sala-frau' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=uci-perugia mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for uci-perugia' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=the-space-corciano mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-corciano' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=the-space-terni mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-terni' $scrape.Output }

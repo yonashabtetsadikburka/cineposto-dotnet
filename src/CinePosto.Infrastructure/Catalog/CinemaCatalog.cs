@@ -159,11 +159,51 @@ public static class CinemaCatalog
         Website = "https://www.16noniassisi.it",
     };
 
+    /// <summary>Cinema Metropolis, in Umbertide.</summary>
+    public static Cinema Metropolis { get; } = new()
+    {
+        Slug = "cinema-metropolis",
+        Name = "Cinema Metropolis",
+        City = "Umbertide",
+        Address = "Piazza Carlo Marx, 06019 Umbertide PG",
+        Province = "Perugia",
+        Latitude = 43.30572,
+        Longitude = 12.33572,
+        Website = "https://www.cinemametropolis.it",
+    };
+
+    /// <summary>Cinema Astra, in Gubbio.</summary>
+    public static Cinema AstraGubbio { get; } = new()
+    {
+        Slug = "cinema-astra-gubbio",
+        Name = "Cinema Astra Gubbio",
+        City = "Gubbio",
+        Address = "Via Giovanni Ansidei 47/c, 06024 Gubbio PG",
+        Province = "Perugia",
+        Latitude = 43.3517003,
+        Longitude = 12.5804433,
+        Website = "https://www.cinemaastra.com",
+    };
+
+    /// <summary>Cinema Sala Frau, in Spoleto.</summary>
+    public static Cinema SalaFrau { get; } = new()
+    {
+        Slug = "cinema-sala-frau",
+        Name = "Cinema Sala Frau",
+        City = "Spoleto",
+        Address = "Vicolo San Filippo 19, 06049 Spoleto PG",
+        Province = "Perugia",
+        Latitude = 42.7347318,
+        Longitude = 12.7368038,
+        Website = "https://cinemasalafrau.it",
+    };
+
     /// <summary>All cinemas that have a connector.</summary>
     public static IReadOnlyList<Cinema> All { get; } =
     [
         Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
         Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
+        Metropolis, AstraGubbio, SalaFrau,
     ];
 
     /// <summary>Finds a cinema by slug, or returns <see langword="null"/> when no connector exists for it.</summary>

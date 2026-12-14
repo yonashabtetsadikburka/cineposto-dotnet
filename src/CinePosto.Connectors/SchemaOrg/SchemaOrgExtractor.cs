@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using CinePosto.Connectors.Pages;
 using CinePosto.Connectors.TheSpace;
 using CinePosto.Domain.Models;
 using CinePosto.Domain.Text;
@@ -139,8 +140,8 @@ internal static partial class SchemaOrgExtractor
     private static FilmData ReadMovie(JsonElement movie, string baseUrl) => new()
     {
         Title = Text(Property(movie, "name")),
-        SourceUrl = Absolute(Text(IsTruthy(Property(movie, "@id")) ? Property(movie, "@id") : Property(movie, "url")), baseUrl),
-        Poster = Absolute(Text(Property(movie, "image")), baseUrl),
+        SourceUrl = LegacyUrlResolver.ResolveWeb(baseUrl, Text(IsTruthy(Property(movie, "@id")) ? Property(movie, "@id") : Property(movie, "url"))),
+        Poster = LegacyUrlResolver.ResolveWeb(baseUrl, Text(Property(movie, "image"))),
         Description = Text(Property(movie, "description")),
         Director = Text(Property(movie, "director")),
         Duration = Text(Property(movie, "duration")),
@@ -199,8 +200,8 @@ internal static partial class SchemaOrgExtractor
     private static FilmData ReadMovie(IElement movie, string baseUrl) => new()
     {
         Title = FirstValue(movie, "name"),
-        SourceUrl = Absolute(FirstValue(movie, "url"), baseUrl),
-        Poster = Absolute(FirstValue(movie, "image"), baseUrl),
+        SourceUrl = LegacyUrlResolver.ResolveWeb(baseUrl, FirstValue(movie, "url")),
+        Poster = LegacyUrlResolver.ResolveWeb(baseUrl, FirstValue(movie, "image")),
         Description = FirstValue(movie, "description"),
         Director = FirstValue(movie, "director"),
         Duration = FirstValue(movie, "duration"),
@@ -247,19 +248,6 @@ internal static partial class SchemaOrgExtractor
     }
 
     // --- Values ---
-
-    private static string? Absolute(string? url, string baseUrl)
-    {
-        if (url is null)
-        {
-            return null;
-        }
-
-        string absolute = LegacyUrlResolver.Resolve(baseUrl, url.Trim());
-        return absolute.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || absolute.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            ? absolute
-            : null;
-    }
 
     // The day and the time as written: the sites write the local time, and an offset is not applied.
     private static bool TryReadStart(string? text, out DateOnly date, out TimeOnly time)

@@ -68,5 +68,35 @@
     "lat": 43.071598,
     "lon": 12.6123285,
     "website": "https://www.16noniassisi.it"
+  },
+  "cinema-metropolis": {
+    "name": "Cinema Metropolis",
+    "address": "Piazza Carlo Marx, 06019 Umbertide PG",
+    "city": "Umbertide",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.30572,
+    "lon": 12.33572,
+    "website": "https://www.cinemametropolis.it"
+  },
+  "cinema-astra-gubbio": {
+    "name": "Cinema Astra Gubbio",
+    "address": "Via Giovanni Ansidei 47/c, 06024 Gubbio PG",
+    "city": "Gubbio",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.3517003,
+    "lon": 12.5804433,
+    "website": "https://www.cinemaastra.com"
+  },
+  "cinema-sala-frau": {
+    "name": "Cinema Sala Frau",
+    "address": "Vicolo San Filippo 19, 06049 Spoleto PG",
+    "city": "Spoleto",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 42.7347318,
+    "lon": 12.7368038,
+    "website": "https://cinemasalafrau.it"
   }
 }
