@@ -31,7 +31,9 @@ internal static class PageFixtureCase
             FixtureResponse response = FixtureEntries.ReadResponse(entry, directory, "A page");
             if (!entry.TryGetProperty("url", out JsonElement url)
                 || url.ValueKind != JsonValueKind.String
-                || !Uri.TryCreate(url.GetString(), UriKind.Absolute, out Uri? address))
+                || !Uri.TryCreate(url.GetString(), UriKind.Absolute, out Uri? address)
+                // On Linux a path such as "/a" is a complete address too, of a file.
+                || (address.Scheme != Uri.UriSchemeHttps && address.Scheme != Uri.UriSchemeHttp))
             {
                 throw new InvalidOperationException($"params.json in '{directory}' has a page without a complete 'url'.");
             }

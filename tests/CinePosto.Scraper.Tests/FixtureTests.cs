@@ -344,6 +344,7 @@ public sealed class FixtureTests
     [InlineData("{\"pages\": [5]}")]
     [InlineData("{\"pages\": [{\"body\": \"a.html\"}]}")]
     [InlineData("{\"pages\": [{\"url\": \"/a\", \"body\": \"a.html\"}]}")]
+    [InlineData("{\"pages\": [{\"url\": \"file:///a\", \"body\": \"a.html\"}]}")]
     [InlineData("{\"pages\": [{\"url\": \"https://example.test/\", \"body\": \"../a.html\"}]}")]
     [InlineData("{\"pages\": [{\"url\": \"https://example.test/\", \"body\": \"a.html\"}, {\"url\": \"https://example.test\", \"body\": \"a.html\"}]}")]
     public void LoadPages_RejectsAnUnusableCase(string paramsJson)
