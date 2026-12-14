@@ -41,7 +41,7 @@ $ErrorActionPreference = 'Continue'
 Push-Location (Join-Path $PSScriptRoot '..')
 
 # Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
-$ExpectedCounts = '{"cinemas":14,"films":4,"showings":26}'
+$ExpectedCounts = '{"cinemas":18,"films":4,"showings":26}'
 $Started = Get-Date
 $script:Base = ''
 # The compose service whose logs are shown when a check of Test-Data fails.

@@ -2,7 +2,7 @@ using CinePosto.Domain.Models;
 
 namespace CinePosto.Infrastructure.Catalog;
 
-/// <summary>Static data of the cinemas that have a connector. Values come from the legacy configuration, or from the register of
+/// <summary>Static data of the cinemas that the site lists. Values come from the legacy configuration, or from the register of
 /// the newer Python project for the cinemas that the legacy one did not have.</summary>
 public static class CinemaCatalog
 {
@@ -198,15 +198,76 @@ public static class CinemaCatalog
         Website = "https://cinemasalafrau.it",
     };
 
-    /// <summary>All cinemas that have a connector.</summary>
-    public static IReadOnlyList<Cinema> All { get; } =
+    /// <summary>Nuovo Cinema Méliès, in Perugia. It is only listed: see <see cref="ListedOnly"/>.</summary>
+    public static Cinema Melies { get; } = new()
+    {
+        Slug = "cinema-melies",
+        Name = "Nuovo Cinema Méliès",
+        City = "Perugia",
+        Address = "Via della Viola 1, 06122 Perugia PG",
+        Province = "Perugia",
+        Latitude = 43.111615,
+        Longitude = 12.392027,
+        Website = "https://www.cinegatti.it/sale/cinema-melies/",
+    };
+
+    /// <summary>Sant'Angelo Cinematografo, in Perugia. It is only listed: see <see cref="ListedOnly"/>.</summary>
+    public static Cinema SantAngelo { get; } = new()
+    {
+        Slug = "sant-angelo-cinematografo",
+        Name = "Sant'Angelo Cinematografo",
+        City = "Perugia",
+        Address = "Via Lucida 6, 06122 Perugia PG",
+        Province = "Perugia",
+        Latitude = 43.117312,
+        Longitude = 12.388545,
+        Website = "https://www.cinegatti.it/sale/cinema-sant-angelo/",
+    };
+
+    /// <summary>Nuovo Cinema Carpine, in Magione. It is only listed: see <see cref="ListedOnly"/>.</summary>
+    public static Cinema Carpine { get; } = new()
+    {
+        Slug = "nuovo-cinema-carpine",
+        Name = "Nuovo Cinema Carpine",
+        City = "Magione",
+        Address = "Piazzale Giacomo Matteotti, 06063 Magione PG",
+        Province = "Perugia",
+        Latitude = 43.142613,
+        Longitude = 12.203699,
+        Website = "https://www.cinegatti.it/sale/nuovo-cinema-carpine/",
+    };
+
+    /// <summary>Nuovo Cinema Caporali, in Castiglione del Lago. It is only listed: see <see cref="ListedOnly"/>.</summary>
+    public static Cinema Caporali { get; } = new()
+    {
+        Slug = "cinema-caporali",
+        Name = "Nuovo Cinema Caporali",
+        City = "Castiglione del Lago",
+        Address = "Piazzetta San Domenico 1, 06061 Castiglione del Lago PG",
+        Province = "Perugia",
+        Latitude = 43.1267154,
+        Longitude = 12.0526383,
+        Website = "https://www.nuovocinemacaporali.it",
+    };
+
+    /// <summary>The cinemas that have a connector.</summary>
+    public static IReadOnlyList<Cinema> WithConnector { get; } =
     [
         Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
         Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
         Metropolis, AstraGubbio, SalaFrau,
     ];
 
-    /// <summary>Finds a cinema by slug, or returns <see langword="null"/> when no connector exists for it.</summary>
+    /// <summary>
+    /// The cinemas without a connector: the site shows them with a link to their own website and no showtimes. The reason
+    /// is in the requirements, section 9.
+    /// </summary>
+    public static IReadOnlyList<Cinema> ListedOnly { get; } = [Melies, SantAngelo, Carpine, Caporali];
+
+    /// <summary>Every cinema that the site lists.</summary>
+    public static IReadOnlyList<Cinema> All { get; } = [.. WithConnector, .. ListedOnly];
+
+    /// <summary>Finds a cinema by slug, or returns <see langword="null"/> when it is not in the catalog.</summary>
     public static Cinema? Find(string slug)
     {
         return All.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.Ordinal));

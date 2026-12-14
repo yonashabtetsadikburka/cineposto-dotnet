@@ -60,7 +60,7 @@ WEB="http://127.0.0.1:${WEB_PORT}"
 # get and expect_data call the api unless BASE is set to the web app.
 BASE="$API"
 # Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
-EXPECTED_COUNTS='{"cinemas":14,"films":4,"showings":26}'
+EXPECTED_COUNTS='{"cinemas":18,"films":4,"showings":26}'
 STARTED=$SECONDS
 HTTP_STATUS=""
 HTTP_BODY=""

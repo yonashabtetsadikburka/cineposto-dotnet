@@ -20,7 +20,7 @@ public sealed class ScraperAppTests : IDisposable
     /// What the saved responses of all the cinemas give. Supercinema has nothing in them, "Nebbia sul Lago" is in all the
     /// others and "La Mappa di Vetro" in both venues of The Space, so there are 4 films.
     /// </summary>
-    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 14, Films = 4, Showings = 26 };
+    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 18, Films = 4, Showings = 26 };
 
     private string DatabasePath => Path.Combine(_directory, "scraper.db");
 
@@ -207,7 +207,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(1, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 14, Films = 3, Showings = 24 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 18, Films = 3, Showings = 24 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(0, exit);
         Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
-        Assert.Equal(new DatasetInfo { Cinemas = 14, Films = 2, Showings = 2 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 18, Films = 2, Showings = 2 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -228,6 +228,22 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     [Fact]
+    public async Task Run_ListsTheCinemasWithoutAConnector_AndNeverAsksThem()
+    {
+        (int exit, string output, _) = await RunAsync("settings_valid");
+
+        Assert.Equal(0, exit);
+        Assert.Contains("listed cinemas=18", output);
+        Assert.NotEmpty(CinemaCatalog.ListedOnly);
+        Assert.Empty(CinemaCatalog.ListedOnly.Select(c => c.Slug).Intersect(CinemasOf(output)));
+
+        (int refused, _, string error) = await RunAsync("settings_valid", cinemas: "cinema-caporali");
+
+        Assert.Equal(ScraperApp.ExitConfiguration, refused);
+        Assert.Contains("no connector", error);
+    }
+
+    [Fact]
     public async Task Run_WithBothVenuesOfClarici_KeepsTheirShowingsApart_AndSharesTheFilms()
     {
         (int exit, string output, _) = await RunAsync("two_venues", cinemas: "clarici-foligno,multisala-supercinema-clarici");
@@ -235,7 +251,7 @@ public sealed class ScraperAppTests : IDisposable
         Assert.Equal(0, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=3 showings=3 errors=0", output);
         Assert.Contains("cinema=multisala-supercinema-clarici mode=fixtures films=3 showings=4 errors=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 14, Films = 4, Showings = 7 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 18, Films = 4, Showings = 7 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -255,6 +271,7 @@ public sealed class ScraperAppTests : IDisposable
     [InlineData(null, "SCRAPER_CINEMAS is required")]
     [InlineData("uci-perugia", "must not run in live mode")]
     [InlineData("the-space-terni", "must not run in live mode")]
+    [InlineData("clarici-foligno,cinema-melies", "'cinema-melies', which has no connector")]
     public async Task Run_LiveWithoutAllowedCinemas_RefusesToStart(string? cinemas, string message)
     {
         StringWriter error = new();
@@ -341,7 +358,8 @@ public sealed class ScraperAppTests : IDisposable
         string[] slugs = [.. registrations.Select(r => r.Connector.CinemaSlug)];
         Assert.Equal(new[] { "clarici-foligno", "multisala-supercinema-clarici", "uci-perugia", "the-space-corciano", "the-space-terni", "cinema-zenith", "cinema-esperia", "cinema-teatro-concordia", "nuovo-cinema-castello", "cinema-nido-dell-aquila", "cinema-ridotto-assisi", "cinema-metropolis", "cinema-astra-gubbio", "cinema-sala-frau" }, slugs);
         Assert.Equal(slugs.Length, slugs.Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(CinemaCatalog.All.Select(c => c.Slug).Order(StringComparer.Ordinal), slugs.Order(StringComparer.Ordinal));
+        Assert.Equal(CinemaCatalog.WithConnector.Select(c => c.Slug).Order(StringComparer.Ordinal), slugs.Order(StringComparer.Ordinal));
+        Assert.Empty(CinemaCatalog.ListedOnly.Select(c => c.Slug).Intersect(slugs));
         Assert.All(registrations, r => Assert.Same(CinemaCatalog.Find(r.Connector.CinemaSlug), r.Cinema));
     }
 
