@@ -13,21 +13,31 @@ internal sealed record ConnectorRegistration(Cinema Cinema, ICinemaConnector Con
 /// <summary>The single place that lists the connectors. New cinemas are added here and in the cinema catalog.</summary>
 internal static class ConnectorRegistry
 {
+    /// <summary>
+    /// Cinemas that never run in live mode, whatever the configuration says. UCI is not cleared: see section 9 of the
+    /// requirements.
+    /// </summary>
+    public static IReadOnlySet<string> FixturesOnly { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { CinemaCatalog.UciPerugia.Slug };
+
+    /// <summary>The connectors of the chosen cinemas, in the order of the list below. Null means all of them.</summary>
     public static IReadOnlyList<ConnectorRegistration> Create(
         HttpClient httpClient,
         TimeProvider clock,
         ClariciOptions clariciOptions,
         UciOptions uciOptions,
         TheSpaceOptions theSpaceCorciano,
-        TheSpaceOptions theSpaceTerni)
+        TheSpaceOptions theSpaceTerni,
+        IReadOnlySet<string>? cinemas = null)
     {
-        return
+        ConnectorRegistration[] all =
         [
             Register(CinemaCatalog.Clarici, new ClariciConnector(httpClient, clock, clariciOptions)),
             Register(CinemaCatalog.UciPerugia, new UciConnector(httpClient, clock, uciOptions)),
             Register(CinemaCatalog.TheSpaceCorciano, new TheSpaceConnector(httpClient, theSpaceCorciano, clock)),
             Register(CinemaCatalog.TheSpaceTerni, new TheSpaceConnector(httpClient, theSpaceTerni, clock)),
         ];
+        return cinemas is null ? all : [.. all.Where(r => cinemas.Contains(r.Cinema.Slug))];
     }
 
     private static ConnectorRegistration Register(Cinema cinema, ICinemaConnector connector)

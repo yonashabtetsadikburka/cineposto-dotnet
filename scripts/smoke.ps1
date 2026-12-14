@@ -50,7 +50,7 @@ $script:Service = 'api'
 # Names of the environment variables this script sets. Their original values are restored at the end, because
 # `$env:` changes would otherwise stay in the caller's session.
 $ManagedVariables = @(
-    'COMPOSE_PROJECT_NAME', 'WEB_PORT', 'API_ADMIN_PORT', 'CINEPOSTO_ALLOW_INDEXING', 'CINEPOSTO_PUBLIC_BASE_URL', 'SCRAPER_MODE', 'SCRAPER_CLARICI_FIXTURES_CASE', 'SCRAPER_UCI_FIXTURES_CASE', 'SCRAPER_THESPACE_FIXTURES_CASE', 'SCRAPER_TMDB_FIXTURES_CASE', 'TMDB_READ_TOKEN', 'FIXTURES_DIR',
+    'COMPOSE_PROJECT_NAME', 'WEB_PORT', 'API_ADMIN_PORT', 'CINEPOSTO_ALLOW_INDEXING', 'CINEPOSTO_PUBLIC_BASE_URL', 'SCRAPER_MODE', 'SCRAPER_CINEMAS', 'SCRAPER_CLARICI_FIXTURES_CASE', 'SCRAPER_UCI_FIXTURES_CASE', 'SCRAPER_THESPACE_FIXTURES_CASE', 'SCRAPER_TMDB_FIXTURES_CASE', 'TMDB_READ_TOKEN', 'FIXTURES_DIR',
     'CINEPOSTO_DB_PATH', 'SCRAPER_USER_AGENT', 'SCRAPER_HTTP_TIMEOUT_SECONDS', 'ADMIN_TOKEN'
 )
 
@@ -136,6 +136,8 @@ function Invoke-Smoke {
     # Empty: no canonical link. An empty value deletes the variable on Windows, which gives the same default.
     Remove-Item Env:CINEPOSTO_PUBLIC_BASE_URL -ErrorAction SilentlyContinue
     $env:SCRAPER_MODE = 'fixtures'
+    # Every cinema, whatever .env says. An empty value would delete the variable on Windows, and .env would be read.
+    $env:SCRAPER_CINEMAS = ','
     $env:SCRAPER_CLARICI_FIXTURES_CASE = 'settings_valid'
     $env:SCRAPER_UCI_FIXTURES_CASE = 'eight_day_window'
     $env:SCRAPER_THESPACE_FIXTURES_CASE = 'eight_day_window'

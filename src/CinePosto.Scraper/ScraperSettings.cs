@@ -1,4 +1,5 @@
 using System.Globalization;
+using CinePosto.Infrastructure.Catalog;
 
 namespace CinePosto.Scraper;
 
@@ -20,6 +21,9 @@ internal sealed record ScraperSettings
     public required ScraperMode Mode { get; init; }
 
     public required string DatabasePath { get; init; }
+
+    /// <summary>Slugs of the cinemas of the run, or <see langword="null"/> for all of them (fixtures mode only).</summary>
+    public IReadOnlySet<string>? Cinemas { get; init; }
 
     /// <summary>Folder with the saved responses of Clarici. It also sets the days of the run.</summary>
     public string? ClariciFixturesDirectory { get; init; }
@@ -117,6 +121,11 @@ internal sealed record ScraperSettings
             return false;
         }
 
+        if (!TryReadCinemas(getVariable("SCRAPER_CINEMAS"), mode, out IReadOnlySet<string>? cinemas, out error))
+        {
+            return false;
+        }
+
         string? databasePath = getVariable("CINEPOSTO_DB_PATH");
         string? userAgent = getVariable("SCRAPER_USER_AGENT");
 
@@ -124,6 +133,7 @@ internal sealed record ScraperSettings
         {
             Mode = mode,
             DatabasePath = string.IsNullOrWhiteSpace(databasePath) ? "cineposto.db" : databasePath,
+            Cinemas = cinemas,
             ClariciFixturesDirectory = clariciFixturesDirectory,
             UciFixturesDirectory = uciFixturesDirectory,
             TheSpaceFixturesDirectory = theSpaceFixturesDirectory,
@@ -133,6 +143,43 @@ internal sealed record ScraperSettings
             HttpTimeout = TimeSpan.FromSeconds(timeoutSeconds),
         };
         error = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Reads the slugs separated by commas. Live mode has no default: each real website is called only when it is named.
+    /// </summary>
+    private static bool TryReadCinemas(string? text, ScraperMode mode, out IReadOnlySet<string>? cinemas, out string? error)
+    {
+        cinemas = null;
+        error = null;
+
+        string[] slugs = (text ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (slugs.Length == 0)
+        {
+            if (mode == ScraperMode.Live)
+            {
+                error = "SCRAPER_CINEMAS is required when SCRAPER_MODE is 'live': name the cinemas to scrape, separated by commas.";
+            }
+
+            return error is null;
+        }
+
+        string? unknown = slugs.FirstOrDefault(slug => CinemaCatalog.Find(slug) is null);
+        if (unknown is not null)
+        {
+            error = $"SCRAPER_CINEMAS has an unknown cinema: '{unknown}'. Known cinemas: {string.Join(", ", CinemaCatalog.All.Select(c => c.Slug))}.";
+            return false;
+        }
+
+        string? refused = mode == ScraperMode.Live ? slugs.FirstOrDefault(ConnectorRegistry.FixturesOnly.Contains) : null;
+        if (refused is not null)
+        {
+            error = $"SCRAPER_CINEMAS has '{refused}', which must not run in live mode (docs/01-analysis/requirements.md, section 9).";
+            return false;
+        }
+
+        cinemas = slugs.ToHashSet(StringComparer.Ordinal);
         return true;
     }
 }

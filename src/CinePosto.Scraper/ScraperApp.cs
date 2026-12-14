@@ -132,7 +132,9 @@ internal static class ScraperApp
             }
 
             ScraperRunner runner = new(store, clock, output);
-            int exitCode = await runner.RunAsync(ConnectorRegistry.Create(httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni), window, settings.Mode, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(
+                httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, settings.Cinemas);
+            int exitCode = await runner.RunAsync(registrations, window, settings.Mode, cancellationToken).ConfigureAwait(false);
 
             if (tmdbToken is null)
             {
