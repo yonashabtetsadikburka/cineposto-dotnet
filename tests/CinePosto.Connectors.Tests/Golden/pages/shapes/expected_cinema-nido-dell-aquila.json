@@ -1,0 +1,24 @@
+{
+  "films": [
+    {
+      "title": "Altrove Sintetico",
+      "title_normalized": "Altrove Sintetico",
+      "poster": "https://www.cinemanidodellaquila.it/p.jpg",
+      "description": "Breve.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemanidodellaquila.it.example.test/films/x/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

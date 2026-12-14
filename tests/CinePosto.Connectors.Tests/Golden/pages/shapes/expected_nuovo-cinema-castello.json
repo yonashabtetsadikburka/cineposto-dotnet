@@ -1,0 +1,125 @@
+{
+  "films": [
+    {
+      "title": "Titolo & Entità",
+      "title_normalized": "Titolo e Entità",
+      "poster": "https://www.nuovocinemacastello.it/img/a.jpg",
+      "description": "Trama intera letta dalla pagina del film, breve ma non troncata.",
+      "genres": [
+        "Alfa",
+        "Beta"
+      ],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "20:00"
+          ],
+          "language": null,
+          "source_url": "https://www.nuovocinemacastello.it/film/a/"
+        }
+      ]
+    },
+    {
+      "title": "Solo Evento",
+      "title_normalized": "Solo Evento",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-23",
+          "times": [
+            "09:05"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "Opera come testo",
+      "title_normalized": "Opera come testo",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "10:00"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "Senza Scheda",
+      "title_normalized": "Senza Scheda",
+      "poster": null,
+      "description": "Trama con parti annidate",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "11:00"
+          ],
+          "language": null,
+          "source_url": "https://www.nuovocinemacastello.it/film/e/"
+        }
+      ]
+    },
+    {
+      "title": "Durata Umana",
+      "title_normalized": "Durata Umana",
+      "poster": "https://example.test/o.jpg",
+      "description": "Dalla descrizione della pagina.",
+      "genres": [
+        "Alfa",
+        "Beta"
+      ],
+      "duration": "109 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.nuovocinemacastello.it/film/b/"
+        }
+      ]
+    },
+    {
+      "title": "Durata con Secondi",
+      "title_normalized": "Durata con Secondi",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": "110 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.nuovocinemacastello.it/film/d/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

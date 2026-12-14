@@ -13,6 +13,7 @@ public sealed class ScraperSettingsTests
                 ("SCRAPER_CLARICI_FIXTURES_DIR", "/fixtures/x"),
                 ("SCRAPER_UCI_FIXTURES_DIR", "/fixtures/uci/y"),
                 ("SCRAPER_THESPACE_FIXTURES_DIR", "/fixtures/thespace/z"),
+            ("SCRAPER_PAGES_FIXTURES_DIR", "/fixtures/pages/p"),
                 ("SCRAPER_TMDB_FIXTURES_DIR", "/fixtures/tmdb_fixtures/w"),
                 ("CINEPOSTO_DB_PATH", "/data/a.db"),
                 ("SCRAPER_HTTP_TIMEOUT_SECONDS", "12.5")),
@@ -25,6 +26,7 @@ public sealed class ScraperSettingsTests
         Assert.Equal("/fixtures/x", settings.ClariciFixturesDirectory);
         Assert.Equal("/fixtures/uci/y", settings.UciFixturesDirectory);
         Assert.Equal("/fixtures/thespace/z", settings.TheSpaceFixturesDirectory);
+        Assert.Equal("/fixtures/pages/p", settings.PageFixturesDirectory);
         Assert.Equal("/fixtures/tmdb_fixtures/w", settings.TmdbFixturesDirectory);
         Assert.Equal("/data/a.db", settings.DatabasePath);
         Assert.Equal(TimeSpan.FromSeconds(12.5), settings.HttpTimeout);
@@ -109,6 +111,17 @@ public sealed class ScraperSettingsTests
     }
 
     [Fact]
+    public void TryParse_FixturesWithoutThePagesDirectory_IsRejected()
+    {
+        Func<string, string?> values = CinemasEnv("fixtures", "");
+
+        bool ok = ScraperSettings.TryParse(name => name == "SCRAPER_PAGES_FIXTURES_DIR" ? null : values(name), out _, out string? error);
+
+        Assert.False(ok);
+        Assert.Contains("SCRAPER_PAGES_FIXTURES_DIR", error);
+    }
+
+    [Fact]
     public void TryParse_FixturesWithoutTheTmdbDirectory_IsRejected()
     {
         bool ok = ScraperSettings.TryParse(
@@ -116,7 +129,8 @@ public sealed class ScraperSettingsTests
                 ("SCRAPER_MODE", "fixtures"),
                 ("SCRAPER_CLARICI_FIXTURES_DIR", "/fixtures/x"),
                 ("SCRAPER_UCI_FIXTURES_DIR", "/fixtures/uci/y"),
-                ("SCRAPER_THESPACE_FIXTURES_DIR", "/fixtures/thespace/z")),
+                ("SCRAPER_THESPACE_FIXTURES_DIR", "/fixtures/thespace/z"),
+            ("SCRAPER_PAGES_FIXTURES_DIR", "/fixtures/pages/p")),
             out ScraperSettings? settings,
             out string? error);
 
@@ -169,6 +183,7 @@ public sealed class ScraperSettingsTests
             ("SCRAPER_CLARICI_FIXTURES_DIR", "/fixtures/x"),
             ("SCRAPER_UCI_FIXTURES_DIR", "/fixtures/uci/y"),
             ("SCRAPER_THESPACE_FIXTURES_DIR", "/fixtures/thespace/z"),
+            ("SCRAPER_PAGES_FIXTURES_DIR", "/fixtures/pages/p"),
             ("SCRAPER_TMDB_FIXTURES_DIR", "/fixtures/tmdb_fixtures/w"),
             ("TMDB_READ_TOKEN", "placeholder-not-a-token"));
 
@@ -262,6 +277,7 @@ public sealed class ScraperSettingsTests
         ("SCRAPER_CLARICI_FIXTURES_DIR", "/fixtures/x"),
         ("SCRAPER_UCI_FIXTURES_DIR", "/fixtures/uci/y"),
         ("SCRAPER_THESPACE_FIXTURES_DIR", "/fixtures/thespace/z"),
+            ("SCRAPER_PAGES_FIXTURES_DIR", "/fixtures/pages/p"),
         ("SCRAPER_TMDB_FIXTURES_DIR", "/fixtures/tmdb_fixtures/w"));
 
     internal static Func<string, string?> Env(params (string Name, string? Value)[] values)

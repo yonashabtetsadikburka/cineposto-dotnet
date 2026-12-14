@@ -34,6 +34,9 @@ internal sealed record ScraperSettings
     /// <summary>Folder with the saved responses of The Space, one folder per venue. They must cover the days of the run.</summary>
     public string? TheSpaceFixturesDirectory { get; init; }
 
+    /// <summary>Folder with the saved pages of the cinemas read from their website. They must cover the days of the run.</summary>
+    public string? PageFixturesDirectory { get; init; }
+
     /// <summary>Folder with the saved answers of the TMDB API.</summary>
     public string? TmdbFixturesDirectory { get; init; }
 
@@ -95,6 +98,13 @@ internal sealed record ScraperSettings
             return false;
         }
 
+        string? pageFixturesDirectory = getVariable("SCRAPER_PAGES_FIXTURES_DIR");
+        if (mode == ScraperMode.Fixtures && string.IsNullOrWhiteSpace(pageFixturesDirectory))
+        {
+            error = "SCRAPER_PAGES_FIXTURES_DIR is required when SCRAPER_MODE is 'fixtures'.";
+            return false;
+        }
+
         string? tmdbFixturesDirectory = getVariable("SCRAPER_TMDB_FIXTURES_DIR");
         if (mode == ScraperMode.Fixtures && string.IsNullOrWhiteSpace(tmdbFixturesDirectory))
         {
@@ -137,6 +147,7 @@ internal sealed record ScraperSettings
             ClariciFixturesDirectory = clariciFixturesDirectory,
             UciFixturesDirectory = uciFixturesDirectory,
             TheSpaceFixturesDirectory = theSpaceFixturesDirectory,
+            PageFixturesDirectory = pageFixturesDirectory,
             TmdbFixturesDirectory = tmdbFixturesDirectory,
             TmdbReadToken = string.IsNullOrEmpty(tmdbReadToken) ? null : tmdbReadToken,
             UserAgent = string.IsNullOrWhiteSpace(userAgent) ? DefaultUserAgent : userAgent,

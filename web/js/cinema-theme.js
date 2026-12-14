@@ -14,9 +14,9 @@ export const CINEMA_COLORS = {
   'uci-perugia': '#FFA500',
   'melies-perugia': '#9B59B6',
   'carpine-magione': '#27AE60',
-  'esperia-bastia': '#16A085',
+  'cinema-esperia': '#16A085',
   'frontone-perugia': '#7CB342',
-  'zenith-perugia': '#E91E63',
+  'cinema-zenith': '#E91E63',
   'politeama-terni': '#00BCD4',
   'clarici-foligno': '#FF5722',
 };

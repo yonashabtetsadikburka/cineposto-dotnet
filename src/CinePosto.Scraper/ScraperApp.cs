@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using CinePosto.Connectors.Clarici;
+using CinePosto.Connectors.SchemaOrg;
 using CinePosto.Connectors.TheSpace;
 using CinePosto.Connectors.Tmdb;
 using CinePosto.Connectors.Uci;
@@ -46,6 +47,7 @@ internal static class ScraperApp
         UciOptions uciOptions = new();
         TheSpaceOptions theSpaceCorciano = TheSpaceOptions.Corciano;
         TheSpaceOptions theSpaceTerni = TheSpaceOptions.Terni;
+        IReadOnlyList<SchemaOrgOptions> schemaOrgCinemas = SchemaOrgOptions.All;
         TmdbOptions tmdbOptions = new();
         string? tmdbToken = settings!.TmdbReadToken;
 
@@ -56,6 +58,7 @@ internal static class ScraperApp
             FixtureCase fixture;
             UciFixtureCase uciFixture;
             Dictionary<string, FixtureResponse> theSpaceResponses;
+            Dictionary<string, FixtureResponse> pageResponses;
             Dictionary<string, FixtureResponse> tmdbResponses;
             tmdbOptions = new TmdbOptions(ImageBaseUrl: FixtureImageBaseUrl) { RequestDelay = TimeSpan.Zero };
             tmdbToken = FixtureTmdbToken;
@@ -65,6 +68,7 @@ internal static class ScraperApp
                 uciFixture = UciFixtureCase.Load(settings.UciFixturesDirectory!);
                 theSpaceResponses = TheSpaceFixtureCase.Load(settings.TheSpaceFixturesDirectory!)
                     .ToResponses([theSpaceCorciano, theSpaceTerni]);
+                pageResponses = PageFixtureCase.Load(settings.PageFixturesDirectory!);
                 tmdbResponses = TmdbFixtureCase.Load(settings.TmdbFixturesDirectory!).ToResponses(tmdbOptions);
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or JsonException or FormatException)
@@ -76,7 +80,7 @@ internal static class ScraperApp
             // One window for every cinema: the days come from the Clarici case and the other cases have to cover them.
             window = new ScrapeWindow(fixture.Today, fixture.Dates);
             Dictionary<string, FixtureResponse> responses = BuildClariciResponses(fixture, clariciOptions);
-            foreach ((string url, FixtureResponse response) in uciFixture.ToResponses(uciOptions).Concat(theSpaceResponses).Concat(tmdbResponses))
+            foreach ((string url, FixtureResponse response) in uciFixture.ToResponses(uciOptions).Concat(theSpaceResponses).Concat(pageResponses).Concat(tmdbResponses))
             {
                 responses[url] = response;
             }
@@ -86,6 +90,7 @@ internal static class ScraperApp
             // Saved responses need no pause between requests.
             theSpaceCorciano = theSpaceCorciano with { RequestDelay = TimeSpan.Zero };
             theSpaceTerni = theSpaceTerni with { RequestDelay = TimeSpan.Zero };
+            schemaOrgCinemas = [.. schemaOrgCinemas.Select(options => options with { RequestDelay = TimeSpan.Zero })];
         }
         else
         {
@@ -138,7 +143,7 @@ internal static class ScraperApp
 
             ScraperRunner runner = new(store, clock, output);
             IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(
-                httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, settings.Cinemas);
+                httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, schemaOrgCinemas, settings.Cinemas);
             int exitCode = await runner.RunAsync(registrations, window, settings.Mode, cancellationToken).ConfigureAwait(false);
 
             if (tmdbToken is null)

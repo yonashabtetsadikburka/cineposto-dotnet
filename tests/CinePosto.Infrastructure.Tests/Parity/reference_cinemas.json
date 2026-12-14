@@ -8,5 +8,65 @@
     "lat": 42.9539747,
     "lon": 12.7058513,
     "website": "https://www.cinemaclarici.it"
+  },
+  "cinema-zenith": {
+    "name": "Cinema Zenith",
+    "address": "Via Benedetto Bonfigli, 5, 06126 Perugia PG",
+    "city": "Perugia",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.10421,
+    "lon": 12.39403,
+    "website": "https://cinemazenith.it"
+  },
+  "cinema-esperia": {
+    "name": "Cinema Esperia",
+    "address": "Via Roma 25, 06083 Bastia Umbra PG",
+    "city": "Bastia Umbra",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.067976,
+    "lon": 12.551408,
+    "website": "https://www.cinemaesperiabastia.it"
+  },
+  "cinema-teatro-concordia": {
+    "name": "Cinema Teatro Concordia",
+    "address": "Largo Carlo Goldoni 9, 06055 Marsciano PG",
+    "city": "Marsciano",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 42.90966,
+    "lon": 12.33726,
+    "website": "https://www.cineconcordia.it"
+  },
+  "nuovo-cinema-castello": {
+    "name": "Nuovo Cinema Castello",
+    "address": "Piazza Gioberti, 06012 Città di Castello PG",
+    "city": "Città di Castello",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.45808,
+    "lon": 12.24147,
+    "website": "https://www.nuovocinemacastello.it"
+  },
+  "cinema-nido-dell-aquila": {
+    "name": "Cinema Nido dell'Aquila",
+    "address": "Via Paolo Rolli 12, 06059 Todi PG",
+    "city": "Todi",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 42.783265,
+    "lon": 12.404545,
+    "website": "https://www.cinemanidodellaquila.it"
+  },
+  "cinema-ridotto-assisi": {
+    "name": "Cinema al Ridotto",
+    "address": "Ridotto del Teatro Comunale Metastasio, Piazzetta Verdi, 06081 Assisi PG",
+    "city": "Assisi",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.071598,
+    "lon": 12.6123285,
+    "website": "https://www.16noniassisi.it"
   }
 }

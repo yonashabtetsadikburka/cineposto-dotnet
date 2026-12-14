@@ -1,5 +1,6 @@
 using CinePosto.Connectors;
 using CinePosto.Connectors.Clarici;
+using CinePosto.Connectors.SchemaOrg;
 using CinePosto.Connectors.TheSpace;
 using CinePosto.Connectors.Uci;
 using CinePosto.Domain.Models;
@@ -41,6 +42,7 @@ internal static class ConnectorRegistry
         UciOptions uciOptions,
         TheSpaceOptions theSpaceCorciano,
         TheSpaceOptions theSpaceTerni,
+        IReadOnlyList<SchemaOrgOptions> schemaOrgCinemas,
         IReadOnlySet<string>? cinemas = null)
     {
         ConnectorRegistration[] all =
@@ -50,6 +52,9 @@ internal static class ConnectorRegistry
             Register(CinemaCatalog.UciPerugia, new UciConnector(httpClient, clock, uciOptions)),
             Register(CinemaCatalog.TheSpaceCorciano, new TheSpaceConnector(httpClient, theSpaceCorciano, clock)),
             Register(CinemaCatalog.TheSpaceTerni, new TheSpaceConnector(httpClient, theSpaceTerni, clock)),
+            .. schemaOrgCinemas.Select(options => Register(
+                CinemaCatalog.Find(options.CinemaSlug) ?? throw new InvalidOperationException($"Cinema '{options.CinemaSlug}' is not in the catalog."),
+                new SchemaOrgConnector(httpClient, options, clock))),
         ];
         return cinemas is null ? all : [.. all.Where(r => cinemas.Contains(r.Cinema.Slug))];
     }

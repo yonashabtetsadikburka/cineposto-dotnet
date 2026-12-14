@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CinePosto.Connectors.Clarici;
+using CinePosto.Connectors.SchemaOrg;
 using CinePosto.Connectors.TheSpace;
 using CinePosto.Connectors.Uci;
 using CinePosto.Domain.Models;
@@ -16,10 +17,10 @@ public sealed class ScraperAppTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
 
     /// <summary>
-    /// What the saved responses of all five cinemas give. Supercinema has nothing in them, "Nebbia sul Lago" is in all the
+    /// What the saved responses of all the cinemas give. Supercinema has nothing in them, "Nebbia sul Lago" is in all the
     /// others and "La Mappa di Vetro" in both venues of The Space, so there are 4 films.
     /// </summary>
-    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 5, Films = 4, Showings = 10 };
+    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 11, Films = 4, Showings = 19 };
 
     private string DatabasePath => Path.Combine(_directory, "scraper.db");
 
@@ -155,9 +156,23 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     [Fact]
+    public async Task Run_WhenTheWebsitesFail_KeepsTheirShowingsAndStoresTheOthers()
+    {
+        await RunAsync("settings_valid");
+
+        (int exit, string output, _) = await RunAsync("settings_valid", pagesFixture: "http500");
+
+        Assert.Equal(1, exit);
+        Assert.All(SchemaOrgOptions.All, o => Assert.Contains("films=0", LineOf(output, o.CinemaSlug)));
+        Assert.Contains("showings=2 errors=1 showings_replaced=false", LineOf(output, "cinema-zenith"));
+        Assert.Contains("showings_replaced=true", LineOf(output, "clarici-foligno"));
+        Assert.Equal(AllCinemas, await ReadInfoAsync());
+    }
+
+    [Fact]
     public async Task Run_WhenEverySourceFails_ReturnsOneAndStoresNothing()
     {
-        (int exit, string output, _) = await RunAsync("movies_http500", "eight_day_window_http500", "eight_day_window_blocked");
+        (int exit, string output, _) = await RunAsync("movies_http500", "eight_day_window_http500", "eight_day_window_blocked", pagesFixture: "http500");
 
         Assert.Equal(1, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=0", output);
@@ -190,7 +205,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(1, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 5, Films = 3, Showings = 8 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 11, Films = 3, Showings = 17 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -200,7 +215,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(0, exit);
         Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
-        Assert.Equal(new DatasetInfo { Cinemas = 5, Films = 2, Showings = 2 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 11, Films = 2, Showings = 2 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -218,7 +233,7 @@ public sealed class ScraperAppTests : IDisposable
         Assert.Equal(0, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=3 showings=3 errors=0", output);
         Assert.Contains("cinema=multisala-supercinema-clarici mode=fixtures films=3 showings=4 errors=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 5, Films = 4, Showings = 7 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 11, Films = 4, Showings = 7 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -277,6 +292,7 @@ public sealed class ScraperAppTests : IDisposable
                 ("SCRAPER_CLARICI_FIXTURES_DIR", Path.Combine(_directory, "nope")),
                 ("SCRAPER_UCI_FIXTURES_DIR", FixtureTests.UciFixtureDirectory("eight_day_window")),
                 ("SCRAPER_THESPACE_FIXTURES_DIR", FixtureTests.TheSpaceFixtureDirectory("eight_day_window")),
+                ("SCRAPER_PAGES_FIXTURES_DIR", FixtureTests.PageFixtureDirectory("window")),
                 ("SCRAPER_TMDB_FIXTURES_DIR", FixtureTests.TmdbFixtureDirectory("window")),
                 ("CINEPOSTO_DB_PATH", DatabasePath)),
             new StringWriter(),
@@ -299,6 +315,7 @@ public sealed class ScraperAppTests : IDisposable
                 ("SCRAPER_CLARICI_FIXTURES_DIR", FixtureTests.FixtureDirectory("settings_valid")),
                 ("SCRAPER_UCI_FIXTURES_DIR", Path.Combine(_directory, "nope")),
                 ("SCRAPER_THESPACE_FIXTURES_DIR", FixtureTests.TheSpaceFixtureDirectory("eight_day_window")),
+                ("SCRAPER_PAGES_FIXTURES_DIR", FixtureTests.PageFixtureDirectory("window")),
                 ("SCRAPER_TMDB_FIXTURES_DIR", FixtureTests.TmdbFixtureDirectory("window")),
                 ("CINEPOSTO_DB_PATH", DatabasePath)),
             new StringWriter(),
@@ -317,10 +334,10 @@ public sealed class ScraperAppTests : IDisposable
         using HttpClient client = new();
 
         IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(
-            client, TimeProvider.System, new ClariciOptions(), new UciOptions(), TheSpaceOptions.Corciano, TheSpaceOptions.Terni);
+            client, TimeProvider.System, new ClariciOptions(), new UciOptions(), TheSpaceOptions.Corciano, TheSpaceOptions.Terni, SchemaOrgOptions.All);
 
         string[] slugs = [.. registrations.Select(r => r.Connector.CinemaSlug)];
-        Assert.Equal(new[] { "clarici-foligno", "multisala-supercinema-clarici", "uci-perugia", "the-space-corciano", "the-space-terni" }, slugs);
+        Assert.Equal(new[] { "clarici-foligno", "multisala-supercinema-clarici", "uci-perugia", "the-space-corciano", "the-space-terni", "cinema-zenith", "cinema-esperia", "cinema-teatro-concordia", "nuovo-cinema-castello", "cinema-nido-dell-aquila", "cinema-ridotto-assisi" }, slugs);
         Assert.Equal(slugs.Length, slugs.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(CinemaCatalog.All.Select(c => c.Slug).Order(StringComparer.Ordinal), slugs.Order(StringComparer.Ordinal));
         Assert.All(registrations, r => Assert.Same(CinemaCatalog.Find(r.Connector.CinemaSlug), r.Cinema));
@@ -336,7 +353,7 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     private async Task<(int Exit, string Output, string Error)> RunAsync(
-        string fixture, string uciFixture = "eight_day_window", string theSpaceFixture = "eight_day_window", string? token = null, string? cinemas = null)
+        string fixture, string uciFixture = "eight_day_window", string theSpaceFixture = "eight_day_window", string? token = null, string? cinemas = null, string pagesFixture = "window")
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -347,6 +364,7 @@ public sealed class ScraperAppTests : IDisposable
                 ("SCRAPER_CLARICI_FIXTURES_DIR", FixtureTests.FixtureDirectory(fixture)),
                 ("SCRAPER_UCI_FIXTURES_DIR", FixtureTests.UciFixtureDirectory(uciFixture)),
                 ("SCRAPER_THESPACE_FIXTURES_DIR", FixtureTests.TheSpaceFixtureDirectory(theSpaceFixture)),
+                ("SCRAPER_PAGES_FIXTURES_DIR", FixtureTests.PageFixtureDirectory(pagesFixture)),
                 ("SCRAPER_TMDB_FIXTURES_DIR", FixtureTests.TmdbFixtureDirectory("window")),
                 ("TMDB_READ_TOKEN", token),
                 ("CINEPOSTO_DB_PATH", DatabasePath)),

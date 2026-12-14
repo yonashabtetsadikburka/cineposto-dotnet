@@ -1,0 +1,25 @@
+{
+  "films": [
+    {
+      "title": "La Mappa di Vetro",
+      "title_normalized": "Mappa di Vetro",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": "109 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "17:00",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemanidodellaquila.it/films/la-mappa-di-vetro/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

@@ -1,0 +1,35 @@
+{
+  "films": [
+    {
+      "title": "NEBBIA SUL LAGO",
+      "title_normalized": "NEBBIA SUL LAGO",
+      "poster": "https://example.test/p.jpg",
+      "description": "Una frase breve.",
+      "genres": [],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "18:30",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.cineconcordia.it/films/nebbia-sul-lago/"
+        },
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.cineconcordia.it/films/nebbia-sul-lago/"
+        }
+      ]
+    }
+  ],
+  "error_phases": [
+    "detail"
+  ]
+}
