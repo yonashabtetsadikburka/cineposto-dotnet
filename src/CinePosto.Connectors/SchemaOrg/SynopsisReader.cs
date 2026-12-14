@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using CinePosto.Connectors.Pages;
 
 namespace CinePosto.Connectors.SchemaOrg;
 

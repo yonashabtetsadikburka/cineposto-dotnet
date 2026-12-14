@@ -1,0 +1,52 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": "https://example.test/p.jpg",
+      "description": "Una frase breve.",
+      "genres": [],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "18:30",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemametropolis.it/films/nebbia-sul-lago/"
+        },
+        {
+          "date": "2026-09-23",
+          "times": [
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemametropolis.it/films/nebbia-sul-lago/"
+        }
+      ]
+    },
+    {
+      "title": "La Mappa di Vetro",
+      "title_normalized": "Mappa di Vetro",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": "109 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemametropolis.it/films/la-mappa-di-vetro/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

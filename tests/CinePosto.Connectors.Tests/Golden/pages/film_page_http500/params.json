@@ -30,6 +30,36 @@
       "url": "https://www.cineconcordia.it/films/nebbia-sul-lago/",
       "status": 403,
       "body": "page_3.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/",
+      "status": 200,
+      "body": "page_4.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/nebbia-sul-lago/",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/la-mappa-di-vetro/",
+      "status": 200,
+      "body": "page_5.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/category/in-programmazione/",
+      "status": 200,
+      "body": "page_6.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/rotto/",
+      "status": 403,
+      "body": "page_3.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/nebbia-sul-lago/",
+      "status": 200,
+      "body": "page_7.html"
     }
   ]
 }

@@ -50,6 +50,36 @@
       "url": "https://www.16noniassisi.it/programmazione/",
       "status": 200,
       "body": "page_7.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/",
+      "status": 200,
+      "body": "page_8.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/nebbia-sul-lago/",
+      "status": 200,
+      "body": "page_9.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/la-mappa-di-vetro/",
+      "status": 200,
+      "body": "page_10.html"
+    },
+    {
+      "url": "https://www.cinemaastra.com/",
+      "status": 200,
+      "body": "page_11.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/category/in-programmazione/",
+      "status": 200,
+      "body": "page_12.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/nebbia-sul-lago/",
+      "status": 200,
+      "body": "page_13.html"
     }
   ]
 }

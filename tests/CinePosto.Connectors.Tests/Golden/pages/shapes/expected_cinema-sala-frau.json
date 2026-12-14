@@ -1,0 +1,64 @@
+{
+  "films": [
+    {
+      "title": "FORME – IL TITOLO",
+      "title_normalized": "FORME - IL TITOLO",
+      "poster": "https://cinemasalafrau.it/img/forme.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "18:00",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/forme/"
+        },
+        {
+          "date": "2026-09-24",
+          "times": [
+            "09:05",
+            "16:30",
+            "18:30"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/forme/"
+        },
+        {
+          "date": "2026-09-25",
+          "times": [
+            "19:00",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/forme/"
+        }
+      ]
+    },
+    {
+      "title": "Relativo Sintetico",
+      "title_normalized": "Relativo Sintetico",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "17:00",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/relativo/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

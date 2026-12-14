@@ -1,3 +1,5 @@
+using CinePosto.Connectors.Pages;
+
 namespace CinePosto.Connectors.SchemaOrg;
 
 /// <summary>The settings of one cinema whose website marks up its showtimes with schema.org.</summary>
@@ -16,7 +18,7 @@ public sealed record SchemaOrgOptions(
     bool ReadsFilmPages = true)
 {
     /// <summary>Pause before each request after the first one of a run.</summary>
-    public TimeSpan RequestDelay { get; init; } = TimeSpan.FromSeconds(1);
+    public TimeSpan RequestDelay { get; init; } = WebsiteReader.DefaultDelay;
 
     /// <summary>Cinema Zenith, in Perugia.</summary>
     public static SchemaOrgOptions Zenith { get; } = new(

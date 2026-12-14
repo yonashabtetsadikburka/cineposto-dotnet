@@ -65,6 +65,66 @@
       "url": "https://www.16noniassisi.it/programmazione/",
       "status": 200,
       "body": "page_10.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/",
+      "status": 200,
+      "body": "page_11.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/uno/",
+      "status": 200,
+      "body": "page_12.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/uno-bis",
+      "status": 200,
+      "body": "page_13.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/senza-orari/",
+      "status": 200,
+      "body": "page_14.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/films/relativo/",
+      "status": 200,
+      "body": "page_15.html"
+    },
+    {
+      "url": "https://www.cinemaastra.com/",
+      "status": 200,
+      "body": "page_16.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/category/in-programmazione/",
+      "status": 200,
+      "body": "page_17.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/forme/",
+      "status": 200,
+      "body": "page_18.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/relativo/",
+      "status": 200,
+      "body": "page_19.html"
+    },
+    {
+      "url": "https://www.cinemasalafrau.it/bis/",
+      "status": 200,
+      "body": "page_20.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/senza-articolo/",
+      "status": 200,
+      "body": "page_21.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/senza-orari/",
+      "status": 200,
+      "body": "page_22.html"
     }
   ]
 }

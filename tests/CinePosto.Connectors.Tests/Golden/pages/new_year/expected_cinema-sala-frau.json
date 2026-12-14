@@ -1,0 +1,41 @@
+{
+  "films": [
+    {
+      "title": "Capodanno Sintetico",
+      "title_normalized": "Capodanno Sintetico",
+      "poster": null,
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-12-31",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/capodanno/"
+        },
+        {
+          "date": "2027-01-01",
+          "times": [
+            "16:30",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/capodanno/"
+        },
+        {
+          "date": "2027-01-05",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalafrau.it/capodanno/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

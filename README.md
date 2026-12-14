@@ -16,8 +16,8 @@ TODO: add a one-paragraph project summary once the scope is final.
 
 ## Project status
 
-Early stage. The Domain, four cinema connectors (Clarici, UCI, The Space and
-a shared one for the websites with schema.org data, for eleven cinemas), a minimal Scraper, a minimal API and a web frontend exist,
+Early stage. The Domain, seven cinema connectors for fourteen cinemas, a
+minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
 exist yet.
 
@@ -27,6 +27,7 @@ exist yet.
 - [x] Second cinema connector (UCI)
 - [x] Third cinema connector (The Space, Corciano and Terni; saved responses only)
 - [x] Fourth cinema connector (websites that mark up their showtimes with schema.org: Zenith, Esperia, Concordia, Castello, Nido dell'Aquila, Ridotto)
+- [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)

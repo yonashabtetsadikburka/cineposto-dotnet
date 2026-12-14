@@ -24,6 +24,9 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 |---|---|---|
 | Clarici | Structured JSON | Foligno (Politeama, Supercinema) |
 | schema.org pages | HTML with schema.org data (JSON-LD or microdata), one shared connector | Perugia (Zenith), Bastia Umbra (Esperia), Marsciano (Concordia), Città di Castello (Castello), Todi (Nido dell'Aquila), Assisi (Ridotto) |
+| Metropolis | HTML: a home page that lists the films, and one page per film with schema.org data | Umbertide |
+| Astra | HTML: one home page with a tab per day | Gubbio |
+| Sala Frau | HTML: a list of films, and one page per film with the times as plain text | Spoleto |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
 The Space runs on saved responses only: the public site lists its venues without showtimes (see section 9, decision of 2026-12-14).

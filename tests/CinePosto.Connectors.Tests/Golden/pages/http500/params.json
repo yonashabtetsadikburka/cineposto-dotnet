@@ -40,6 +40,21 @@
       "url": "https://www.16noniassisi.it/programmazione/",
       "status": 500,
       "body": "page_0.html"
+    },
+    {
+      "url": "https://www.cinemametropolis.it/",
+      "status": 500,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://www.cinemaastra.com/",
+      "status": 500,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/category/in-programmazione/",
+      "status": 500,
+      "body": "page_0.html"
     }
   ]
 }

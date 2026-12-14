@@ -48,6 +48,7 @@ internal static class ScraperApp
         TheSpaceOptions theSpaceCorciano = TheSpaceOptions.Corciano;
         TheSpaceOptions theSpaceTerni = TheSpaceOptions.Terni;
         IReadOnlyList<SchemaOrgOptions> schemaOrgCinemas = SchemaOrgOptions.All;
+        TimeSpan? pageDelay = null;
         TmdbOptions tmdbOptions = new();
         string? tmdbToken = settings!.TmdbReadToken;
 
@@ -91,6 +92,7 @@ internal static class ScraperApp
             theSpaceCorciano = theSpaceCorciano with { RequestDelay = TimeSpan.Zero };
             theSpaceTerni = theSpaceTerni with { RequestDelay = TimeSpan.Zero };
             schemaOrgCinemas = [.. schemaOrgCinemas.Select(options => options with { RequestDelay = TimeSpan.Zero })];
+            pageDelay = TimeSpan.Zero;
         }
         else
         {
@@ -143,7 +145,7 @@ internal static class ScraperApp
 
             ScraperRunner runner = new(store, clock, output);
             IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(
-                httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, schemaOrgCinemas, settings.Cinemas);
+                httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, schemaOrgCinemas, pageDelay, settings.Cinemas);
             int exitCode = await runner.RunAsync(registrations, window, settings.Mode, cancellationToken).ConfigureAwait(false);
 
             if (tmdbToken is null)

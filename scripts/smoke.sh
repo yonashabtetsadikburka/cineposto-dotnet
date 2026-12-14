@@ -60,7 +60,7 @@ WEB="http://127.0.0.1:${WEB_PORT}"
 # get and expect_data call the api unless BASE is set to the web app.
 BASE="$API"
 # Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
-EXPECTED_COUNTS='{"cinemas":11,"films":4,"showings":19}'
+EXPECTED_COUNTS='{"cinemas":14,"films":4,"showings":26}'
 STARTED=$SECONDS
 HTTP_STATUS=""
 HTTP_BODY=""
@@ -173,6 +173,7 @@ echo "$SCRAPER_OUT"
 [ "$SCRAPER_RC" -eq 0 ] || fail 14 api "the scraper exited with code $SCRAPER_RC" "$SCRAPER_OUT"
 grep -qF 'cinema=clarici-foligno mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for clarici-foligno" "$SCRAPER_OUT"
 grep -qF 'cinema=cinema-zenith mode=fixtures films=1 showings=2 errors=0' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not read the page of cinema-zenith" "$SCRAPER_OUT"
+grep -qF 'cinema=cinema-sala-frau mode=fixtures films=1 showings=2 errors=0' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not read the pages of cinema-sala-frau" "$SCRAPER_OUT"
 grep -qF 'cinema=uci-perugia mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for uci-perugia" "$SCRAPER_OUT"
 grep -qF 'cinema=the-space-corciano mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for the-space-corciano" "$SCRAPER_OUT"
 grep -qF 'cinema=the-space-terni mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for the-space-terni" "$SCRAPER_OUT"

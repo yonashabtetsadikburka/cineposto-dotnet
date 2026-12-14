@@ -1,0 +1,30 @@
+{
+  "today": "2026-12-29",
+  "dates": [
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+    "2027-01-04",
+    "2027-01-05"
+  ],
+  "pages": [
+    {
+      "url": "https://www.cinemaastra.com/",
+      "status": 200,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/category/in-programmazione/",
+      "status": 200,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://cinemasalafrau.it/capodanno/",
+      "status": 200,
+      "body": "page_2.html"
+    }
+  ]
+}

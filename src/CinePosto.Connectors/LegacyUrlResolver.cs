@@ -102,6 +102,23 @@ internal static partial class LegacyUrlResolver
         return Join(target.Scheme, netloc, path.Length == 0 ? "/" : path, target.Query, target.Fragment);
     }
 
+    /// <summary>
+    /// The complete address of a page or a picture that a website names, or <see langword="null"/> when it is missing or is
+    /// not an http or https address.
+    /// </summary>
+    public static string? ResolveWeb(string baseUrl, string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        string absolute = Resolve(baseUrl, url.Trim());
+        return absolute.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || absolute.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            ? absolute
+            : null;
+    }
+
     private readonly record struct Parts(string Scheme, string Netloc, string Path, string Query, string Fragment);
 
     // Python: urlsplit (recent versions drop leading control characters and spaces, and tab, CR and LF anywhere).

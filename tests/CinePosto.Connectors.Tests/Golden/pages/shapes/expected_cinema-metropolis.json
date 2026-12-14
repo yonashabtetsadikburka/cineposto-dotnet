@@ -1,0 +1,52 @@
+{
+  "films": [
+    {
+      "title": "Uno Sintetico 2",
+      "title_normalized": "Uno Sintetico 2",
+      "poster": "https://www.cinemametropolis.it/img/uno.jpg",
+      "description": "Breve.",
+      "genres": [],
+      "duration": "95 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "10:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemametropolis.it/films/uno-bis"
+        },
+        {
+          "date": "2026-09-23",
+          "times": [
+            "18:30",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemametropolis.it/films/uno/"
+        }
+      ]
+    },
+    {
+      "title": "Relativo & Sintetico",
+      "title_normalized": "Relativo e Sintetico",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemametropolis.it/films/relativo/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}
