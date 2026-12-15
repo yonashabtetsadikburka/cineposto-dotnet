@@ -1,0 +1,69 @@
+{
+  "films": [
+    {
+      "title": "Virgolette Sintetiche 2",
+      "title_normalized": "Virgolette Sintetiche 2",
+      "poster": "https://www.cinemapoliteamaterni.it/img/p.jpg",
+      "description": "Una trama» breve.",
+      "genres": [
+        "Alfa",
+        "Beta"
+      ],
+      "duration": "95 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "09:05",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=2&name=Virgolette"
+        }
+      ]
+    },
+    {
+      "title": "Titolo dell'Elenco",
+      "title_normalized": "Titolo dell'Elenco",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "20:45"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=3"
+        }
+      ]
+    },
+    {
+      "title": "Senza www",
+      "title_normalized": "Senza www",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "20:45"
+          ],
+          "language": null,
+          "source_url": "https://cinemapoliteamaterni.it/movie-detail.php?id=7"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

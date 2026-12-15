@@ -41,7 +41,7 @@ $ErrorActionPreference = 'Continue'
 Push-Location (Join-Path $PSScriptRoot '..')
 
 # Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
-$ExpectedCounts = '{"cinemas":18,"films":4,"showings":26}'
+$ExpectedCounts = '{"cinemas":20,"films":4,"showings":30}'
 $Started = Get-Date
 $script:Base = ''
 # The compose service whose logs are shown when a check of Test-Data fails.
@@ -198,6 +198,9 @@ function Invoke-Smoke {
     if ($scrape.ExitCode -ne 0) { Stop-Smoke 14 'api' "the scraper exited with code $($scrape.ExitCode)" $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=clarici-foligno mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for clarici-foligno' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=cinema-zenith mode=fixtures films=1 showings=2 errors=0')) { Stop-Smoke 14 'api' 'the scraper did not read the page of cinema-zenith' $scrape.Output }
+    foreach ($slug in 'postmodernissimo', 'politeama-lucioli') {
+        if (-not $scrape.Output.Contains("cinema=$slug mode=fixtures films=1 showings=2 errors=0")) { Stop-Smoke 14 'api' "the scraper did not read the pages of $slug" $scrape.Output }
+    }
     if (-not $scrape.Output.Contains('cinema=cinema-sala-frau mode=fixtures films=1 showings=2 errors=0')) { Stop-Smoke 14 'api' 'the scraper did not read the pages of cinema-sala-frau' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=uci-perugia mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for uci-perugia' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=the-space-corciano mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-corciano' $scrape.Output }
@@ -216,7 +219,7 @@ function Invoke-Smoke {
     Test-Data 'cinemas (the space)' 21 '/api/v1/cinemas' 'the-space-terni'
     Test-Data 'cinemas (chain)' 21 '/api/v1/cinemas' '"chain":"uci"'
     Test-Data 'cinemas (distance)' 21 '/api/v1/cinemas?lat=43.11&lon=12.39' '"distanceKm":'
-    Test-Data 'cinemas (search)' 21 '/api/v1/cinemas/search?region=umbria&province=terni&date=2026-09-22' '"total":1'
+    Test-Data 'cinemas (search)' 21 '/api/v1/cinemas/search?region=umbria&province=terni&date=2026-09-22' '"total":2'
     Test-Data 'calendar' 23 '/api/v1/calendar' '"date":"2026-09-22"'
     Test-Data 'films (the space)' 22 '/api/v1/films' 'La Mappa di Vetro'
     Test-Data 'showings (the space)' 23 '/api/v1/showings' 'the-space-corciano'

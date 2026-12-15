@@ -1,0 +1,36 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "18:30",
+            "20:45"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=1&name=Nebbia sul Lago"
+        },
+        {
+          "date": "2026-09-27",
+          "times": [
+            "20:45"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=1&name=Nebbia sul Lago"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

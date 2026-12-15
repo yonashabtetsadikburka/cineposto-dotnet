@@ -125,6 +125,66 @@
       "url": "https://cinemasalafrau.it/senza-orari/",
       "status": 200,
       "body": "page_22.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/",
+      "status": 200,
+      "body": "page_23.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/broadway",
+      "status": 200,
+      "body": "page_24.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/prezzo",
+      "status": 200,
+      "body": "page_25.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/in-ritardo",
+      "status": 200,
+      "body": "page_26.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/paragrafo",
+      "status": 200,
+      "body": "page_27.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/meta",
+      "status": 200,
+      "body": "page_28.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/graffa",
+      "status": 200,
+      "body": "page_24.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/index.php",
+      "status": 200,
+      "body": "page_29.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=2&name=Virgolette",
+      "status": 200,
+      "body": "page_30.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=3",
+      "status": 200,
+      "body": "page_31.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=6",
+      "status": 200,
+      "body": "page_32.html"
+    },
+    {
+      "url": "https://cinemapoliteamaterni.it/movie-detail.php?id=7",
+      "status": 200,
+      "body": "page_33.html"
     }
   ]
 }

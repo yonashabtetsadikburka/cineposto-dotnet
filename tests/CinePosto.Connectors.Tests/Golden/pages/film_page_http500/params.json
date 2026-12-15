@@ -60,6 +60,36 @@
       "url": "https://cinemasalafrau.it/nebbia-sul-lago/",
       "status": 200,
       "body": "page_7.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/",
+      "status": 200,
+      "body": "page_8.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/rotto",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/films/nebbia-sul-lago",
+      "status": 200,
+      "body": "page_9.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/index.php",
+      "status": 200,
+      "body": "page_10.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=9",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=1&name=Nebbia sul Lago",
+      "status": 200,
+      "body": "page_11.html"
     }
   ]
 }

@@ -1,0 +1,165 @@
+{
+  "films": [
+    {
+      "title": "Broadway Sintetica",
+      "title_normalized": "Broadway Sintetica",
+      "poster": "https://example.test/a%20b.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco. Con \"virgolette\" e\nuna riga nuova.",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/broadway"
+        },
+        {
+          "date": "2026-09-23",
+          "times": [
+            "21:30"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/broadway"
+        }
+      ]
+    },
+    {
+      "title": "Prezzo Sintetico",
+      "title_normalized": "Prezzo Sintetico",
+      "poster": "https://example.test/cover.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [
+        "Alfa",
+        "Beta"
+      ],
+      "duration": "100 min",
+      "director": "Regia Tra Parentesi",
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/prezzo"
+        }
+      ]
+    },
+    {
+      "title": "Senza Pagina",
+      "title_normalized": "Senza Pagina",
+      "poster": null,
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "In Ritardo & Sintetico",
+      "title_normalized": "In Ritardo e Sintetico",
+      "poster": null,
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "18:30",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/in-ritardo"
+        }
+      ]
+    },
+    {
+      "title": "Paragrafo Sintetico",
+      "title_normalized": "Paragrafo Sintetico",
+      "poster": null,
+      "description": "Trama letta dal primo paragrafo.",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-27",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/paragrafo"
+        }
+      ]
+    },
+    {
+      "title": "Meta & Sintetico",
+      "title_normalized": "Meta e Sintetico",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa d",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-28",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/meta"
+        }
+      ]
+    },
+    {
+      "title": "Graffa Sintetica",
+      "title_normalized": "Graffa Sintetica",
+      "poster": null,
+      "description": "Una trama con una graffa } in mezzo, lunga quanto basta per essere una trama.",
+      "genres": [
+        "Fantasia",
+        "Prova"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-29",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.postmodernissimo.com/films/graffa"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

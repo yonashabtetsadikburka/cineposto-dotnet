@@ -99,6 +99,26 @@
     "lon": 12.7368038,
     "website": "https://cinemasalafrau.it"
   },
+  "postmodernissimo": {
+    "name": "PostModernissimo",
+    "address": "Via del Carmine 4, 06121 Perugia PG",
+    "city": "Perugia",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.1129,
+    "lon": 12.3933,
+    "website": "https://www.postmodernissimo.com"
+  },
+  "politeama-lucioli": {
+    "name": "Cityplex Politeama Lucioli",
+    "address": "Largo Stanislao Falchi 3, 05100 Terni TR",
+    "city": "Terni",
+    "region": "Umbria",
+    "province": "Terni",
+    "lat": 42.5607416,
+    "lon": 12.6462966,
+    "website": "https://www.cinemapoliteamaterni.it"
+  },
   "cinema-melies": {
     "name": "Nuovo Cinema Méliès",
     "address": "Via della Viola 1, 06122 Perugia PG",
