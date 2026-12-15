@@ -566,9 +566,39 @@
 
 .cinema-block-empty .text-link { margin-left: 8px; color: var(--ink); }
 
-.view > .carousel { margin-top: 16px; }
+/* --- FILMS: every film of a day, drawn on the server --- */
+.films-page { padding-top: 20px; }
 
-/* --- FILMS --- */
+.films-heading {
+  margin: 0 0 16px;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.films-days { margin-bottom: 8px; }
+
+.films-toolbar .btn { min-height: 44px; }
+
+.films-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- SEARCH --- */
+.search-page { padding-top: 8px; }
+
+.search-page .searchbar .btn { min-height: 40px; }
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-title,
+.result-meta { display: block; }
 .films-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -584,7 +614,10 @@
   font-weight: 700;
 }
 
+/* A long name of a genre or a cinema must not widen the page: the menus share the row and cut their text. */
 .films-toolbar label {
+  flex: 1 1 150px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -594,6 +627,7 @@
 }
 
 .films-toolbar select {
+  width: 100%;
   max-width: 100%;
   min-height: 44px;
   padding: 0 12px;

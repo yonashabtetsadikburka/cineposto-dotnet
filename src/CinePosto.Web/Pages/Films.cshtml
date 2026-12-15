@@ -1,3 +1,125 @@
 @page "/film"
 @model FilmsModel
-<div id="view" class="view container"></div>
+@using CinePosto.Web.Films
+@{
+    var t = Model.T;
+    var list = Model.List;
+    var query = list.Query;
+
+    void Options(IEnumerable<(string Value, string Name)> items, string? selected)
+    {
+        foreach (var (value, name) in items)
+        {
+        <option value="@value" selected="@(value == selected)">@name</option>
+        }
+    }
+
+    // A filter that is on: a link to the same page without it.
+    void Chip(string text, FilmListQuery without)
+    {
+        <a class="filter-chip" href="@Model.FiltersUrl(without)" aria-label="@t.Format("films.removeFilter", ("value", text))">@text <svg class="icon icon-small" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></a>
+    }
+}
+<div id="view" class="container films-page">
+  @if (Model.Date is not DateOnly date)
+  {
+  <h1 class="films-heading">@t["page.films"]</h1>
+  <div class="state">
+    <p class="state-title">@t["state.noData"]</p>
+  </div>
+  }
+  else
+  {
+  <h1 class="films-heading">@Model.Heading(date)</h1>
+  <nav class="day-scroll films-days" aria-label="@t["home.chooseDay"]">
+    @foreach (DateOnly day in Model.Days)
+    {
+    <a class="day" href="@Model.DayUrl(day)" aria-label="@Model.DayLabel(day)" aria-current="@(day == date ? "date" : null)"><span class="day-name">@Model.DayName(day)</span><span class="day-number">@day.Day</span></a>
+    }
+  </nav>
+
+  <!-- A form sent with GET: every choice has its address. The script sends it as soon as a choice changes. -->
+  <form class="films-toolbar" method="get" action="/film" data-auto-submit>
+    @if (Model.DayField is string dayField)
+    {
+    <input type="hidden" name="giorno" value="@dayField" />
+    }
+    <p class="films-count" aria-live="polite">@t.Format("films.count", ("count", list.Items.Count))</p>
+    <label>@t["films.genre"]
+      <select name="genere">
+        <option value="">@t["filters.all"]</option>
+        @{ Options(list.Genres.Select(g => (g, g)), query.Genre); }
+      </select>
+    </label>
+    <label>@t["films.city"]
+      <select name="citta">
+        <option value="">@t["filters.allFeminine"]</option>
+        @{ Options(list.Cities.Select(c => (c, c)), query.City); }
+      </select>
+    </label>
+    <label>@t["films.cinema"]
+      <select name="cinema">
+        <option value="">@t["filters.all"]</option>
+        @{ Options(list.CinemaOptions.Select(c => (c.Slug, c.Name)), query.Cinema); }
+      </select>
+    </label>
+    <label>@t["sort.label"]
+      <select name="ordina">
+        @{ Options(FilmList.Sorts.Select(s => (s, Model.SortName(s))), query.Sort); }
+      </select>
+    </label>
+    <button class="btn" type="submit" data-apply>@t["films.apply"]</button>
+  </form>
+
+  @if (query.HasFilters)
+  {
+  <div class="active-filters films-chips">
+    @if (query.Genre is string genre)
+    {
+        Chip(t.Format("films.genreChip", ("value", genre)), query with { Genre = null });
+    }
+    @if (query.City is string city)
+    {
+        Chip(t.Format("films.cityChip", ("value", city)), query with { City = null, Cinema = null });
+    }
+    @if (query.Cinema is string cinema)
+    {
+        Chip(Model.CinemaName(cinema), query with { Cinema = null });
+    }
+    <a class="clear-all" href="@Model.FiltersUrl(new FilmListQuery(Sort: query.Sort))">@t["filters.clearAll"]</a>
+  </div>
+  }
+
+  @if (list.Items.Count == 0)
+  {
+  <div class="state">
+    <p class="state-title">@t["state.emptyTitle"]</p>
+    <p class="state-sub">@t["state.emptySubtitle"]</p>
+  </div>
+  }
+  else
+  {
+  <ul class="films-grid" role="list">
+    @foreach (FilmListItem item in list.Items)
+    {
+        var film = item.Film;
+        string initial = film.Title.Length > 0 ? film.Title[..1] : "?";
+    <li>
+      <a class="card" href="/film/@Uri.EscapeDataString(film.Slug)">
+        <span class="poster-frame">@if (film.Poster is not null)
+            {<img class="poster-art" data-poster src="@film.Poster" alt="" data-initial="@initial" loading="lazy" />}
+            else
+            {<span class="poster-art placeholder" aria-hidden="true">@initial</span>}</span>
+        <span class="card-title">@film.Title</span>
+        @if (film.DurationMinutes is int minutes)
+        {
+        <span class="film-meta">@t.Format("film.minutes", ("n", minutes))</span>
+        }
+        <span class="film-meta">@t.Format("film.cinemasCount", ("count", item.CinemaCount))</span>
+      </a>
+    </li>
+    }
+  </ul>
+  }
+  }
+</div>

@@ -102,7 +102,8 @@ public sealed record FilmInfo(
     string? Backdrop = null,
     int? DurationMinutes = null,
     IReadOnlyList<string>? Genres = null,
-    string? Director = null);
+    string? Director = null,
+    string? OriginalTitle = null);
 
 /// <summary>
 /// A showing as the Api sends it: one film, one cinema, one day, its start times (<c>HH:mm</c>) and what they share
@@ -164,6 +165,10 @@ public sealed class CatalogClient(HttpClient http, IMemoryCache cache)
     /// <summary>The films that have showings on the day.</summary>
     public async Task<IReadOnlyList<FilmInfo>> GetFilmsAsync(DateOnly date, CancellationToken cancellationToken) =>
         await GetCachedAsync<List<FilmInfo>>($"api/v1/films?date={Iso(date)}", cancellationToken);
+
+    /// <summary>Every film that has showings, on any day the Api has: what the search looks in.</summary>
+    public async Task<IReadOnlyList<FilmInfo>> GetAllFilmsAsync(CancellationToken cancellationToken) =>
+        await GetCachedAsync<List<FilmInfo>>("api/v1/films", cancellationToken);
 
     /// <summary>The showings of the day.</summary>
     public async Task<IReadOnlyList<ShowingInfo>> GetShowingsAsync(DateOnly date, CancellationToken cancellationToken) =>

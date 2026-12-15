@@ -1,40 +1,32 @@
-// Runs on every page. The server draws the page at its own address (src/CinePosto.Web/Pages) and says in
-// <body data-page> which script draws the content; this module starts it, and runs what every page shares: the
-// header (search, menu, city, theme) and the shared states (loading, error, empty).
+// Runs on every page. The server draws the whole page at its own address (src/CinePosto.Web/Pages) and says in
+// <body data-page> which page it is; this module adds what needs a script there, and runs what every page shares:
+// the header (search, menu, city, theme) and broken images.
 // The language is the one of <html lang>: changing it is a form sent to the server, which draws the page again.
 import { enhanceHome, enhanceSchedule } from './home.js';
 import { enhanceFilm } from './film.js';
-import { renderCerca } from './cerca.js';
 import { enhanceMap } from './mappa.js';
-import { renderFilms } from './films.js';
-import { loadCatalog } from './data.js';
-import { searchFilms, searchCinemas, MIN_QUERY_LENGTH } from './search.js';
-import { t, getLocale, loadLanguage, pickLanguage } from './i18n.js';
+import { bindPosterFit } from './poster.js';
+import { t, loadLanguage, pickLanguage } from './i18n.js';
 import { esc } from './util.js';
-import { filmUrl, cinemaUrl, searchUrl } from './urls.js';
 
 const view = document.getElementById('view');
 const header = document.getElementById('siteHeader');
 const THEME_COOKIE = 'cp_theme';
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+const MIN_QUERY_LENGTH = 2;
+const searchUrl = (query) => `/cerca?q=${encodeURIComponent(query)}`;
 
-// ---- Shared states (loading, error, empty). Text comes from the translations, never from here. ----
-function showLoading(target, message = t('state.loading')) {
-  target.innerHTML = `<div class="state"><div class="spinner" role="status" aria-label="${esc(t('state.loadingLabel'))}"></div><p>${esc(message)}</p></div>`;
+/** The forms of the filters are sent as soon as a choice changes; their button stays for those without scripts. */
+function bindAutoSubmit(root) {
+  for (const form of root.querySelectorAll('form[data-auto-submit]')) {
+    form.querySelector('[data-apply]')?.setAttribute('hidden', '');
+    form.addEventListener('change', () => form.requestSubmit());
+    // A menu left on "all" says nothing: it stays out of the address.
+    form.addEventListener('formdata', (e) => {
+      for (const [name, value] of [...e.formData.entries()]) if (value === '') e.formData.delete(name);
+    });
+  }
 }
-function showError(target, error, retry) {
-  const message = t(error?.key ?? 'error.unexpected');
-  target.innerHTML = `<div class="state"><p class="state-title">${esc(t('error.title'))}</p><p class="state-sub">${esc(message)}</p>${retry ? `<button type="button" class="btn primary" data-retry>${esc(t('state.retry'))}</button>` : ''}</div>`;
-  target.querySelector('[data-retry]')?.addEventListener('click', retry);
-}
-function showEmpty(target) {
-  target.innerHTML = `<div class="state"><p class="state-title">${esc(t('state.emptyTitle'))}</p><p class="state-sub">${esc(t('state.emptySubtitle'))}</p></div>`;
-}
-function showNoData(target, retry) {
-  target.innerHTML = `<div class="state"><p class="state-title">${esc(t('state.noData'))}</p>${retry ? `<button type="button" class="btn primary" data-retry>${esc(t('state.retry'))}</button>` : ''}</div>`;
-  target.querySelector('[data-retry]')?.addEventListener('click', retry);
-}
-const helpers = { showLoading, showError, showEmpty, showNoData };
 
 // ---- The content of the page ----
 /** On phones the days do not all fit: brings the chosen one into view, moving only its own strip and not the page. */
@@ -50,14 +42,10 @@ function showChosenDay() {
 
 async function renderPage() {
   if (!view) return; // the error pages have no content to draw
-  const params = new URLSearchParams(location.search);
-  const slug = document.body.dataset.slug;
-  if (slug) params.set('slug', slug);
   const pages = {
     home: () => enhanceHome(view),
-    films: () => renderFilms(view, helpers),
+    films: () => { bindAutoSubmit(view); bindPosterFit(view); },
     film: () => enhanceFilm(view),
-    search: () => renderCerca(view, params, helpers),
     cinema: () => enhanceSchedule(view),
     map: () => enhanceMap(view),
   };
@@ -66,11 +54,10 @@ async function renderPage() {
   try {
     await render();
   } catch (e) {
-    showError(view, e, () => location.reload());
+    // The page drawn by the server stays as it is: only what the script adds is missing.
+    console.error(e);
   }
   showChosenDay();
-  // An address with #orari opens the film page at its showtimes, which exist only once the script has drawn them.
-  view.querySelector('[data-autoscroll]')?.scrollIntoView({ block: 'start' });
 }
 
 // ---- Header: the search field and the menu of phones ----
@@ -207,9 +194,11 @@ const searchArea = liveInput.closest('.tb-search');
 let liveTimer = null;
 let liveItems = [];
 let liveIndex = -1;
+let liveRequest = 0;
 
 function closeLive() {
   clearTimeout(liveTimer);
+  liveRequest += 1; // an answer still on its way is dropped
   liveBox.hidden = true;
   liveInput.setAttribute('aria-expanded', 'false');
   liveInput.removeAttribute('aria-activedescendant');
@@ -239,28 +228,21 @@ async function runLive() {
   if (text.length < MIN_QUERY_LENGTH) { closeLive(); liveBox.innerHTML = ''; return; }
   liveIndex = -1;
   liveInput.removeAttribute('aria-activedescendant');
+  const asked = ++liveRequest;
   try {
-    const catalog = await loadCatalog();
-    liveItems = [
-      ...searchFilms(catalog.films, text, getLocale(), 6).map((f) => ({
-        href: filmUrl(f),
-        title: f.title,
-        image: f.poster,
-        detail: f.durationMinutes ? t('film.minutes', { n: f.durationMinutes }) : '',
-      })),
-      ...searchCinemas(catalog.cinemas, text, getLocale(), 3).map((c) => ({
-        href: cinemaUrl(c.slug),
-        title: c.name,
-        cinema: true,
-        detail: c.city,
-      })),
-    ];
+    // The server searches, in the language of the page, and sends the first films and cinemas.
+    const response = await fetch(`/cerca?handler=suggest&q=${encodeURIComponent(text)}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Search answered ${response.status}`);
+    const items = await response.json();
+    if (asked !== liveRequest) return; // a later search has already answered
+    liveItems = Array.isArray(items) ? items : [];
     liveBox.innerHTML = liveItems.length
       ? liveItems.map(liveItemHtml).join('')
       : `<p class="live-empty">${esc(t('search.noResults'))}</p>`;
-  } catch (e) {
+  } catch {
+    if (asked !== liveRequest) return;
     liveItems = [];
-    liveBox.innerHTML = `<p class="live-empty">${esc(t(e?.key ?? 'error.unexpected'))}</p>`;
+    liveBox.innerHTML = `<p class="live-empty">${esc(t('error.unexpected'))}</p>`;
   }
   liveBox.hidden = false;
   liveInput.setAttribute('aria-expanded', 'true');

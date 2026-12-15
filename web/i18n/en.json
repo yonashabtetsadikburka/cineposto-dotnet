@@ -98,24 +98,14 @@
   "sort.duration": "Duration",
   "sort.name": "Name",
 
-  "state.loading": "Loading…",
-  "state.loadingLabel": "Loading",
-  "state.loadingFilms": "Loading films…",
-  "state.retry": "Try again",
   "state.emptyTitle": "No films found",
   "state.emptySubtitle": "Try another date or clear the filters.",
   "state.noData": "No showtimes are available at the moment.",
 
   "error.title": "Something went wrong",
   "error.unexpected": "Unexpected error.",
-  "error.cinemas": "Could not load the cinemas.",
-  "error.films": "Could not load the films.",
-  "error.showings": "Could not load the showtimes.",
 
   "date.today": "Today",
-  "date.list": "Days",
-  "date.previous": "Previous days",
-  "date.next": "Next days",
   "date.stale": "Showtimes for {date} — data is out of date",
   "date.staleClose": "Dismiss notice",
 
@@ -225,7 +215,6 @@
   "search.hint": "Start typing to search for a film now showing or a cinema.",
   "search.minChars": "Type at least 2 characters.",
   "search.noResults": "No results.",
-  "search.clear": "Clear search",
   "search.fieldLabel": "Search for a film or a cinema",
 
   "map.label": "Map of the cinemas",
@@ -334,5 +323,13 @@
   "privacy.followPurpose": "The cinemas you follow, so they come first.",
 
   "cinema.scheduleTitle": "Showing {day}",
-  "ticket.buyOnSite": "tickets on the cinema’s website, opens in a new tab"
+  "ticket.buyOnSite": "tickets on the cinema’s website, opens in a new tab",
+
+  "films.heading": "Films showing {day}",
+  "films.apply": "Apply",
+  "films.removeFilter": "Remove the filter {value}",
+  "search.submit": "Search",
+  "search.noResultsFor": "No film or cinema for “{query}”.",
+  "search.resultCount_one": "{count} result",
+  "search.resultCount_other": "{count} results"
 }

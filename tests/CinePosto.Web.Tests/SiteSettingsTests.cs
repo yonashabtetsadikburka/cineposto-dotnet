@@ -14,17 +14,22 @@ public sealed class SiteSettingsTests
         (HttpStatusCode cinemaStatus, _, _) = await site.GetAsync("/cinema/uci-perugia");
         (HttpStatusCode homeStatus, string homeBody, _) = await site.GetAsync("/");
         (HttpStatusCode listStatus, string listBody, _) = await site.GetAsync("/film");
+        (HttpStatusCode searchStatus, _, _) = await site.GetAsync("/cerca?q=nebbia");
+        (HttpStatusCode infoStatus, string infoBody, _) = await site.GetAsync("/privacy-e-cookie");
         (HttpStatusCode proxyStatus, string proxyBody, _) = await site.GetAsync("/api/v1/films");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, filmStatus);
         Assert.Contains("Programmazione non disponibile", filmBody);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, cinemaStatus);
-        // The home is drawn here and needs the data; the list of films is still drawn by its script.
+        // Every page with showtimes is drawn here and needs the data; a page of information does not.
         Assert.Equal(HttpStatusCode.ServiceUnavailable, homeStatus);
         Assert.Contains("Programmazione non disponibile", homeBody);
-        Assert.Equal(HttpStatusCode.OK, listStatus);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, listStatus);
+        Assert.Contains("Programmazione non disponibile", listBody);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, searchStatus);
+        Assert.Equal(HttpStatusCode.OK, infoStatus);
         // Without the cities the header names the region, the only choice it has.
-        Assert.Contains("<option value=\"\" selected>Umbria</option>", listBody);
+        Assert.Contains("<option value=\"\" selected>Umbria</option>", infoBody);
         Assert.Equal(HttpStatusCode.BadGateway, proxyStatus);
         Assert.Equal("{\"code\":\"api_unavailable\"}", proxyBody);
     }

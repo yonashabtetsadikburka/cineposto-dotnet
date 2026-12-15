@@ -138,9 +138,9 @@ is deployed to Azure. You need Docker with the Compose plugin
    `/cinema/{region}/{province}/{city}`, `/cerca?q=`), and an unknown one is a real 404. The web app reads the API
    inside the Compose network and forwards to it the read-only catalog requests
    of the pages (`/api/v1/cinemas`, `films`, `showings`, `calendar`), never the
-   admin endpoint. The home, the film page, the list of cinemas and the page of
-   each cinema are drawn on the server; the list of films and the search still
-   draw their content with a script. The list
+   admin endpoint. Every page is drawn on the server; the scripts only keep the
+   start times right while a page stays open, turn the hero, draw the map and
+   ask `/cerca?handler=suggest` for the first results of the search box. The list
    is searched, filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
    theme and city chosen in the header, and the cinemas followed with "Segui"
    on the home, are kept in cookies for a year. The home shows the films of the

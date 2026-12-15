@@ -2,7 +2,7 @@
 // adds "read more" to a long synopsis, the share button, and keeps the states of the start times right while the page
 // stays open: one "next" ticket for the whole page, the first one still to come.
 import { t } from './i18n.js';
-import { romeNow, setSelectedDate } from './dates.js';
+import { romeNow } from './dates.js';
 import { bindPosterFit } from './poster.js';
 import { minutesOf } from './home.js';
 
@@ -41,7 +41,8 @@ function paintTickets(root, date, now) {
     ticket.classList.remove('is-next', 'is-later', 'is-past');
     ticket.classList.add(`is-${states[i]}`);
     const state = STATE_LABEL_KEYS[states[i]];
-    ticket.setAttribute('aria-label', state ? `${ticket.dataset.base}, ${t(state)}` : ticket.dataset.base);
+    const label = state ? `${ticket.dataset.base}, ${t(state)}` : ticket.dataset.base;
+    ticket.setAttribute('aria-label', ticket.dataset.buy ? `${label}, ${ticket.dataset.buy}` : label);
   });
 
   // The gold line follows the next ticket; with nothing left today it goes away.
@@ -98,7 +99,6 @@ function bindShare(root) {
 /** Starts the film page drawn by the server. `root` is its element (#view), which carries the day in data-date. */
 export function enhanceFilm(root) {
   const date = root.dataset.date;
-  if (date) setSelectedDate(date);
   bindPosterFit(root);
   bindReadMore(root);
   bindShare(root);
