@@ -263,6 +263,32 @@ public static class CinemaCatalog
         Website = "https://cinemasalapegasus.it/",
     };
 
+    /// <summary>Sala Cinema Ed Lewis, in Montone. It has no website: its films are events of the town council.</summary>
+    public static Cinema EdLewis { get; } = new()
+    {
+        Slug = "cinema-ed-lewis",
+        Name = "Sala Cinema Ed Lewis",
+        City = "Montone",
+        Address = "Ex Mattatoio, 06014 Montone PG",
+        Province = "Perugia",
+        Latitude = 43.3623727,
+        Longitude = 12.3264425,
+        Website = "https://montonein.it",
+    };
+
+    /// <summary>Cinema Teatro Astra, in San Giustino.</summary>
+    public static Cinema AstraSanGiustino { get; } = new()
+    {
+        Slug = "cinema-teatro-astra-san-giustino",
+        Name = "Cinema Teatro Astra",
+        City = "San Giustino",
+        Address = "Via Citernese 1/B, 06016 San Giustino PG",
+        Province = "Perugia",
+        Latitude = 43.5477097,
+        Longitude = 12.1774431,
+        Website = "https://www.astrazioni.net",
+    };
+
     /// <summary>Nuovo Cinema Méliès, in Perugia. It is only listed: see <see cref="ListedOnly"/>.</summary>
     public static Cinema Melies { get; } = new()
     {
@@ -321,7 +347,7 @@ public static class CinemaCatalog
         Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
         Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
         Metropolis, AstraGubbio, SalaFrau, PostModernissimo, PoliteamaLucioli,
-        Monicelli, MultisalaCorso, Pegasus,
+        Monicelli, MultisalaCorso, Pegasus, EdLewis, AstraSanGiustino,
     ];
 
     /// <summary>

@@ -16,7 +16,7 @@ TODO: add a one-paragraph project summary once the scope is final.
 
 ## Project status
 
-Early stage. The Domain, twelve cinema connectors for nineteen cinemas (four more
+Early stage. The Domain, fourteen cinema connectors for twenty-one cinemas (four more
 are only listed, with a link to their website), a
 minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
@@ -28,7 +28,7 @@ exist yet.
 - [x] Second cinema connector (UCI)
 - [x] Third cinema connector (The Space, Corciano and Terni; personal use only)
 - [x] Fourth cinema connector (websites that mark up their showtimes with schema.org: Zenith, Esperia, Concordia, Castello, Nido dell'Aquila, Ridotto)
-- [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto, PostModernissimo in Perugia, Politeama Lucioli in Terni, Monicelli in Narni, Multisala Corso in Orvieto, Sala Pegasus in Spoleto
+- [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto, PostModernissimo in Perugia, Politeama Lucioli in Terni, Monicelli in Narni, Multisala Corso in Orvieto, Sala Pegasus in Spoleto, Ed Lewis in Montone, Astra in San Giustino
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)

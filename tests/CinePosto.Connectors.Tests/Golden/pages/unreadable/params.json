@@ -1,0 +1,30 @@
+{
+  "today": "2026-09-22",
+  "dates": [
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-25",
+    "2026-09-26",
+    "2026-09-27",
+    "2026-09-28",
+    "2026-09-29"
+  ],
+  "pages": [
+    {
+      "url": "https://comune.montone.pg.it/eventi",
+      "status": 200,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://www.astrazioni.net/programmazione/",
+      "status": 200,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.astrazioni.net/programmazione",
+      "status": 200,
+      "body": "page_1.html"
+    }
+  ]
+}

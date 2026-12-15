@@ -85,6 +85,21 @@
       "url": "https://www.cinetusciavillage.it/mco",
       "status": 200,
       "body": "page_0.html"
+    },
+    {
+      "url": "https://comune.montone.pg.it/eventi",
+      "status": 200,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.astrazioni.net/programmazione/",
+      "status": 200,
+      "body": "page_2.html"
+    },
+    {
+      "url": "https://www.astrazioni.net/programmazione",
+      "status": 200,
+      "body": "page_2.html"
     }
   ]
 }

@@ -149,6 +149,26 @@
     "lon": 12.735021,
     "website": "https://cinemasalapegasus.it/"
   },
+  "cinema-ed-lewis": {
+    "name": "Sala Cinema Ed Lewis",
+    "address": "Ex Mattatoio, 06014 Montone PG",
+    "city": "Montone",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.3623727,
+    "lon": 12.3264425,
+    "website": "https://montonein.it"
+  },
+  "cinema-teatro-astra-san-giustino": {
+    "name": "Cinema Teatro Astra",
+    "address": "Via Citernese 1/B, 06016 San Giustino PG",
+    "city": "San Giustino",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.5477097,
+    "lon": 12.1774431,
+    "website": "https://www.astrazioni.net"
+  },
   "cinema-melies": {
     "name": "Nuovo Cinema Méliès",
     "address": "Via della Viola 1, 06122 Perugia PG",

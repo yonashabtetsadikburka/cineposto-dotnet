@@ -1,0 +1,32 @@
+{
+  "films": [
+    {
+      "title": "Capodanno",
+      "title_normalized": "Capodanno",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-12-31",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.astrazioni.net/eventi/nebbia-sul-lago"
+        },
+        {
+          "date": "2027-01-01",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://www.astrazioni.net/eventi/nebbia-sul-lago"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

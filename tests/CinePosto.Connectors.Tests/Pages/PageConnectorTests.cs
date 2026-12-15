@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using CinePosto.Connectors.AstraGubbio;
+using CinePosto.Connectors.AstraSanGiustino;
+using CinePosto.Connectors.EdLewis;
 using CinePosto.Connectors.Metropolis;
 using CinePosto.Connectors.Monicelli;
 using CinePosto.Connectors.MultisalaCorso;
@@ -36,6 +38,8 @@ public sealed class PageConnectorTests
         ["cinema-monicelli"] = (http => new MonicelliConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinemanarni.com/"),
         ["cinema-sala-pegasus"] = (http => new PegasusConnector(http, requestDelay: TimeSpan.Zero), "https://cinemasalapegasus.it/"),
         ["multisala-corso"] = (http => new MultisalaCorsoConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinetusciavillage.it/mco"),
+        ["cinema-ed-lewis"] = (http => new EdLewisConnector(http, requestDelay: TimeSpan.Zero), "https://comune.montone.pg.it/eventi"),
+        ["cinema-teatro-astra-san-giustino"] = (http => new AstraSanGiustinoConnector(http, requestDelay: TimeSpan.Zero), "https://www.astrazioni.net/programmazione"),
     };
 
     public static TheoryData<string, string> GoldenCases()
@@ -221,6 +225,55 @@ public sealed class PageConnectorTests
         Assert.Empty(result.Films);
         Assert.Equal("detail", Assert.Single(result.Errors).Phase);
     }
+
+    [Fact]
+    public async Task EdLewis_WhenALaterPageIsRefused_AsksNothingElse_AndGivesNoFilm()
+    {
+        PageHandler handler = new(new()
+        {
+            ["https://comune.montone.pg.it/eventi"] = (HttpStatusCode.OK, Montone("https://comune.montone.pg.it/menu/1/carica")),
+            ["https://comune.montone.pg.it/menu/1/carica?page=2"] = (HttpStatusCode.TooManyRequests, string.Empty),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-ed-lewis", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal(2, handler.Asked.Count);
+        Assert.Empty(result.Films);
+        Assert.Equal("scrape", Assert.Single(result.Errors).Phase);
+    }
+
+    [Fact]
+    public async Task EdLewis_DoesNotAskALaterPageOffTheWebsiteOfTheCouncil()
+    {
+        PageHandler handler = new(new()
+        {
+            ["https://comune.montone.pg.it/eventi"] = (HttpStatusCode.OK, Montone("https://evil.example.test/carica")),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-ed-lewis", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal(["https://comune.montone.pg.it/eventi"], handler.Asked);
+        Assert.Equal(new TimeOnly(21, 0), Assert.Single(Assert.Single(Assert.Single(result.Films).Showings).Times));
+    }
+
+    [Fact]
+    public async Task AstraSanGiustino_WaitsTheCrawlDelayOfTheWebsite_AndAsksTheProgrammeWithoutARedirect()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(10), AstraSanGiustinoConnector.CrawlDelay);
+        PageHandler handler = new(new()
+        {
+            ["https://www.astrazioni.net/programmazione"] = (HttpStatusCode.OK, "<div class=\"view-eventi-astra\"></div>"),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-teatro-astra-san-giustino", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal(["https://www.astrazioni.net/programmazione"], handler.Asked);
+        Assert.Empty(result.Films);
+        Assert.Empty(result.Errors);
+    }
+
+    private static string Montone(string loadUrl) =>
+        $$$"""<explore-info load-url="{{{loadUrl}}}" :contents="[{&quot;id&quot;:1,&quot;title&quot;:&quot;Ed Lewis: Uno&quot;,&quot;infoable&quot;:{&quot;start_date&quot;:&quot;2026-09-22T19:00:00Z&quot;}}]"></explore-info>""";
 
     [Fact]
     public async Task MultisalaCorso_WaitsTheCrawlDelayOfTheWebsite_AndNeverAsksAnotherSite()
