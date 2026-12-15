@@ -97,7 +97,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     {
         (_, string body, _) = await Site.GetAsync("/privacy-e-cookie");
 
-        foreach (string cookie in new[] { Preferences.SitePreferences.LanguageCookie, Preferences.SitePreferences.ThemeCookie, Preferences.SitePreferences.CityCookie })
+        foreach (string cookie in new[] { Preferences.SitePreferences.LanguageCookie, Preferences.SitePreferences.ThemeCookie, Preferences.SitePreferences.CityCookie, Preferences.SitePreferences.FollowCookie })
         {
             Assert.Contains($"<code>{cookie}</code>", body);
         }
@@ -258,7 +258,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         // A page read with it measures from the default city, not from the old position (at Cinema Castello).
         (_, string body, _) = await Site.GetAsync("/", "cp_pos=43.46%2C12.24");
         Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Perugia</span>", body);
-        Assert.Contains("<span class=\"cinema-city\">Città di Castello, a 42 km</span>", body);
+        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 42 km</p>", body);
     }
 
     [Theory]
@@ -316,11 +316,65 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Fact]
+    public async Task Following_AddsTheCinema_AfterTheOthers_AndGoesBackToTheCards()
+    {
+        HttpResponseMessage response = await PostWithCookieAsync("cp_follow=uci-perugia", ("segui", "cinema-castello"), ("ritorno", "/#cinema-vicini"));
+
+        Assert.Equal("/#cinema-vicini", response.Headers.Location?.OriginalString);
+        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith("cp_follow=uci-perugia.cinema-castello;", cookie);
+        Assert.Contains("max-age=31536000", cookie);
+        Assert.Contains("httponly", cookie);
+    }
+
+    [Fact]
+    public async Task Unfollowing_RemovesTheCinema_AndTheLastOneDeletesTheCookie()
+    {
+        HttpResponseMessage one = await PostWithCookieAsync("cp_follow=uci-perugia.cinema-castello", ("nonseguire", "uci-perugia"), ("ritorno", "/"));
+        Assert.StartsWith("cp_follow=cinema-castello;", Assert.Single(one.Headers.GetValues("Set-Cookie")));
+
+        HttpResponseMessage last = await PostWithCookieAsync("cp_follow=uci-perugia", ("nonseguire", "uci-perugia"), ("ritorno", "/"));
+        string cookie = Assert.Single(last.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith("cp_follow=;", cookie);
+        Assert.Contains("expires=Thu, 01 Jan 1970", cookie);
+    }
+
+    [Theory]
+    [InlineData("UCI")]
+    [InlineData("uci perugia")]
+    [InlineData("-uci")]
+    [InlineData("a--b")]
+    [InlineData("uci.perugia")]
+    public async Task FollowingSomethingThatIsNotASlug_ChangesNothing(string slug)
+    {
+        HttpResponseMessage response = await PostPreferencesAsync(("segui", slug), ("ritorno", "/"));
+
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public void TheCookieOfTheFollowed_KeepsOnlySlugs_OnceEach_InOrder()
+    {
+        Assert.Equal(["b", "a-1"], Preferences.SitePreferences.ParseFollowed("b.A.a-1..b.-x"));
+        Assert.Equal(Preferences.SitePreferences.MaxFollowed, Preferences.SitePreferences.ParseFollowed(string.Join('.', Enumerable.Range(1, 60).Select(i => $"c{i}"))).Count);
+    }
+
+    [Fact]
     public async Task AnUnknownValue_IsIgnored()
     {
         HttpResponseMessage response = await PostPreferencesAsync(("lingua", "fr"), ("tema", "blue"), ("ritorno", "/"));
 
         Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    private async Task<HttpResponseMessage> PostWithCookieAsync(string cookie, params (string Name, string Value)[] fields)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, "/preferenze")
+        {
+            Content = new FormUrlEncodedContent(fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value))),
+        };
+        request.Headers.Add("Cookie", cookie);
+        return await Site.Client.SendAsync(request);
     }
 
     private async Task<HttpResponseMessage> PostPreferencesAsync(params (string Name, string Value)[] fields)

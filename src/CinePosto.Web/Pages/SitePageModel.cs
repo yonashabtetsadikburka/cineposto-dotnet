@@ -18,6 +18,9 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     /// <summary>The texts in the language of the visitor.</summary>
     public Translator T { get; private set; } = translations.For(Translations.DefaultLanguage);
 
+    /// <summary>The slugs of the cinemas the visitor follows.</summary>
+    public IReadOnlySet<string> Followed { get; private set; } = new HashSet<string>();
+
     /// <summary>The cities that have a cinema, in alphabetical order. Empty when the Api could not be read.</summary>
     public IReadOnlyList<string> Cities { get; private set; } = [];
 
@@ -128,6 +131,7 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     protected async Task PrepareAsync(CancellationToken cancellationToken)
     {
         Preferences = SitePreferences.Read(Request);
+        Followed = SitePreferences.ReadFollowed(Request);
         T = translations.For(Preferences.Language);
         Title = T["app.title"];
         try

@@ -64,6 +64,28 @@ public enum HeroLeadKind
     Countdown,
 }
 
+/// <summary>The part of the day the films of the home are filtered by.</summary>
+public enum TimeBand
+{
+    /// <summary>Every start time.</summary>
+    All,
+
+    /// <summary>Start times before 18:00.</summary>
+    Afternoon,
+
+    /// <summary>Start times from 18:00.</summary>
+    Evening,
+
+    /// <summary>Showings in the original language.</summary>
+    Original,
+}
+
+/// <summary>A card of "Tra poco vicino a te": a film, the nearby cinema where it starts soonest, and when.</summary>
+public sealed record SoonCard(FilmInfo Film, CinemaInfo Cinema, Ticket Ticket, int Minutes);
+
+/// <summary>A card of "Cinema vicino a te": what the cinema has on the day shown, and whether the visitor follows it.</summary>
+public sealed record NearbyCinema(CinemaInfo Cinema, int FilmCount, string? NextTime, bool Followed);
+
 /// <summary>A slide of the hero: at most two cinemas, then "+ N more cinemas".</summary>
 public sealed record HeroSlide(FilmInfo Film, IReadOnlyList<ProgrammeRow> Rows, int MoreCinemas, int CinemaCount, HeroLead Lead);
 
@@ -85,6 +107,127 @@ public static class HomeModel
 
     /// <summary>Up to this many minutes the hero counts down. Further away it names the time.</summary>
     public const int CountdownLimitMinutes = 120;
+
+    /// <summary>The films of the home are those of the cinemas up to this distance from the zone.</summary>
+    public const double ZoneKm = 30;
+
+    /// <summary>"Tra poco vicino a te" takes the cinemas up to this distance.</summary>
+    public const double SoonKm = 15;
+
+    /// <summary>"Tra poco vicino a te" takes the showings that start within this many minutes.</summary>
+    public const int SoonMinutes = 120;
+
+    /// <summary>Most cards of "Tra poco vicino a te".</summary>
+    public const int SoonLimit = 3;
+
+    /// <summary>Most films of the grid of the home; the others are on the Films page.</summary>
+    public const int GridLimit = 16;
+
+    /// <summary>Most cards of "Cinema vicino a te".</summary>
+    public const int NearbyLimit = 6;
+
+    /// <summary>Where the evening starts, in minutes after midnight (18:00).</summary>
+    public const int EveningStartsAt = 18 * 60;
+
+    /// <summary>The cinemas of the zone: those that the Api measured at most <paramref name="km"/> away.</summary>
+    public static IReadOnlyList<CinemaInfo> Within(IReadOnlyList<CinemaInfo> cinemas, double km = ZoneKm) =>
+        [.. cinemas.Where(c => c.DistanceKm is double d && d <= km)];
+
+    /// <summary>True when a start time is in the band.</summary>
+    public static bool InBand(Ticket ticket, TimeBand band) => band switch
+    {
+        TimeBand.Afternoon => RomeClock.MinutesOf(ticket.Time) < EveningStartsAt,
+        TimeBand.Evening => RomeClock.MinutesOf(ticket.Time) >= EveningStartsAt,
+        TimeBand.Original => ticket.IsOriginal,
+        _ => true,
+    };
+
+    /// <summary>
+    /// The programme with only the start times of the band. A cinema left without times goes, and so does a film left
+    /// without cinemas.
+    /// </summary>
+    public static IReadOnlyList<ProgrammeEntry> InBand(IReadOnlyList<ProgrammeEntry> programme, TimeBand band)
+    {
+        if (band == TimeBand.All)
+        {
+            return programme;
+        }
+
+        List<ProgrammeEntry> kept = [];
+        foreach (ProgrammeEntry entry in programme)
+        {
+            List<ProgrammeRow> rows = [.. entry.Rows
+                .Select(r => r with { Times = [.. r.Times.Where(t => InBand(t, band))] })
+                .Where(r => r.Times.Count > 0)];
+            if (rows.Count > 0)
+            {
+                kept.Add(entry with { Rows = rows, AllOriginal = rows.SelectMany(r => r.Times).All(t => t.IsOriginal) });
+            }
+        }
+
+        return kept;
+    }
+
+    /// <summary>
+    /// "Tra poco vicino a te": only today, the showings that start within <see cref="SoonMinutes"/> at a cinema at most
+    /// <see cref="SoonKm"/> away. One card per film, at its soonest start (then the nearest cinema); the soonest first,
+    /// at most <see cref="SoonLimit"/>. A time that has started is not there.
+    /// </summary>
+    public static IReadOnlyList<SoonCard> Soon(IReadOnlyList<ProgrammeEntry> programme, DateOnly date, RomeNow now, CultureInfo culture)
+    {
+        if (date != now.Date)
+        {
+            return [];
+        }
+
+        StringComparer byTitle = StringComparer.Create(culture, ignoreCase: false);
+        return [.. programme
+            .Select(entry => entry.Rows
+                .Where(r => r.Cinema.DistanceKm is double km && km <= SoonKm)
+                .SelectMany(r => r.Times.Select(t => (Row: r, Ticket: t, Minutes: RomeClock.MinutesOf(t.Time) - now.Minutes)))
+                .Where(x => x.Minutes >= 0 && x.Minutes <= SoonMinutes)
+                .OrderBy(x => x.Minutes)
+                .ThenBy(x => x.Row.Cinema.DistanceKm)
+                .Select(x => new SoonCard(entry.Film, x.Row.Cinema, x.Ticket with { State = TicketState.Next }, x.Minutes))
+                .FirstOrDefault())
+            .OfType<SoonCard>()
+            .OrderBy(c => c.Minutes)
+            .ThenBy(c => c.Cinema.DistanceKm)
+            .ThenBy(c => c.Film.Title, byTitle)
+            .Take(SoonLimit)];
+    }
+
+    /// <summary>
+    /// "Cinema vicino a te": the cinemas the visitor follows first, then the nearest, at most
+    /// <see cref="NearbyLimit"/>; each with its films on the day and, today, its next start time. Without distances
+    /// only the followed cinemas are there.
+    /// </summary>
+    public static IReadOnlyList<NearbyCinema> Nearby(
+        IReadOnlyList<CinemaInfo> cinemas,
+        IReadOnlyList<ProgrammeEntry> programme,
+        IReadOnlySet<string> followed,
+        DateOnly date,
+        RomeNow now,
+        CultureInfo culture)
+    {
+        StringComparer byName = StringComparer.Create(culture, ignoreCase: false);
+        return [.. cinemas
+            .Where(c => c.DistanceKm is not null || followed.Contains(c.Slug))
+            .OrderBy(c => !followed.Contains(c.Slug))
+            .ThenBy(c => c.DistanceKm ?? double.MaxValue)
+            .ThenBy(c => c.Name, byName)
+            .Take(NearbyLimit)
+            .Select(cinema =>
+            {
+                List<ProgrammeRow> rows = [.. programme.Select(e => e.Rows.FirstOrDefault(r => r.Cinema.Slug == cinema.Slug)).OfType<ProgrammeRow>()];
+                string? next = rows.SelectMany(r => r.Times)
+                    .Where(t => StateOf(t.Time, date, now) != TicketState.Past)
+                    .Select(t => t.Time)
+                    .Order(StringComparer.Ordinal)
+                    .FirstOrDefault();
+                return new NearbyCinema(cinema, rows.Count, next, followed.Contains(cinema.Slug));
+            })];
+    }
 
     /// <summary>"Past" for a start time of today that has gone by. On any other day every time is "later".</summary>
     public static TicketState StateOf(string time, DateOnly date, RomeNow now) =>

@@ -20,6 +20,12 @@ public sealed record SitePreferences(string Language, string Theme, string City)
     public const string ThemeCookie = "cp_theme";
     public const string CityCookie = "cp_city";
 
+    /// <summary>The cinemas the visitor follows: their slugs, separated by dots. Nothing else.</summary>
+    public const string FollowCookie = "cp_follow";
+
+    /// <summary>Most cinemas that can be followed. Umbria has 26.</summary>
+    public const int MaxFollowed = 40;
+
     /// <summary>The cookie where older versions kept the position of "near me". It is only deleted.</summary>
     public const string PositionCookie = "cp_pos";
 
@@ -46,6 +52,19 @@ public sealed record SitePreferences(string Language, string Theme, string City)
             theme == Light ? Light : Dark,
             IsValidCity(city) ? city : string.Empty);
     }
+
+    /// <summary>The slugs of the cinemas the visitor follows. Anything that is not a slug is left out.</summary>
+    public static IReadOnlySet<string> ReadFollowed(HttpRequest request) =>
+        new HashSet<string>(ParseFollowed(request.Cookies[FollowCookie]), StringComparer.Ordinal);
+
+    /// <summary>The slugs of a value of the cookie, in order: at most <see cref="MaxFollowed"/>, each one at most once.</summary>
+    public static IReadOnlyList<string> ParseFollowed(string? value) =>
+        [.. (value ?? string.Empty).Split('.', StringSplitOptions.RemoveEmptyEntries).Where(IsSlug).Distinct(StringComparer.Ordinal).Take(MaxFollowed)];
+
+    /// <summary>A slug of a cinema: lowercase letters and digits in groups joined by single hyphens, at most 80 long.</summary>
+    public static bool IsSlug(string? text) =>
+        !string.IsNullOrEmpty(text) && text.Length <= 80 && text[0] != '-' && text[^1] != '-' && !text.Contains("--", StringComparison.Ordinal)
+        && text.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 
     /// <summary>
     /// A position written as <c>lat,lon</c> with invariant decimals, rounded to two decimals; <see langword="null"/> for
@@ -134,6 +153,28 @@ public sealed record SitePreferences(string Language, string Theme, string City)
             else if (IsValidCity(city))
             {
                 Append(context, CityCookie, city, httpOnly: true);
+            }
+        }
+
+        // "Segui" and "Smetti di seguire": one cinema at a time. The cookie keeps the order in which they were followed.
+        string follow = form["segui"].ToString();
+        string unfollow = form["nonseguire"].ToString();
+        if (IsSlug(follow) || IsSlug(unfollow))
+        {
+            List<string> followed = [.. ParseFollowed(context.Request.Cookies[FollowCookie])];
+            followed.Remove(unfollow);
+            if (IsSlug(follow) && !followed.Contains(follow) && followed.Count < MaxFollowed)
+            {
+                followed.Add(follow);
+            }
+
+            if (followed.Count == 0)
+            {
+                Remove(context, FollowCookie);
+            }
+            else
+            {
+                Append(context, FollowCookie, string.Join('.', followed), httpOnly: true);
             }
         }
 
