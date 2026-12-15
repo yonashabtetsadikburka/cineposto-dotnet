@@ -1,0 +1,40 @@
+{
+  "films": [
+    {
+      "title": "Capodanno",
+      "title_normalized": "Capodanno",
+      "poster": null,
+      "description": "Trama",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-12-29",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/capodanno"
+        },
+        {
+          "date": "2027-01-03",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/capodanno"
+        },
+        {
+          "date": "2027-01-01",
+          "times": [
+            "00:30"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/capodanno"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

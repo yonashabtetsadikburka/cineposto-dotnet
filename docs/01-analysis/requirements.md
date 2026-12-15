@@ -34,9 +34,10 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 | Sala Pegasus | HTML: one home page with a block per film and lines such as `SAB. 28 NOVEMBRE - 18:30`, without year | Spoleto |
 | Ed Lewis | JSON in the events page of the town council of Montone, events about "Ed Lewis" or "cinema" | Montone |
 | Astra San Giustino | HTML: a list of events grouped by day; often empty | San Giustino |
+| Don Bosco | JSON-LD `ScreeningEvent` on its page of CineMap, an aggregator; details from the film pages of CineMap | Gualdo Tadino |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
-The Space runs live for personal use only (see section 9, decision of 2026-12-15).
+The Space and Don Bosco run live for personal use only (see section 9, decisions of 2026-12-15).
 
 ### 3.2 After the MVP
 
@@ -181,7 +182,7 @@ Meaning of the results:
 | Sala Pegasus (`cinemasalapegasus.it`) | Allows everything | Privacy policy and cookie policy only | No terms of use found |
 | Ed Lewis (`comune.montone.pg.it`, events of the town council) | Disallows only technical paths, and every path to `PerplexityBot` | Legal notes (`/note-legali`) | Contents under CC BY 4.0: reuse is allowed with attribution. Each showing links its event page; the credit to the town council must also be on the public site |
 | Astra San Giustino (`astrazioni.net`) | Disallows only technical paths, and asks for 10 s between requests (`Crawl-delay: 10`) | None: no legal page in the sitemap or in the pages saved by the Python project | No terms of use found |
-| CineMap (`cinemap.it`, the only source of Don Bosco) | Disallows `/api/` and some app paths; programme pages allowed | Privacy policy and cookie policy; the footer says "Tutti i diritti riservati" | No terms of use found. The privacy policy names an anti-bot protection (Vercel), which answers 403 to the default User-Agent of curl. Not used: see below |
+| CineMap (`cinemap.it`, the only source of Don Bosco) | Disallows `/api/` and some app paths; programme pages allowed | Privacy policy and cookie policy; the footer says "Tutti i diritti riservati" | No terms of use found. The privacy policy names an anti-bot protection (Vercel), which answers 403 to the default User-Agent of curl, not to the one of the project. Used for personal use only: see below |
 | Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked: listed without showtimes |
 | UCI (`ucicinemas.it` and its backend) | Website: disallows 3 technical paths. Backend: allows everything | Only the index of the `Regolamenti` page, supplied by the maintainer | Not cleared |
 
@@ -190,6 +191,8 @@ Meaning of the results:
 - **Concordia, Castello, Nido dell'Aquila, Ridotto, Metropolis, Astra, Sala Frau and Caporali (2026-12-14):** only `robots.txt`, the sitemaps and the legal pages were requested, with the default User-Agent of curl. The terms of Castello were read in full: they are those of Zenith, which runs the cinema. The privacy pages were searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions. The footer of the Ridotto page reserves all rights ("Tutti i diritti riservati"), which is not a clause on automated access.
 - **Monicelli, Multisala Corso and Sala Pegasus (2026-12-15):** only `robots.txt`, the sitemaps and the privacy policy of Sala Pegasus were requested, with the default User-Agent of curl. The privacy policy was searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions, and has none. The legal links of the home pages were looked for in the copies saved by the Python project, not on the live sites. The connector of Multisala Corso waits 10 s between requests, as its `robots.txt` asks.
 - **Ed Lewis, Astra San Giustino and CineMap (2026-12-15):** `robots.txt`, the sitemaps and the legal pages were requested; CineMap with the User-Agent of the project, because it refuses the one of curl. The events page of Montone and the programme page of Astra were read once, to see whether they have data: Montone had three showings in December, Astra none. Don Bosco (Gualdo Tadino) has no source of its own: CineMap is an aggregator that reserves all rights and declares an anti-bot protection, so the decision on it is left to the maintainer.
+
+**Owner decision (2026-12-15): Don Bosco runs live for personal use only.** Its showtimes are read from CineMap. The conditions of the decision of 2026-11-28 apply: personal use only, so a site that shows these showtimes must not be reachable by other people; a User-Agent that identifies the project; a pause between requests; each showing links its film page on CineMap; and the scraper stops for the venue when CineMap refuses a request, never trying to pass its protection. Before the site is published, either CineMap or the cinema authorizes the use, or the showtimes of Don Bosco are deleted and its connector stops.
 - **Caporali:** after `robots.txt` the server broke the TLS handshake, again in a second attempt, so its list of pages was not read. Its connector waits for the check.
 - **Cinema Esperia (2026-12-14):** the venue is open. The home page saved by the Python project of the maintainer on 2026-12-03 lists five films.
 - **Cinema Esperia:** the sitemap lists a page named `chiusura-cinema` ("cinema closure"), which was not opened. Check that the venue is open before building its connector.

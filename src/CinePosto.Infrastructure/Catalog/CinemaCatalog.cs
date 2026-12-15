@@ -289,6 +289,21 @@ public static class CinemaCatalog
         Website = "https://www.astrazioni.net",
     };
 
+    /// <summary>
+    /// Cinema Teatro Don Bosco, in Gualdo Tadino. Its showtimes are read from CineMap, an aggregator: personal use only.
+    /// </summary>
+    public static Cinema DonBosco { get; } = new()
+    {
+        Slug = "cinema-don-bosco",
+        Name = "Cinema Teatro Don Bosco",
+        City = "Gualdo Tadino",
+        Address = "Viale Don Bosco 38, 06023 Gualdo Tadino PG",
+        Province = "Perugia",
+        Latitude = 43.2330523,
+        Longitude = 12.7842322,
+        Website = "https://www.educareallavitabuona.it",
+    };
+
     /// <summary>Nuovo Cinema Méliès, in Perugia. It is only listed: see <see cref="ListedOnly"/>.</summary>
     public static Cinema Melies { get; } = new()
     {
@@ -347,7 +362,7 @@ public static class CinemaCatalog
         Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
         Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
         Metropolis, AstraGubbio, SalaFrau, PostModernissimo, PoliteamaLucioli,
-        Monicelli, MultisalaCorso, Pegasus, EdLewis, AstraSanGiustino,
+        Monicelli, MultisalaCorso, Pegasus, EdLewis, AstraSanGiustino, DonBosco,
     ];
 
     /// <summary>

@@ -34,8 +34,6 @@ public sealed partial class EdLewisConnector : ICinemaConnector
 
     private static readonly string[] Keywords = ["ed lewis", "cinema"];
 
-    private static readonly TimeZoneInfo Rome = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
-
     private readonly HttpClient _httpClient;
     private readonly TimeProvider _timeProvider;
     private readonly TimeSpan _requestDelay;
@@ -259,31 +257,8 @@ public sealed partial class EdLewisConnector : ICinemaConnector
             return null;
         }
 
-        Match match = IsoStart().Match(raw.Trim().Replace("Z", "+00:00", StringComparison.Ordinal));
-        if (!match.Success)
-        {
-            return null;
-        }
-
-        try
-        {
-            DateTime local = new(Number(match, 1), Number(match, 2), Number(match, 3), Number(match, 4), Number(match, 5), Number(match, 6), DateTimeKind.Unspecified);
-            if (!match.Groups[7].Success)
-            {
-                return local;
-            }
-
-            TimeSpan offset = new(Number(match, 9), Number(match, 10), 0);
-            return TimeZoneInfo.ConvertTime(new DateTimeOffset(local, match.Groups[8].Value == "-" ? -offset : offset), Rome).DateTime;
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            return null;
-        }
+        return RomeTime.FromIso(raw.Trim())?.DateTime;
     }
-
-    private static int Number(Match match, int group) =>
-        match.Groups[group].Success ? int.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture) : 0;
 
     // An event of the whole day, or one that starts at midnight, has a day and no time.
     private static bool HasTime(JsonElement e, DateTime start)
@@ -315,10 +290,6 @@ public sealed partial class EdLewisConnector : ICinemaConnector
 
     private static string? Clean(string? text) =>
         text is null ? null : Spaces().Replace(WebUtility.HtmlDecode(text), " ").Trim() is { Length: > 0 } cleaned ? cleaned : null;
-
-    // Python: datetime.fromisoformat, for the forms the website writes ("2026-12-13T16:00:00.000000Z").
-    [GeneratedRegex(@"^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:.([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:[.,][0-9]+)?)?(([+-])([0-9]{2}):?([0-9]{2}))?)?$")]
-    private static partial Regex IsoStart();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

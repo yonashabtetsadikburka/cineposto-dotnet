@@ -16,7 +16,7 @@ TODO: add a one-paragraph project summary once the scope is final.
 
 ## Project status
 
-Early stage. The Domain, fourteen cinema connectors for twenty-one cinemas (four more
+Early stage. The Domain, fifteen cinema connectors for twenty-two cinemas (four more
 are only listed, with a link to their website), a
 minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
@@ -29,6 +29,7 @@ exist yet.
 - [x] Third cinema connector (The Space, Corciano and Terni; personal use only)
 - [x] Fourth cinema connector (websites that mark up their showtimes with schema.org: Zenith, Esperia, Concordia, Castello, Nido dell'Aquila, Ridotto)
 - [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto, PostModernissimo in Perugia, Politeama Lucioli in Terni, Monicelli in Narni, Multisala Corso in Orvieto, Sala Pegasus in Spoleto, Ed Lewis in Montone, Astra in San Giustino
+- [x] Don Bosco in Gualdo Tadino, read from the aggregator CineMap (personal use only)
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)
@@ -205,6 +206,10 @@ Notes:
   `robots.txt` of each source, and set `SCRAPER_USER_AGENT` to a value that
   identifies you, never one that imitates a browser. The mode has no default on
   purpose.
+- **Don Bosco is for personal use only.** The cinema publishes no showtimes of
+  its own, so they are read from its page on CineMap, an aggregator that reserves
+  all rights. A site that shows them must not be reachable by other people.
+  Section 9 of `docs/01-analysis/requirements.md` records the decision.
 - **The Space is for personal use only.** Its terms do not allow copying or
   republishing the site's data without authorization, so a site that shows its
   showtimes must not be reachable by other people. Section 9 of

@@ -60,7 +60,7 @@ WEB="http://127.0.0.1:${WEB_PORT}"
 # get and expect_data call the api unless BASE is set to the web app.
 BASE="$API"
 # Supercinema has nothing in the saved responses. The others share their films, so there are only 4.
-EXPECTED_COUNTS='{"cinemas":25,"films":4,"showings":40}'
+EXPECTED_COUNTS='{"cinemas":26,"films":4,"showings":43}'
 STARTED=$SECONDS
 HTTP_STATUS=""
 HTTP_BODY=""
@@ -176,6 +176,7 @@ grep -qF 'cinema=cinema-zenith mode=fixtures films=1 showings=2 errors=0' <<<"$S
 for slug in postmodernissimo politeama-lucioli cinema-monicelli multisala-corso cinema-sala-pegasus cinema-ed-lewis cinema-teatro-astra-san-giustino; do
   grep -qF "cinema=$slug mode=fixtures films=1 showings=2 errors=0" <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not read the pages of $slug" "$SCRAPER_OUT"
 done
+grep -qF 'cinema=cinema-don-bosco mode=fixtures films=2 showings=3 errors=0' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not read the CineMap pages of cinema-don-bosco" "$SCRAPER_OUT"
 grep -qF 'cinema=cinema-sala-frau mode=fixtures films=1 showings=2 errors=0' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not read the pages of cinema-sala-frau" "$SCRAPER_OUT"
 grep -qF 'cinema=uci-perugia mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for uci-perugia" "$SCRAPER_OUT"
 grep -qF 'cinema=the-space-corciano mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for the-space-corciano" "$SCRAPER_OUT"

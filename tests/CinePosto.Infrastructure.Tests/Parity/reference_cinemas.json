@@ -169,6 +169,16 @@
     "lon": 12.1774431,
     "website": "https://www.astrazioni.net"
   },
+  "cinema-don-bosco": {
+    "name": "Cinema Teatro Don Bosco",
+    "address": "Viale Don Bosco 38, 06023 Gualdo Tadino PG",
+    "city": "Gualdo Tadino",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 43.2330523,
+    "lon": 12.7842322,
+    "website": "https://www.educareallavitabuona.it"
+  },
   "cinema-melies": {
     "name": "Nuovo Cinema Méliès",
     "address": "Via della Viola 1, 06122 Perugia PG",
