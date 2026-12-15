@@ -1,9 +1,8 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
-using CinePosto.Connectors.Pages;
 
-namespace CinePosto.Connectors.SchemaOrg;
+namespace CinePosto.Connectors.Pages;
 
 /// <summary>Port of the synopsis rules of the Python project: which text is too weak, and where a better one is.</summary>
 internal static partial class SynopsisReader

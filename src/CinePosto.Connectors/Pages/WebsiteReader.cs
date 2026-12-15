@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using CinePosto.Domain.Models;
 
@@ -28,11 +29,15 @@ internal sealed class WebsiteReader(HttpClient httpClient, TimeProvider timeProv
         using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"GET {url} failed with status {(int)response.StatusCode}.");
+            throw new HttpRequestException($"GET {url} failed with status {(int)response.StatusCode}.", null, response.StatusCode);
         }
 
         return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>True when the website refused the request, so that the run must not go on asking it (NFR-07).</summary>
+    public static bool IsRefusal(Exception exception) =>
+        exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests };
 
     /// <summary>An address read in a page is not trusted: only the website of the cinema is asked.</summary>
     public bool IsOnTheSite(string? url) =>

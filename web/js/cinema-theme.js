@@ -17,7 +17,7 @@ export const CINEMA_COLORS = {
   'cinema-esperia': '#16A085',
   'frontone-perugia': '#7CB342',
   'cinema-zenith': '#E91E63',
-  'politeama-terni': '#00BCD4',
+  'politeama-lucioli': '#00BCD4',
   'clarici-foligno': '#FF5722',
 };
 

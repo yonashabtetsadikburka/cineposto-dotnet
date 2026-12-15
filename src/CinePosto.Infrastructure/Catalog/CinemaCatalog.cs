@@ -198,6 +198,32 @@ public static class CinemaCatalog
         Website = "https://cinemasalafrau.it",
     };
 
+    /// <summary>PostModernissimo, in Perugia.</summary>
+    public static Cinema PostModernissimo { get; } = new()
+    {
+        Slug = "postmodernissimo",
+        Name = "PostModernissimo",
+        City = "Perugia",
+        Address = "Via del Carmine 4, 06121 Perugia PG",
+        Province = "Perugia",
+        Latitude = 43.1129,
+        Longitude = 12.3933,
+        Website = "https://www.postmodernissimo.com",
+    };
+
+    /// <summary>Cityplex Politeama Lucioli, in Terni.</summary>
+    public static Cinema PoliteamaLucioli { get; } = new()
+    {
+        Slug = "politeama-lucioli",
+        Name = "Cityplex Politeama Lucioli",
+        City = "Terni",
+        Address = "Largo Stanislao Falchi 3, 05100 Terni TR",
+        Province = "Terni",
+        Latitude = 42.5607416,
+        Longitude = 12.6462966,
+        Website = "https://www.cinemapoliteamaterni.it",
+    };
+
     /// <summary>Nuovo Cinema Méliès, in Perugia. It is only listed: see <see cref="ListedOnly"/>.</summary>
     public static Cinema Melies { get; } = new()
     {
@@ -255,7 +281,7 @@ public static class CinemaCatalog
     [
         Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
         Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
-        Metropolis, AstraGubbio, SalaFrau,
+        Metropolis, AstraGubbio, SalaFrau, PostModernissimo, PoliteamaLucioli,
     ];
 
     /// <summary>

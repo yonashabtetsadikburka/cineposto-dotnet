@@ -55,6 +55,16 @@
       "url": "https://cinemasalafrau.it/category/in-programmazione/",
       "status": 500,
       "body": "page_0.html"
+    },
+    {
+      "url": "https://www.postmodernissimo.com/",
+      "status": 500,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://www.cinemapoliteamaterni.it/index.php",
+      "status": 500,
+      "body": "page_0.html"
     }
   ]
 }
