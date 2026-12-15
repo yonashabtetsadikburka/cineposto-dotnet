@@ -110,7 +110,7 @@ public static class FilmShowtimes
             .Where(x => x.Date == date)
             .SelectMany(x => x.Showing.Times.Select(time => (
                 Cinema: cinemaBySlug[x.Showing.CinemaSlug],
-                Ticket: new Ticket(time, HomeModel.StateOf(time, date, now), x.Showing.LanguageCode, x.Showing.Format, x.Showing.Room),
+                Ticket: new Ticket(time, HomeModel.StateOf(time, date, now), x.Showing.LanguageCode, x.Showing.Format, x.Showing.Room, HomeModel.WebUrl(x.Showing.SourceUrl)),
                 Url: HomeModel.WebUrl(x.Showing.SourceUrl))))];
 
         // A filter offers its values only when the day has more than one, or when it is set (so that it can be removed).

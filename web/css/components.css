@@ -158,57 +158,6 @@
   text-decoration: underline;
 }
 
-/* --- Date strip of the Films, film and cinema pages --- */
-.carousel {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.datebar {
-  display: flex;
-  gap: 10px;
-  min-width: 0;
-  padding: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.datebar::-webkit-scrollbar { display: none; }
-
-.carousel .datebar { flex: 1; }
-
-.pill {
-  flex: 1 0 auto;
-  min-width: 64px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.pill[aria-current] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.car-arrow {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid var(--line);
-  border-radius: 50%;
-  background: transparent;
-}
-
 /* --- Posters: whole by default, cropped only when nearly 2:3 (js/poster.js) --- */
 .poster-frame {
   display: block;
@@ -234,7 +183,7 @@
   font-weight: 700;
 }
 
-/* --- Film card of the Films page --- */
+/* --- Film card of the Films page (one link) --- */
 .card {
   display: flex;
   flex-direction: column;
@@ -346,19 +295,6 @@
 .searchbar input:focus-visible { outline: none; box-shadow: none; }
 .searchbar input::placeholder { color: var(--muted); }
 .search-icon { display: inline-flex; color: var(--muted); }
-
-.icon-btn {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-}
 
 .result {
   display: flex;

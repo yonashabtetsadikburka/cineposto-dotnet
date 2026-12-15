@@ -1,23 +1,15 @@
-// What the scripts still decide on the home: the states of the start times while the page stays open, and the helpers
-// shared with the other pages (titles, posters, search, safe addresses). The rules of the home itself are drawn on the
-// server and tested in tests/CinePosto.Web.Tests/Home.
+// What the scripts still decide on the home: the states of the start times while the page stays open, the rotation of the
+// hero and the posters. The rules of the home itself are drawn on the server and tested in tests/CinePosto.Web.Tests/Home.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalog } from '../js/data.js';
 import { ticketStates, heroLead, minutesOf, splitTimes, rotates, soonMinutes, ROTATION_MS } from '../js/home.js';
-import { displayTitle } from '../js/titles.js';
 import { fitsCover } from '../js/poster.js';
-import { searchCinemas } from '../js/search.js';
-import { webUrl } from '../js/util.js';
 
 const TODAY = '2026-11-28';
 const TOMORROW = '2026-11-29';
 // 14:37 in Rome, as in the mockup.
 const NOW = { date: TODAY, minutes: minutesOf('14:37') };
 
-const cinema = (slug, name, city) => ({ slug, name, city, address: '', region: 'Umbria', latitude: 43, longitude: 12, website: null });
-const film = (id, title) => ({ id, slug: `film-${id}`, title, originalTitle: null, poster: null, backdrop: null, description: null, director: null, durationMinutes: 100, genres: [] });
-const showing = (filmId, cinemaSlug, date, times, extra = {}) => ({ filmId, cinemaSlug, date, times, screen: null, language: 'ITA', sourceUrl: null, sessionAttributes: [], ...extra });
 
 test('a start time is past only today and only once it has gone by', () => {
   assert.deepEqual(ticketStates(['14:10', '14:37', '21:00'], TODAY, NOW), ['past', 'later', 'later']);
@@ -64,33 +56,6 @@ test('a card of "Tra poco" counts the minutes to its time and goes once it has s
   assert.equal(soonMinutes('14:36', now), null);
 });
 
-test('only web addresses are used as ticket links', () => {
-  assert.equal(webUrl('https://example.test/a'), 'https://example.test/a');
-  assert.equal(webUrl('HTTP://example.test'), 'HTTP://example.test');
-  assert.equal(webUrl('javascript:alert(1)'), null);
-  assert.equal(webUrl('/relative'), null);
-  assert.equal(webUrl(null), null);
-  const unsafe = buildCatalog([cinema('uno', 'Cinema Uno', 'Perugia')], [film(1, 'Alba')], [showing(1, 'uno', TODAY, ['20:00'], { sourceUrl: 'javascript:alert(1)' })]);
-  assert.equal(unsafe.showings[0].sourceUrl, null);
-});
-
-test('a title in capital letters is shown in sentence case', () => {
-  assert.equal(displayTitle('SE DOMANI NON TORNO'), 'Se domani non torno');
-  assert.equal(displayTitle("L'AMORE È CIECO"), "L'amore è cieco");
-  assert.equal(displayTitle('DUNE: PARTE III'), 'Dune: Parte III');
-  assert.equal(displayTitle('ROCKY IV'), 'Rocky IV');
-  assert.equal(displayTitle('IO VI AMO'), 'Io vi amo');
-  assert.equal(displayTitle('GODZILLA 3D - LA FINE'), 'Godzilla 3D - La fine');
-  assert.equal(displayTitle('M.A.S.H.'), 'M.A.S.H.');
-});
-
-test('a title with small letters is left as it is', () => {
-  assert.equal(displayTitle('HEXE: il Regno delle Streghe'), 'HEXE: il Regno delle Streghe');
-  assert.equal(displayTitle('Wild Horse Nine'), 'Wild Horse Nine');
-  assert.equal(displayTitle('M'), 'M');
-  assert.equal(displayTitle(''), '');
-});
-
 test('a poster is cropped only within 10% of 2:3', () => {
   assert.equal(fitsCover(200, 300), true);
   assert.equal(fitsCover(220, 300), true); // 0.733, 10% wider
@@ -99,11 +64,4 @@ test('a poster is cropped only within 10% of 2:3', () => {
   assert.equal(fitsCover(175, 300), false);
   assert.equal(fitsCover(300, 300), false);
   assert.equal(fitsCover(0, 0), false);
-});
-
-test('cinemas are found by name or city', () => {
-  const cinemas = [cinema('uno', 'Cinema Uno', 'Perugia'), cinema('due', 'Cinema Due', 'Terni'), cinema('tre', 'Cinema Tre', 'Foligno')];
-  assert.deepEqual(searchCinemas(cinemas, 'terni').map((c) => c.slug), ['due']);
-  assert.deepEqual(searchCinemas(cinemas, 'cinema').map((c) => c.slug), ['due', 'tre', 'uno']);
-  assert.deepEqual(searchCinemas(cinemas, 'c'), []);
 });

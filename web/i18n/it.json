@@ -98,24 +98,14 @@
   "sort.duration": "Durata",
   "sort.name": "Nome",
 
-  "state.loading": "Caricamento…",
-  "state.loadingLabel": "Caricamento",
-  "state.loadingFilms": "Caricamento film…",
-  "state.retry": "Riprova",
   "state.emptyTitle": "Nessun film trovato",
   "state.emptySubtitle": "Prova a cambiare data o a pulire i filtri.",
   "state.noData": "Nessuna programmazione disponibile al momento.",
 
   "error.title": "Qualcosa è andato storto",
   "error.unexpected": "Errore imprevisto.",
-  "error.cinemas": "Errore nel caricamento dei cinema.",
-  "error.films": "Errore nel caricamento dei film.",
-  "error.showings": "Errore nel caricamento della programmazione.",
 
   "date.today": "Oggi",
-  "date.list": "Giorni",
-  "date.previous": "Giorni precedenti",
-  "date.next": "Giorni successivi",
   "date.stale": "Programmazione del {date} — dati non aggiornati",
   "date.staleClose": "Chiudi avviso",
 
@@ -225,7 +215,6 @@
   "search.hint": "Inizia a digitare per cercare un film in programmazione o un cinema.",
   "search.minChars": "Digita almeno 2 caratteri.",
   "search.noResults": "Nessun risultato.",
-  "search.clear": "Cancella ricerca",
   "search.fieldLabel": "Cerca un film o un cinema",
 
   "map.label": "Mappa dei cinema",
@@ -334,5 +323,13 @@
   "privacy.followPurpose": "I cinema che segui, perché compaiano per primi.",
 
   "cinema.scheduleTitle": "In programma {day}",
-  "ticket.buyOnSite": "biglietti sul sito del cinema, si apre in una nuova scheda"
+  "ticket.buyOnSite": "biglietti sul sito del cinema, si apre in una nuova scheda",
+
+  "films.heading": "Film in sala {day}",
+  "films.apply": "Applica",
+  "films.removeFilter": "Togli il filtro {value}",
+  "search.submit": "Cerca",
+  "search.noResultsFor": "Nessun film o cinema per «{query}».",
+  "search.resultCount_one": "{count} risultato",
+  "search.resultCount_other": "{count} risultati"
 }

@@ -3,7 +3,7 @@
 // the slides of the hero (dots, rotation, pause), the close button of the notice, and the states of the start times,
 // which change while the page stays open ("later" becomes "past", the next showing moves on, the countdowns count).
 import { t } from './i18n.js';
-import { romeNow, setSelectedDate } from './dates.js';
+import { romeNow } from './dates.js';
 import { bindPosterFit } from './poster.js';
 
 const CLOCK_CHECK_MS = 15 * 1000;
@@ -206,9 +206,6 @@ function bindCarousel(root) {
 
 /** Starts the home drawn by the server. `root` is its element (#view), which carries the day in data-date. */
 export function enhanceHome(root) {
-  const date = root.dataset.date;
-  // The Films page opens on the same day.
-  if (date) setSelectedDate(date);
   bindCarousel(root);
 
   const notice = root.querySelector('[data-close-notice]');

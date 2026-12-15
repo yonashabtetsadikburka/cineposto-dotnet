@@ -30,6 +30,12 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>The day shown.</summary>
     public DateOnly Date { get; private set; }
 
+    /// <summary>The day shown when nobody asks for one.</summary>
+    public DateOnly DefaultDate { get; private set; }
+
+    /// <summary>"Vedi tutti i film": the page of the films on the day shown.</summary>
+    public string FilmsUrl => Date == DefaultDate ? "/film" : $"/film?giorno={Iso(Date)}";
+
     /// <summary>Now, in Rome.</summary>
     public RomeNow Now { get; private set; }
 
@@ -80,7 +86,8 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         {
             IReadOnlyList<CalendarInfo> calendar = await Catalog.GetCalendarAsync(cancellationToken);
             List<DateOnly> daysWithShowings = [.. calendar.Select(d => ParseDay(d.Date)).OfType<DateOnly>()];
-            Date = ParseDay(giorno) ?? RomeClock.DefaultDay(daysWithShowings, Now.Date);
+            DefaultDate = RomeClock.DefaultDay(daysWithShowings, Now.Date);
+            Date = ParseDay(giorno) ?? DefaultDate;
             IReadOnlyList<DateOnly> week = RomeClock.Week(Now.Date);
             Days = week.Contains(Date) ? week : [Date, .. week];
 

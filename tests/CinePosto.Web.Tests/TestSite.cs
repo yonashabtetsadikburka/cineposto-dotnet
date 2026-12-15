@@ -246,7 +246,7 @@ public sealed class TestSite : IAsyncDisposable
         FakeShowing[] showings =
         [
             new(1, uci.Slug, day, ["14:10", "15:20", "21:00"], "ITA", "3D", "Sala 1"),
-            new(1, castello.Slug, day, ["18:00"], "VO", null, null),
+            new(1, castello.Slug, day, ["18:00"], "VO", null, null, SourceUrl: "https://cinemacastello.example/biglietti"),
             new(2, uci.Slug, day, ["16:00"], "ITA", "2D", null, SourceUrl: "https://ucicinemas.it/film/il-gatto-del-faro"),
         ];
         object[] calendar = [new { date = day, cinemas = new[] { castello.Slug, uci.Slug } }, new { date = "2026-09-24", cinemas = new[] { uci.Slug } }];

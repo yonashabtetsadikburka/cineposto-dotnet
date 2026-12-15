@@ -204,7 +204,7 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
     public string DayLabel(DateOnly day) =>
         day == Now.Date ? T.Format("home.todayLong", ("date", RomeClock.LongDate(day, Culture))) : RomeClock.LongDate(day, Culture);
 
-    /// <summary>Where a start time leads: the cinema page on the day, at the film. No start time is a purchase yet.</summary>
+    /// <summary>Where a start time without a ticket page leads: the cinema page on the day, at the film.</summary>
     public string CinemaTimeUrl(CinemaInfo cinema) =>
         $"/cinema/{Uri.EscapeDataString(cinema.Slug)}?giorno={Iso(Showtimes.Date ?? Now.Date)}#film-{Uri.EscapeDataString(Film.Slug)}";
 

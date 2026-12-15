@@ -42,6 +42,18 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     }
 
     [Fact]
+    public async Task ATimeWithATicketPage_IsTheTicket_TheOthersLeadToTheCinema()
+    {
+        string body = await PageAsync(Path);
+
+        // Cinema Castello sells the 18:00 on its website: the time opens that page, in a new tab.
+        Assert.Contains("<a class=\"ticket film-ticket is-later\" href=\"https://cinemacastello.example/biglietti\" target=\"_blank\" rel=\"noopener\" data-time=\"18:00\"", body);
+        Assert.Contains("aria-label=\"18:00, lingua originale, biglietti sul sito del cinema, si apre in una nuova scheda\"", body);
+        // UCI has no ticket page for its showings: the times lead to its programme and say nothing of a purchase.
+        Assert.Contains("<a class=\"ticket film-ticket is-later\" href=\"/cinema/uci-perugia?giorno=2026-09-22#film-nebbia-sul-lago\" data-time=\"21:00\" data-base=\"21:00, italiano, 3D, Sala 1\" aria-label=\"21:00, italiano, 3D, Sala 1\">", body);
+    }
+
+    [Fact]
     public async Task TheFilters_AreButtonsThatKeepTheOtherChoices()
     {
         string body = await PageAsync(Path);
