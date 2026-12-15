@@ -325,6 +325,35 @@ public sealed class HomeModelTests
         Assert.Equal([TicketState.Past, TicketState.Past], hero.Rows[0].Times.Select(t => t.State));
     }
 
+    [Theory]
+    [InlineData("https://cinema.example/biglietti", true)]
+    [InlineData("http://cinema.example/", true)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("/relativo", false)]
+    [InlineData("ftp://cinema.example/", false)]
+    [InlineData(null, false)]
+    public void OnlyWebAddresses_AreUsedAsLinks(string? url, bool kept)
+    {
+        Assert.Equal(kept ? url : null, HomeModel.WebUrl(url));
+    }
+
+    [Fact]
+    public void ATicket_KeepsTheTicketPageOfItsShowing_TheFirstOneWhenTwoShowingsHaveTheTime()
+    {
+        ShowingInfo[] showings =
+        [
+            Show(1, "uno", Today, ["15:00", "18:00"]) with { SourceUrl = "https://uno.example/a" },
+            Show(1, "uno", Today, ["18:00", "21:00"]) with { SourceUrl = "https://uno.example/b" },
+            Show(1, "uno", Today, ["22:00"]) with { SourceUrl = "javascript:alert(1)" },
+        ];
+
+        ProgrammeRow row = HomeModel.DayProgramme(showings, Films, Cinemas, Today).Single().Rows.Single();
+
+        Assert.Equal(
+            [("15:00", "https://uno.example/a"), ("18:00", "https://uno.example/a"), ("21:00", "https://uno.example/b"), ("22:00", null)],
+            row.Times.Select(t => (t.Time, t.Url)));
+    }
+
     [Fact]
     public void TheZone_IsTheCinemasUpTo30Km_AndNeedsADistance()
     {

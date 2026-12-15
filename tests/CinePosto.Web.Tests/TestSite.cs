@@ -129,7 +129,7 @@ public sealed class TestSite : IAsyncDisposable
 
     private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? Poster = null, string? Backdrop = null);
 
-    private sealed record FakeShowing(int FilmId, string CinemaSlug, string Date, string[] Times, string? LanguageCode, string? Format, string? Room, string? Query = null);
+    private sealed record FakeShowing(int FilmId, string CinemaSlug, string Date, string[] Times, string? LanguageCode, string? Format, string? Room, string? Query = null, string? SourceUrl = null);
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
@@ -247,7 +247,7 @@ public sealed class TestSite : IAsyncDisposable
         [
             new(1, uci.Slug, day, ["14:10", "15:20", "21:00"], "ITA", "3D", "Sala 1"),
             new(1, castello.Slug, day, ["18:00"], "VO", null, null),
-            new(2, uci.Slug, day, ["16:00"], "ITA", "2D", null),
+            new(2, uci.Slug, day, ["16:00"], "ITA", "2D", null, SourceUrl: "https://ucicinemas.it/film/il-gatto-del-faro"),
         ];
         object[] calendar = [new { date = day, cinemas = new[] { castello.Slug, uci.Slug } }, new { date = "2026-09-24", cinemas = new[] { uci.Slug } }];
 

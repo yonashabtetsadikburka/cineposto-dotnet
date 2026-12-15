@@ -100,7 +100,6 @@
 
   "state.loading": "Loading…",
   "state.loadingLabel": "Loading",
-  "state.loadingSchedule": "Loading showtimes…",
   "state.loadingFilms": "Loading films…",
   "state.retry": "Try again",
   "state.emptyTitle": "No films found",
@@ -175,7 +174,6 @@
   "film.watchTrailer": "Watch the trailer",
   "film.showtimes": "Showtimes",
   "film.noShowings": "No showings available.",
-  "film.buy": "Buy ticket",
   "film.breadcrumb": "Breadcrumb",
   "film.crumbHome": "Home",
   "film.share": "Share",
@@ -222,13 +220,7 @@
   "films.genreChip": "Genre: {value}",
   "films.cityChip": "City: {value}",
 
-  "cinema.all": "All cinemas",
-  "cinema.logoAlt": "{name} logo",
-  "cinema.maps": "Maps",
-  "cinema.website": "Website",
-  "cinema.noShowingsOnDate": "No showings on this date.",
   "cinema.notCollected": "CinePosto does not collect the showtimes of this cinema.",
-  "cinema.notFound": "Cinema not found",
 
   "search.hint": "Start typing to search for a film now showing or a cinema.",
   "search.minChars": "Type at least 2 characters.",
@@ -339,5 +331,8 @@
   "home.filmsOn_one": "{count} film on {date}",
   "home.filmsOn_other": "{count} films on {date}",
   "home.pauseRotation": "Stop the featured films from changing",
-  "privacy.followPurpose": "The cinemas you follow, so they come first."
+  "privacy.followPurpose": "The cinemas you follow, so they come first.",
+
+  "cinema.scheduleTitle": "Showing {day}",
+  "ticket.buyOnSite": "tickets on the cinema’s website, opens in a new tab"
 }

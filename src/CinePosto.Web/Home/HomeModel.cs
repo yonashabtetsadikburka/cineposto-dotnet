@@ -12,8 +12,11 @@ public enum TicketState
     Past,
 }
 
-/// <summary>One start time, with what its showing says (language <c>ITA</c>/<c>VO</c>, format, room) when it is known.</summary>
-public sealed record Ticket(string Time, TicketState State, string? Language = null, string? Format = null, string? Room = null)
+/// <summary>
+/// One start time, with what its showing says (language <c>ITA</c>/<c>VO</c>, format, room) when it is known, and the
+/// page of the cinema's website where its tickets are sold (<see cref="Url"/>), when the source gives one.
+/// </summary>
+public sealed record Ticket(string Time, TicketState State, string? Language = null, string? Format = null, string? Room = null, string? Url = null)
 {
     /// <summary>True for a showing in the original language.</summary>
     public bool IsOriginal => Language == "VO";
@@ -228,6 +231,12 @@ public static class HomeModel
                 return new NearbyCinema(cinema, rows.Count, next, followed.Contains(cinema.Slug));
             })];
     }
+
+    /// <summary>The address itself when it is a web address (http or https), else null: only those are used as links.</summary>
+    public static string? WebUrl(string? url) =>
+        url is not null && Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed) && (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps)
+            ? url
+            : null;
 
     /// <summary>"Past" for a start time of today that has gone by. On any other day every time is "later".</summary>
     public static TicketState StateOf(string time, DateOnly date, RomeNow now) =>
@@ -477,7 +486,7 @@ public static class HomeModel
     }
 
     // The start times of one film in one cinema on one day. A time listed by two showings (two rooms or formats) appears
-    // once: it keeps a language, format or room only when both showings say the same.
+    // once: it keeps a language, format or room only when both showings say the same, and the first ticket page known.
     private static IReadOnlyList<Ticket> MergeTimes(IEnumerable<ShowingInfo> showings)
     {
         Dictionary<string, Ticket> merged = new(StringComparer.Ordinal);
@@ -485,13 +494,14 @@ public static class HomeModel
         {
             foreach (string time in showing.Times)
             {
-                Ticket ticket = new(time, TicketState.Later, showing.LanguageCode, showing.Format, showing.Room);
+                Ticket ticket = new(time, TicketState.Later, showing.LanguageCode, showing.Format, showing.Room, WebUrl(showing.SourceUrl));
                 merged[time] = merged.TryGetValue(time, out Ticket? known)
                     ? known with
                     {
                         Language = known.Language == ticket.Language ? known.Language : null,
                         Format = known.Format == ticket.Format ? known.Format : null,
                         Room = known.Room == ticket.Room ? known.Room : null,
+                        Url = known.Url ?? ticket.Url,
                     }
                     : ticket;
             }

@@ -4,7 +4,6 @@ import { buildCatalog } from '../js/data.js';
 import { createApi, ApiError } from '../js/api.js';
 import { searchFilms, fold } from '../js/search.js';
 import { placeLine } from '../js/util.js';
-import { normLang, splitScreen, cinemaColor, cinemaLogo, CINEMA_FALLBACK_COLOR } from '../js/cinema-theme.js';
 
 // Same shape as the API answers (camelCase), with the values of the saved fixtures.
 const cinemas = [
@@ -111,25 +110,4 @@ test('placeLine adds the city only when the address does not contain it', () => 
   assert.equal(placeLine({ address: 'Via Roma 1', city: 'Perugia' }), 'Via Roma 1, Perugia');
   assert.equal(placeLine({ address: '', city: 'Perugia' }), 'Perugia');
   assert.equal(placeLine({ address: 'Via Roma 1' }), 'Via Roma 1');
-});
-
-test('normLang gives a code or nothing', () => {
-  assert.equal(normLang('ITA'), 'ITA');
-  assert.equal(normLang(' italiano '), 'ITA');
-  assert.equal(normLang('lingua originale'), 'ORIG');
-  assert.equal(normLang('VOST'), 'VOST');
-  assert.equal(normLang('Klingon'), null);
-  assert.equal(normLang(null), null);
-});
-
-test('splitScreen tells a format from a room', () => {
-  assert.deepEqual(splitScreen('IMAX 3D'), { format: 'IMAX', room: null });
-  assert.deepEqual(splitScreen('Sala 2'), { format: null, room: 'Sala 2' });
-  assert.deepEqual(splitScreen(null), { format: null, room: null });
-});
-
-test('an unknown cinema gets the fallback color and no logo', () => {
-  assert.equal(cinemaColor('unknown'), CINEMA_FALLBACK_COLOR);
-  assert.equal(cinemaColor('clarici-foligno'), '#FF5722');
-  assert.equal(cinemaLogo('clarici-foligno'), null);
 });

@@ -1,3 +1,146 @@
 @page "/cinema/{slug}"
 @model CinemaModel
-<div id="view" class="view container"></div>
+@using CinePosto.Web.Home
+@{
+    var t = Model.T;
+    var cinema = Model.Cinema;
+    string StateClass(Ticket ticket) => ticket.State == TicketState.Past ? "is-past" : "is-later";
+
+    // A start time. With the ticket page of the cinema's website it is the link to it; without, it is only a time,
+    // never presented as a purchase. The marks (VO, 3D) go under the time when they do not fit.
+    void TimeTicket(Ticket ticket, bool markOriginal, bool hidden)
+    {
+        string marks = string.Join(' ', new[] { markOriginal && ticket.IsOriginal ? t["home.voShort"] : null, ticket.Format == "3D" ? "3D" : null }.OfType<string>());
+        if (ticket.Url is string url)
+        {
+        <a class="ticket @StateClass(ticket)" href="@url" target="_blank" rel="noopener" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" data-buy="@t["ticket.buyOnSite"]" aria-label="@Model.BuyLabel(ticket)" hidden="@hidden">@ticket.Time@if (marks.Length > 0)
+            {<span class="ticket-mark" aria-hidden="true">@marks</span>}</a>
+        }
+        else
+        {
+        <!-- Not a control: what it says is read from its hidden text, the full name of the time. -->
+        <span class="ticket is-plain @StateClass(ticket)" data-time="@ticket.Time" hidden="@hidden"><span aria-hidden="true">@ticket.Time</span>@if (marks.Length > 0)
+            {<span class="ticket-mark" aria-hidden="true">@marks</span>}<span class="sr-only">@Model.TicketLabel(ticket)</span></span>
+        }
+    }
+}
+@section Head {
+  <script type="application/ld+json">@Html.Raw(Model.StructuredData)</script>
+}
+<div id="view" class="container cinema-page" data-date="@(Model.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))">
+  <nav class="crumbs" aria-label="@t["film.breadcrumb"]">
+    <a href="/cinema">@t["nav.cinema"]</a>
+    @if (Model.RegionUrl is string regionUrl)
+    {
+    <span aria-hidden="true">/</span><a href="@regionUrl">@cinema.Region</a>
+    }
+    @if (Model.CityUrl is string cityUrl)
+    {
+    <span aria-hidden="true">/</span><a href="@cityUrl">@cinema.City</a>
+    }
+    <span aria-hidden="true">/</span><span aria-current="page">@cinema.Name</span>
+  </nav>
+
+  <header class="cinema-page-head">
+    <div class="cinema-block-id">
+      <!-- The color of a chain is never the only cue: its name is written under the name of the cinema. -->
+      @await Html.PartialAsync("_CinemaAvatar", cinema)
+      <div>
+        <h1 class="cinema-page-title">@cinema.Name</h1>
+        <p class="film-cinema-sub">@Model.ChainName</p>
+      </div>
+    </div>
+    <div class="cinema-page-place">
+      <p>@cinema.City@if (cinema.DistanceKm is double km)
+          {<text>, @Model.Distance(km)</text>}</p>
+      @if (!string.IsNullOrEmpty(cinema.Address))
+      {
+      <p class="film-cinema-sub">@cinema.Address</p>
+      }
+    </div>
+    <div class="cinema-page-actions">
+      @if (Model.Website is string website && Model.Elsewhere is null)
+      {
+      <a class="text-link small-link" href="@website" target="_blank" rel="noopener">@t["home.ticketsOnSite"]</a>
+      }
+      <a class="text-link small-link" href="/cinema?vista=mappa&amp;cinema=@Uri.EscapeDataString(cinema.Slug)">@t["film.onMap"]</a>
+      <form class="follow-form" method="post" action="/preferenze">
+        <input type="hidden" name="ritorno" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn btn-small follow-button" name="@(Model.IsFollowed ? "nonseguire" : "segui")" value="@cinema.Slug" aria-pressed="@(Model.IsFollowed ? "true" : "false")">@(Model.IsFollowed ? t["home.following"] : t["home.follow"])</button>
+      </form>
+    </div>
+  </header>
+
+  @if (Model.Elsewhere is string elsewhere)
+  {
+  <div class="state">
+    <p class="state-title">@t["cinemas.showtimesOnSite"]</p>
+    <p class="state-sub">@t["cinema.notCollected"]</p>
+    <a class="btn primary" href="@elsewhere" target="_blank" rel="noopener">@t["cinemas.goToSite"]</a>
+  </div>
+  }
+  else if (Model.Date is not DateOnly date || Model.Block is not CinemaBlock block)
+  {
+  <p class="empty-text">@t["home.nothingScheduled"]</p>
+  }
+  else
+  {
+  <nav class="day-scroll cinema-days" aria-label="@t["home.chooseDay"]">
+    @foreach (DateOnly day in Model.Days)
+    {
+    <a class="day" href="@Model.DayUrl(day)" aria-label="@Model.DayLabel(day)" aria-current="@(day == date ? "date" : null)"><span class="day-name">@Model.DayName(day)</span><span class="day-number">@day.Day</span></a>
+    }
+  </nav>
+
+  <section class="cinema-block cinema-schedule" aria-labelledby="scheduleTitle">
+    <h2 class="cinema-schedule-title" id="scheduleTitle">@Model.ScheduleTitle(date)</h2>
+    @if (block.Films.Count == 0)
+    {
+    <p class="cinema-block-empty">@t.Format("home.noShowings", ("date", Model.DayMonth(date)))
+      @if (block.NextDate is DateOnly next)
+      {
+      <a class="text-link" href="@Model.DayUrl(next)">@t.Format("home.seeDate", ("date", Model.DayMonth(next)))</a>
+      }
+    </p>
+    }
+    else
+    {
+    <ul class="screenings">
+      @foreach (BlockFilm row in block.Films)
+      {
+          string meta = Model.RowMeta(row);
+      <li class="screening" id="film-@row.Film.Slug">
+        <a class="thumb poster-frame" href="@IndexModel.FilmUrl(row.Film)" tabindex="-1" aria-hidden="true">@if (row.Film.Poster is not null)
+            {<img class="poster-art" data-poster src="@row.Film.Poster" alt="" data-initial="@row.Film.Title[..1]" loading="lazy" />}
+            else
+            {<span class="poster-art placeholder" aria-hidden="true">@(row.Film.Title.Length > 0 ? row.Film.Title[..1] : "?")</span>}</a>
+        <div class="screening-info">
+          <a class="screening-title" href="@IndexModel.FilmUrl(row.Film)">@row.Film.Title</a>
+          @if (meta.Length > 0)
+          {
+          <p class="film-meta">@meta</p>
+          }
+        </div>
+        <!-- A fixed grid of 3 columns: at most 6 tickets, the sixth being "+N" when there are more. Every ticket still
+             to start is in the page; those beyond the limit are hidden, so that the script can show them when the
+             first ones start. Those that started today are only listed under the grid. -->
+        <div class="row-times" data-row-times data-limit="@HomeModel.RowTickets" data-started="@string.Join(' ', row.Times.Started)">
+          <div class="tickets ticket-grid">
+            @for (int k = 0; k < row.Times.Valid.Count; k++)
+            {
+                TimeTicket(row.Times.Valid[k], markOriginal: !row.AllOriginal, hidden: k >= row.Times.VisibleCount);
+            }
+            @if (row.Times.More > 0)
+            {
+            <a class="ticket is-more" data-more href="@IndexModel.ShowtimesUrl(row.Film)" aria-label="@t.Format("ticket.moreFilm", ("count", row.Times.More))">+@row.Times.More</a>
+            }
+          </div>
+          <p class="started-times" hidden="@(row.Times.Started.Count == 0)">@Model.StartedText(row.Times.Started)</p>
+        </div>
+      </li>
+      }
+    </ul>
+    }
+  </section>
+  }
+</div>

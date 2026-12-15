@@ -2,11 +2,10 @@
 // <body data-page> which script draws the content; this module starts it, and runs what every page shares: the
 // header (search, menu, city, theme) and the shared states (loading, error, empty).
 // The language is the one of <html lang>: changing it is a form sent to the server, which draws the page again.
-import { enhanceHome } from './home.js';
+import { enhanceHome, enhanceSchedule } from './home.js';
 import { enhanceFilm } from './film.js';
 import { renderCerca } from './cerca.js';
 import { enhanceMap } from './mappa.js';
-import { renderCinema } from './cinema.js';
 import { renderFilms } from './films.js';
 import { loadCatalog } from './data.js';
 import { searchFilms, searchCinemas, MIN_QUERY_LENGTH } from './search.js';
@@ -59,7 +58,7 @@ async function renderPage() {
     films: () => renderFilms(view, helpers),
     film: () => enhanceFilm(view),
     search: () => renderCerca(view, params, helpers),
-    cinema: () => renderCinema(view, params, helpers),
+    cinema: () => enhanceSchedule(view),
     map: () => enhanceMap(view),
   };
   const render = pages[document.body.dataset.page];

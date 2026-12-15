@@ -111,7 +111,7 @@ public static class FilmShowtimes
             .SelectMany(x => x.Showing.Times.Select(time => (
                 Cinema: cinemaBySlug[x.Showing.CinemaSlug],
                 Ticket: new Ticket(time, HomeModel.StateOf(time, date, now), x.Showing.LanguageCode, x.Showing.Format, x.Showing.Room),
-                Url: WebUrl(x.Showing.SourceUrl))))];
+                Url: HomeModel.WebUrl(x.Showing.SourceUrl))))];
 
         // A filter offers its values only when the day has more than one, or when it is set (so that it can be removed).
         IReadOnlyList<string> Options(Func<Ticket, string?> value, string? set) =>
@@ -129,7 +129,7 @@ public static class FilmShowtimes
             .Select(g => new FilmCinemaCard(
                 g.First().Cinema,
                 [.. g.Select(x => x.Ticket).OrderBy(t => t.Time, StringComparer.Ordinal).ThenBy(t => t.Room, StringComparer.Ordinal)],
-                g.Select(x => x.Url).FirstOrDefault(u => u is not null) ?? WebUrl(g.First().Cinema.Website)))];
+                g.Select(x => x.Url).FirstOrDefault(u => u is not null) ?? HomeModel.WebUrl(g.First().Cinema.Website)))];
 
         // The next showing of all the cinemas shown is the only "next" ticket of the page.
         FilmLead? lead = null;
@@ -182,10 +182,4 @@ public static class FilmShowtimes
 
     private static DateOnly? ParseDay(string? text) =>
         DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day) ? day : null;
-
-    // Only web addresses are used as links.
-    private static string? WebUrl(string? url) =>
-        url is not null && Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed) && (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps)
-            ? url
-            : null;
 }

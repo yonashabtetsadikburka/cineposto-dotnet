@@ -1039,68 +1039,51 @@
   border-left: 2px solid var(--line);
 }
 
-/* --- CINEMA: detail --- */
-.cinema-badge {
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--cinema-color, var(--line));
-  border-radius: 50%;
-  object-fit: cover;
-}
+/* --- CINEMA: one cinema and its programme, drawn on the server --- */
+.cinema-page { padding-top: 8px; }
 
-/* The initial is drawn on the page colors, so it is readable whatever the color of the cinema. */
-.cinema-badge.initial {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surf2);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.cinema-logo {
-  flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.cinema-logo.lg,
-.cinema-badge.initial.lg {
-  width: 72px;
-  height: 72px;
-  font-size: 32px;
-}
-
-/* The days start and end where the rest of the page does. */
-#cinemaDates { margin-top: 16px; padding-inline: 0; }
-
-.cinema-head {
+.cinema-page-head {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 8px;
-}
-
-.cinema-head .cinema-logo { border: 3px solid var(--cinema-color, var(--line)); }
-.cinema-head h1 { margin: 0 0 4px; font-size: clamp(22px, 4vw, 32px); line-height: 1.2; }
-
-.cinema-head .hero-actions {
-  flex-direction: row;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 32px;
+  margin: 16px 0 20px;
 }
 
-.back-link {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  margin-top: 16px;
-  font-weight: 700;
-  text-decoration: none;
+.cinema-page-title {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 40px);
+  line-height: 1.1;
+  text-wrap: balance;
 }
+
+.cinema-page-head p { margin: 0; }
+.cinema-page-place { font-size: 17px; }
+
+.cinema-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.cinema-page-actions .follow-form { margin: 0; }
+
+.cinema-days { margin-bottom: 16px; }
+
+.cinema-schedule-title {
+  margin: 0;
+  padding: 16px 16px 12px;
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.2;
+}
+
+/* A start time without a ticket page: the same shape, but not a control. */
+.ticket.is-plain { cursor: default; }
+.ticket.is-plain:hover::before { filter: none; }
+
+/* A start time of the home leads here with #film-{slug}: the row lands below the sticky header. */
+.screening { scroll-margin-top: calc(var(--header-height, 0px) + 16px); }
 
 /* --- MAP: the list on the left and the map on the right; on phones the map is above. The images are light in both
    themes, so what lies on them has fixed colours. --- */
