@@ -100,6 +100,31 @@
       "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=1&name=Nebbia sul Lago",
       "status": 200,
       "body": "page_17.html"
+    },
+    {
+      "url": "https://www.cinemanarni.com/",
+      "status": 200,
+      "body": "page_18.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/",
+      "status": 200,
+      "body": "page_19.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/nebbia-sul-lago/",
+      "status": 200,
+      "body": "page_4.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/mco",
+      "status": 200,
+      "body": "page_20.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/nebbia-sul-lago",
+      "status": 200,
+      "body": "page_21.html"
     }
   ]
 }

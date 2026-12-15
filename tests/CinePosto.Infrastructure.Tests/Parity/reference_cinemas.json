@@ -119,6 +119,36 @@
     "lon": 12.6462966,
     "website": "https://www.cinemapoliteamaterni.it"
   },
+  "cinema-monicelli": {
+    "name": "Cinema Mario Monicelli",
+    "address": "Via Vittorio Emanuele 22, 05035 Narni TR",
+    "city": "Narni",
+    "region": "Umbria",
+    "province": "Terni",
+    "lat": 42.5166715,
+    "lon": 12.5158509,
+    "website": "https://www.cinemanarni.com"
+  },
+  "multisala-corso": {
+    "name": "Multisala Corso Orvieto",
+    "address": "Via dei Cartari 13, 05018 Orvieto TR",
+    "city": "Orvieto",
+    "region": "Umbria",
+    "province": "Terni",
+    "lat": 42.718139,
+    "lon": 12.1104056,
+    "website": "https://www.cinetusciavillage.it/mco"
+  },
+  "cinema-sala-pegasus": {
+    "name": "Cinéma Sala Pegasus",
+    "address": "Piazza Bovio 1, 06049 Spoleto PG",
+    "city": "Spoleto",
+    "region": "Umbria",
+    "province": "Perugia",
+    "lat": 42.7346316,
+    "lon": 12.735021,
+    "website": "https://cinemasalapegasus.it/"
+  },
   "cinema-melies": {
     "name": "Nuovo Cinema Méliès",
     "address": "Via della Viola 1, 06122 Perugia PG",

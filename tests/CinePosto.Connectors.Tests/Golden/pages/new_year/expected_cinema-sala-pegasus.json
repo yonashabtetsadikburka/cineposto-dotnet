@@ -1,0 +1,32 @@
+{
+  "films": [
+    {
+      "title": "Capodanno",
+      "title_normalized": "Capodanno",
+      "poster": "https://example.test/p.jpg",
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-12-31",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.example.test/x/"
+        },
+        {
+          "date": "2027-01-01",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://www.example.test/x/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

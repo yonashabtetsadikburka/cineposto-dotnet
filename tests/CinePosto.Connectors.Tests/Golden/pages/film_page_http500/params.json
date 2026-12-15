@@ -90,6 +90,36 @@
       "url": "https://www.cinemapoliteamaterni.it/movie-detail.php?id=1&name=Nebbia sul Lago",
       "status": 200,
       "body": "page_11.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/",
+      "status": 200,
+      "body": "page_12.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/nebbia-sul-lago/",
+      "status": 200,
+      "body": "page_13.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/rotto/",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/mco",
+      "status": 200,
+      "body": "page_14.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/rotto",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/nebbia-sul-lago",
+      "status": 200,
+      "body": "page_15.html"
     }
   ]
 }

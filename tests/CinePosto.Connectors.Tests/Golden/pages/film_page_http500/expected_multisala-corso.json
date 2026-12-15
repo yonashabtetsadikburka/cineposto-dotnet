@@ -1,0 +1,37 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [
+        "fantasia"
+      ],
+      "duration": "100 min",
+      "director": "Regia Inventata",
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "18:00",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/nebbia-sul-lago"
+        },
+        {
+          "date": "2026-09-28",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/nebbia-sul-lago"
+        }
+      ]
+    }
+  ],
+  "error_phases": [
+    "detail"
+  ]
+}

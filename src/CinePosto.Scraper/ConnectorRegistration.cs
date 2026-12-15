@@ -2,6 +2,9 @@ using CinePosto.Connectors;
 using CinePosto.Connectors.AstraGubbio;
 using CinePosto.Connectors.Clarici;
 using CinePosto.Connectors.Metropolis;
+using CinePosto.Connectors.Monicelli;
+using CinePosto.Connectors.MultisalaCorso;
+using CinePosto.Connectors.Pegasus;
 using CinePosto.Connectors.PoliteamaLucioli;
 using CinePosto.Connectors.PostModernissimo;
 using CinePosto.Connectors.SalaFrau;
@@ -64,6 +67,9 @@ internal static class ConnectorRegistry
             Register(CinemaCatalog.SalaFrau, new SalaFrauConnector(httpClient, clock, pageDelay)),
             Register(CinemaCatalog.PostModernissimo, new PostModernissimoConnector(httpClient, clock, pageDelay)),
             Register(CinemaCatalog.PoliteamaLucioli, new PoliteamaLucioliConnector(httpClient, clock, pageDelay)),
+            Register(CinemaCatalog.Monicelli, new MonicelliConnector(httpClient, clock, pageDelay)),
+            Register(CinemaCatalog.MultisalaCorso, new MultisalaCorsoConnector(httpClient, clock, pageDelay)),
+            Register(CinemaCatalog.Pegasus, new PegasusConnector(httpClient, clock, pageDelay)),
         ];
         return cinemas is null ? all : [.. all.Where(r => cinemas.Contains(r.Cinema.Slug))];
     }

@@ -65,6 +65,21 @@
       "url": "https://www.cinemapoliteamaterni.it/index.php",
       "status": 500,
       "body": "page_0.html"
+    },
+    {
+      "url": "https://www.cinemanarni.com/",
+      "status": 500,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/",
+      "status": 500,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/mco",
+      "status": 500,
+      "body": "page_0.html"
     }
   ]
 }

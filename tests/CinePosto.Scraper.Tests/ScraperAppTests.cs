@@ -20,7 +20,7 @@ public sealed class ScraperAppTests : IDisposable
     /// What the saved responses of all the cinemas give. Supercinema has nothing in them, "Nebbia sul Lago" is in all the
     /// others and "La Mappa di Vetro" in both venues of The Space, so there are 4 films.
     /// </summary>
-    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 20, Films = 4, Showings = 30 };
+    private static readonly DatasetInfo AllCinemas = new() { Cinemas = 23, Films = 4, Showings = 36 };
 
     private string DatabasePath => Path.Combine(_directory, "scraper.db");
 
@@ -164,7 +164,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(1, exit);
         Assert.All(
-            SchemaOrgOptions.All.Select(o => o.CinemaSlug).Concat(["cinema-metropolis", "cinema-astra-gubbio", "cinema-sala-frau", "postmodernissimo", "politeama-lucioli"]),
+            SchemaOrgOptions.All.Select(o => o.CinemaSlug).Concat(["cinema-metropolis", "cinema-astra-gubbio", "cinema-sala-frau", "postmodernissimo", "politeama-lucioli", "cinema-monicelli", "multisala-corso", "cinema-sala-pegasus"]),
             slug => Assert.Contains("films=0", LineOf(output, slug)));
         Assert.Contains("showings=2 errors=1 showings_replaced=false", LineOf(output, "cinema-zenith"));
         Assert.Contains("showings_replaced=true", LineOf(output, "clarici-foligno"));
@@ -207,7 +207,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(1, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 20, Films = 3, Showings = 28 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 23, Films = 3, Showings = 34 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class ScraperAppTests : IDisposable
 
         Assert.Equal(0, exit);
         Assert.Equal("clarici-foligno", Assert.Single(CinemasOf(output)));
-        Assert.Equal(new DatasetInfo { Cinemas = 20, Films = 2, Showings = 2 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 23, Films = 2, Showings = 2 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed class ScraperAppTests : IDisposable
         (int exit, string output, _) = await RunAsync("settings_valid");
 
         Assert.Equal(0, exit);
-        Assert.Contains("listed cinemas=20", output);
+        Assert.Contains("listed cinemas=23", output);
         Assert.NotEmpty(CinemaCatalog.ListedOnly);
         Assert.Empty(CinemaCatalog.ListedOnly.Select(c => c.Slug).Intersect(CinemasOf(output)));
 
@@ -251,7 +251,7 @@ public sealed class ScraperAppTests : IDisposable
         Assert.Equal(0, exit);
         Assert.Contains("cinema=clarici-foligno mode=fixtures films=3 showings=3 errors=0", output);
         Assert.Contains("cinema=multisala-supercinema-clarici mode=fixtures films=3 showings=4 errors=0", output);
-        Assert.Equal(new DatasetInfo { Cinemas = 20, Films = 4, Showings = 7 }, await ReadInfoAsync());
+        Assert.Equal(new DatasetInfo { Cinemas = 23, Films = 4, Showings = 7 }, await ReadInfoAsync());
     }
 
     [Fact]
@@ -355,7 +355,7 @@ public sealed class ScraperAppTests : IDisposable
             client, TimeProvider.System, new ClariciOptions(), new UciOptions(), TheSpaceOptions.Corciano, TheSpaceOptions.Terni, SchemaOrgOptions.All);
 
         string[] slugs = [.. registrations.Select(r => r.Connector.CinemaSlug)];
-        Assert.Equal(new[] { "clarici-foligno", "multisala-supercinema-clarici", "uci-perugia", "the-space-corciano", "the-space-terni", "cinema-zenith", "cinema-esperia", "cinema-teatro-concordia", "nuovo-cinema-castello", "cinema-nido-dell-aquila", "cinema-ridotto-assisi", "cinema-metropolis", "cinema-astra-gubbio", "cinema-sala-frau", "postmodernissimo", "politeama-lucioli" }, slugs);
+        Assert.Equal(new[] { "clarici-foligno", "multisala-supercinema-clarici", "uci-perugia", "the-space-corciano", "the-space-terni", "cinema-zenith", "cinema-esperia", "cinema-teatro-concordia", "nuovo-cinema-castello", "cinema-nido-dell-aquila", "cinema-ridotto-assisi", "cinema-metropolis", "cinema-astra-gubbio", "cinema-sala-frau", "postmodernissimo", "politeama-lucioli", "cinema-monicelli", "multisala-corso", "cinema-sala-pegasus" }, slugs);
         Assert.Equal(slugs.Length, slugs.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(CinemaCatalog.WithConnector.Select(c => c.Slug).Order(StringComparer.Ordinal), slugs.Order(StringComparer.Ordinal));
         Assert.Empty(CinemaCatalog.ListedOnly.Select(c => c.Slug).Intersect(slugs));

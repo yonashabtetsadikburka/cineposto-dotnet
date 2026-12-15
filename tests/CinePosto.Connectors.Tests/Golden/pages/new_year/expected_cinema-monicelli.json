@@ -1,0 +1,41 @@
+{
+  "films": [
+    {
+      "title": "CAPODANNO",
+      "title_normalized": "CAPODANNO",
+      "poster": "https://example.test/p.jpg",
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-12-31",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.mymovies.example.test/film/2026/nebbia-sul-lago/"
+        },
+        {
+          "date": "2027-01-01",
+          "times": [
+            "18:00",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.mymovies.example.test/film/2026/nebbia-sul-lago/"
+        },
+        {
+          "date": "2027-01-04",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.mymovies.example.test/film/2026/nebbia-sul-lago/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

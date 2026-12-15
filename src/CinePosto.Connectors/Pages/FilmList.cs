@@ -19,6 +19,37 @@ internal static partial class FilmList
     public static IReadOnlyList<ScrapedFilm> Merge(IEnumerable<ScrapedFilm> films) =>
         [.. films.GroupBy(film => film.TitleNormalized, StringComparer.Ordinal).Select(same => same.Aggregate(Complete))];
 
+    /// <summary>
+    /// Makes one film of those with the same title, as <see cref="Merge"/> does, with one link for all its showings: the
+    /// first one that the cards of the film have.
+    /// </summary>
+    public static IReadOnlyList<ScrapedFilm> MergeWithOneLink(IEnumerable<ScrapedFilm> films) =>
+    [
+        .. films.GroupBy(film => film.TitleNormalized, StringComparer.Ordinal).Select(same =>
+        {
+            string? link = same.SelectMany(film => film.Showings).Select(s => s.SourceUrl).FirstOrDefault(url => url is not null);
+            ScrapedFilm merged = same.Aggregate(Complete);
+            return merged with { Showings = [.. merged.Showings.Select(s => s with { SourceUrl = link })] };
+        }),
+    ];
+
+    /// <summary>The days of the run, or the eight days from today when none are given.</summary>
+    public static IReadOnlyList<DateOnly> DaysOf(DateOnly today, IReadOnlyList<DateOnly>? dates) =>
+        dates is { Count: > 0 } ? dates : [.. Enumerable.Range(0, 8).Select(today.AddDays)];
+
+    /// <summary>The day of the week of an Italian abbreviation such as <c>LUN</c> or <c>dom</c>.</summary>
+    public static DayOfWeek Weekday(string abbreviation) => abbreviation.ToUpperInvariant() switch
+    {
+        "LUN" => DayOfWeek.Monday,
+        "MAR" => DayOfWeek.Tuesday,
+        "MER" => DayOfWeek.Wednesday,
+        "GIO" => DayOfWeek.Thursday,
+        "VEN" => DayOfWeek.Friday,
+        "SAB" => DayOfWeek.Saturday,
+        "DOM" => DayOfWeek.Sunday,
+        _ => throw new ArgumentOutOfRangeException(nameof(abbreviation), abbreviation, "Not an Italian weekday."),
+    };
+
     /// <summary>Points the showings that have no link of their own to the page they were read from.</summary>
     public static IReadOnlyList<ScrapedFilm> WithLinks(IEnumerable<ScrapedFilm> films, string pageUrl) =>
         [.. films.Select(film => film with { Showings = [.. film.Showings.Select(s => s with { SourceUrl = s.SourceUrl ?? pageUrl })] })];
