@@ -1,0 +1,24 @@
+{
+  "films": [
+    {
+      "title": "Ed Lewis: Dentro il Tetto",
+      "title_normalized": "Ed Lewis: Dentro il Tetto",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-23",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/201/evento"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

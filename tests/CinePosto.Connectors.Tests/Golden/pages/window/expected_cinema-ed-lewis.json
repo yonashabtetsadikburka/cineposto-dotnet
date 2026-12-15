@@ -1,0 +1,33 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/1/evento"
+        },
+        {
+          "date": "2026-09-24",
+          "times": [
+            "18:30",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/3/cinema-ed-lewis-nebbia"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

@@ -1,0 +1,132 @@
+{
+  "films": [
+    {
+      "title": "Cinema all'aperto",
+      "title_normalized": "Cinema all'aperto",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-27",
+          "times": [],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/aperto"
+        }
+      ]
+    },
+    {
+      "title": "Cinema sotto le stelle",
+      "title_normalized": "Cinema sotto le stelle",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-28",
+          "times": [],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/14/evento"
+        }
+      ]
+    },
+    {
+      "title": "Ed Lewis: Mappa di Vetro",
+      "title_normalized": "Ed Lewis: Mappa di Vetro",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/11/evento"
+        }
+      ]
+    },
+    {
+      "title": "Mappa di vetro",
+      "title_normalized": "Mappa di vetro",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "Proiezione & incontro al Cinema",
+      "title_normalized": "Proiezione e incontro al Cinema",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "00:30"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/10/evento"
+        }
+      ]
+    },
+    {
+      "title": "Proiezione & incontro al cinema",
+      "title_normalized": "Proiezione e incontro al cinema",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "09:15"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/17"
+        }
+      ]
+    },
+    {
+      "title": "Serata speciale",
+      "title_normalized": "Serata speciale",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "20:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/13/evento"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

@@ -1,0 +1,40 @@
+{
+  "films": [
+    {
+      "title": "Sala Cinema ED LEWIS proiezione del film: NEBBIA SUL LAGO",
+      "title_normalized": "Sala Cinema ED LEWIS proiezione del film: NEBBIA SUL LAGO",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-12-29",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/3/evento"
+        },
+        {
+          "date": "2027-01-01",
+          "times": [
+            "00:30"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/1/evento"
+        },
+        {
+          "date": "2027-01-02",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/2/evento"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

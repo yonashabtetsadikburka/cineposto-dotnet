@@ -35,6 +35,21 @@
       "url": "https://cinemasalapegasus.it/",
       "status": 200,
       "body": "page_4.html"
+    },
+    {
+      "url": "https://comune.montone.pg.it/eventi",
+      "status": 200,
+      "body": "page_5.html"
+    },
+    {
+      "url": "https://www.astrazioni.net/programmazione/",
+      "status": 200,
+      "body": "page_6.html"
+    },
+    {
+      "url": "https://www.astrazioni.net/programmazione",
+      "status": 200,
+      "body": "page_6.html"
     }
   ]
 }

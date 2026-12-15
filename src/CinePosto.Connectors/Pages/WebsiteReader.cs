@@ -16,7 +16,10 @@ internal sealed class WebsiteReader(HttpClient httpClient, TimeProvider timeProv
     private bool _hasAsked;
 
     /// <summary>The text of a page. Throws <see cref="HttpRequestException"/> when the answer is not a success.</summary>
-    public async Task<string> ReadAsync(string url, CancellationToken cancellationToken)
+    public Task<string> ReadAsync(string url, CancellationToken cancellationToken) => ReadAsync(url, "text/html", cancellationToken);
+
+    /// <summary>The text of an answer of the given media type, such as <c>application/json</c>.</summary>
+    public async Task<string> ReadAsync(string url, string mediaType, CancellationToken cancellationToken)
     {
         if (_hasAsked)
         {
@@ -25,7 +28,7 @@ internal sealed class WebsiteReader(HttpClient httpClient, TimeProvider timeProv
 
         _hasAsked = true;
         using HttpRequestMessage request = new(HttpMethod.Get, url);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(mediaType));
         using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
