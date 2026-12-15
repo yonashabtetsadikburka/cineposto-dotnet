@@ -2,6 +2,8 @@ using CinePosto.Connectors;
 using CinePosto.Connectors.AstraGubbio;
 using CinePosto.Connectors.Clarici;
 using CinePosto.Connectors.Metropolis;
+using CinePosto.Connectors.PoliteamaLucioli;
+using CinePosto.Connectors.PostModernissimo;
 using CinePosto.Connectors.SalaFrau;
 using CinePosto.Connectors.SchemaOrg;
 using CinePosto.Connectors.TheSpace;
@@ -18,16 +20,14 @@ internal sealed record ConnectorRegistration(Cinema Cinema, ICinemaConnector Con
 internal static class ConnectorRegistry
 {
     /// <summary>
-    /// Cinemas that never run in live mode, whatever the configuration says: the site is public, the terms of The Space
-    /// do not allow republishing its data, and UCI is not cleared (requirements, section 9). The site lists them with a
-    /// link to their own website.
+    /// Cinemas that never run in live mode, whatever the configuration says. UCI is not cleared: its website is protected
+    /// against automated clients, and the connector reads a backend that the website does not protect (NFR-07,
+    /// requirements, section 9). The site lists it with a link to its own website.
     /// </summary>
     public static IReadOnlySet<string> FixturesOnly { get; } =
         new HashSet<string>(StringComparer.Ordinal)
         {
             CinemaCatalog.UciPerugia.Slug,
-            CinemaCatalog.TheSpaceCorciano.Slug,
-            CinemaCatalog.TheSpaceTerni.Slug,
         };
 
     /// <summary>
@@ -62,6 +62,8 @@ internal static class ConnectorRegistry
             Register(CinemaCatalog.Metropolis, new MetropolisConnector(httpClient, clock, pageDelay)),
             Register(CinemaCatalog.AstraGubbio, new AstraGubbioConnector(httpClient, clock)),
             Register(CinemaCatalog.SalaFrau, new SalaFrauConnector(httpClient, clock, pageDelay)),
+            Register(CinemaCatalog.PostModernissimo, new PostModernissimoConnector(httpClient, clock, pageDelay)),
+            Register(CinemaCatalog.PoliteamaLucioli, new PoliteamaLucioliConnector(httpClient, clock, pageDelay)),
         ];
         return cinemas is null ? all : [.. all.Where(r => cinemas.Contains(r.Cinema.Slug))];
     }

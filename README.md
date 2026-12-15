@@ -16,7 +16,7 @@ TODO: add a one-paragraph project summary once the scope is final.
 
 ## Project status
 
-Early stage. The Domain, seven cinema connectors for fourteen cinemas (four more
+Early stage. The Domain, nine cinema connectors for sixteen cinemas (four more
 are only listed, with a link to their website), a
 minimal Scraper, a minimal API and a web frontend exist,
 and the whole system runs locally with Docker. The Azure deployment does not
@@ -26,9 +26,9 @@ exist yet.
 - [x] Domain model (scraped models, title normalization, persistence abstractions)
 - [x] First cinema connector (Clarici: Politeama and Supercinema in Foligno)
 - [x] Second cinema connector (UCI)
-- [x] Third cinema connector (The Space, Corciano and Terni; saved responses only)
+- [x] Third cinema connector (The Space, Corciano and Terni; personal use only)
 - [x] Fourth cinema connector (websites that mark up their showtimes with schema.org: Zenith, Esperia, Concordia, Castello, Nido dell'Aquila, Ridotto)
-- [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto
+- [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto, PostModernissimo in Perugia, Politeama Lucioli in Terni
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)
@@ -194,10 +194,10 @@ Notes:
   commas. The data of the others stays as it is. In fixtures mode it can stay
   empty, which means all of them.
 - **`SCRAPER_MODE=live` calls the real websites.** It starts only when
-  `SCRAPER_CINEMAS` names the cinemas, for example `clarici-foligno`, and it
-  always refuses `uci-perugia`, `the-space-corciano` and `the-space-terni`. The
-  site lists these three with a link to their own website, and a live run
-  deletes the showings that saved responses left for them. UCI is not cleared: no terms of use were read,
+  `SCRAPER_CINEMAS` names the cinemas, for example `clarici-foligno`, or is `all`, and it
+  always refuses `uci-perugia`. The site lists it with a link to its own
+  website, and a live run deletes the showings that saved responses left for
+  it. UCI is not cleared: no terms of use were read,
   and the legacy project used its undocumented backend API because the website
   is protected and the backend is not. That API can also change without notice.
   Section 9 of `docs/01-analysis/requirements.md` records the checks and
@@ -205,17 +205,32 @@ Notes:
   `robots.txt` of each source, and set `SCRAPER_USER_AGENT` to a value that
   identifies you, never one that imitates a browser. The mode has no default on
   purpose.
-- **The Space runs on saved responses only.** Its terms do not allow copying or
-  republishing the site's data without authorization, and the site is meant to
-  be public. Section 9 of `docs/01-analysis/requirements.md` records the check
-  and the owner's decisions. The connector has never been run against the real
-  site.
+- **The Space is for personal use only.** Its terms do not allow copying or
+  republishing the site's data without authorization, so a site that shows its
+  showtimes must not be reachable by other people. Section 9 of
+  `docs/01-analysis/requirements.md` records the check and the owner's
+  decisions. The connector reads the public API of the website, stops at the
+  first refused request, and has never been run against the real site before.
 - **Every cinema of the catalog is listed after a run**, also those that were
   not scraped. A cinema whose showtimes were never collected says "Orari sul
   sito del cinema" instead of "nothing today". A public database must start
   empty, so that no film of the saved responses is left in it.
 - Ports, the database path and the fixtures folder are set in `.env`. Every
   variable is described in `.env.example`.
+
+### Updating every cinema from the real websites
+
+One command builds the images, starts the site and collects the showtimes of
+all the cinemas, except UCI, which never runs live:
+
+```bash
+bash scripts/update-cinemas.sh
+powershell -ExecutionPolicy Bypass -File scripts/update-cinemas.ps1    # Windows
+```
+
+It takes a few minutes, because there is a pause between the requests. A cinema
+that fails is named at the end and keeps its stored showtimes. Do not run it
+more often than needed: once a day is enough.
 
 ### Film backdrops (TMDB)
 

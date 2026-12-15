@@ -18,6 +18,9 @@ internal sealed record ScraperSettings
 {
     public const string DefaultUserAgent = "CinePosto/0.1";
 
+    /// <summary>The value of <c>SCRAPER_CINEMAS</c> that names every cinema that may run in the chosen mode.</summary>
+    public const string AllCinemas = "all";
+
     public required ScraperMode Mode { get; init; }
 
     public required string DatabasePath { get; init; }
@@ -158,7 +161,8 @@ internal sealed record ScraperSettings
     }
 
     /// <summary>
-    /// Reads the slugs separated by commas. Live mode has no default: each real website is called only when it is named.
+    /// Reads the slugs separated by commas, or <see cref="AllCinemas"/>. Live mode has no default, so that the real websites
+    /// are never called by accident, and "all" leaves out the cinemas that must not run live.
     /// </summary>
     private static bool TryReadCinemas(string? text, ScraperMode mode, out IReadOnlySet<string>? cinemas, out string? error)
     {
@@ -170,10 +174,18 @@ internal sealed record ScraperSettings
         {
             if (mode == ScraperMode.Live)
             {
-                error = "SCRAPER_CINEMAS is required when SCRAPER_MODE is 'live': name the cinemas to scrape, separated by commas.";
+                error = "SCRAPER_CINEMAS is required when SCRAPER_MODE is 'live': name the cinemas to scrape, separated by commas, or write 'all'.";
             }
 
             return error is null;
+        }
+
+        if (slugs is [AllCinemas])
+        {
+            cinemas = mode == ScraperMode.Live
+                ? CinemaCatalog.WithConnector.Select(c => c.Slug).Except(ConnectorRegistry.FixturesOnly, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal)
+                : null;
+            return true;
         }
 
         string? unknown = slugs.FirstOrDefault(slug => CinemaCatalog.Find(slug) is null);

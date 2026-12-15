@@ -1,3 +1,4 @@
+using CinePosto.Infrastructure.Catalog;
 using CinePosto.Scraper;
 
 namespace CinePosto.Scraper.Tests;
@@ -228,8 +229,6 @@ public sealed class ScraperSettingsTests
     [Theory]
     [InlineData("uci-perugia", "uci-perugia")]
     [InlineData("clarici-foligno,uci-perugia", "uci-perugia")]
-    [InlineData("the-space-corciano", "the-space-corciano")]
-    [InlineData("the-space-terni", "the-space-terni")]
     public void TryParse_LiveWithACinemaThatIsOnlyListed_IsRejected(string cinemas, string refused)
     {
         bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", cinemas)), out ScraperSettings? settings, out string? error);
@@ -269,6 +268,31 @@ public sealed class ScraperSettingsTests
 
         Assert.Equal(["uci-perugia"], one!.Cinemas!);
         Assert.Null(all!.Cinemas);
+    }
+
+    [Fact]
+    public void TryParse_LiveWithAll_TakesEveryConnectorExceptTheRefusedOnes()
+    {
+        bool ok = ScraperSettings.TryParse(CinemasEnv("live", " all "), out ScraperSettings? settings, out _);
+
+        Assert.True(ok);
+        Assert.Equal(
+            CinemaCatalog.WithConnector.Select(c => c.Slug).Where(slug => slug != "uci-perugia").Order(StringComparer.Ordinal),
+            settings!.Cinemas!.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void TryParse_LiveWithTheSpace_IsAccepted()
+    {
+        Assert.True(ScraperSettings.TryParse(CinemasEnv("live", "the-space-corciano,the-space-terni"), out ScraperSettings? settings, out _));
+        Assert.Equal(["the-space-corciano", "the-space-terni"], settings!.Cinemas!.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void TryParse_FixturesWithAll_MeansNoChoice()
+    {
+        Assert.True(ScraperSettings.TryParse(CinemasEnv("fixtures", "all"), out ScraperSettings? settings, out _));
+        Assert.Null(settings!.Cinemas);
     }
 
     private static Func<string, string?> CinemasEnv(string mode, string cinemas) => Env(

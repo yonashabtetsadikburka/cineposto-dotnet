@@ -27,13 +27,15 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 | Metropolis | HTML: a home page that lists the films, and one page per film with schema.org data | Umbertide |
 | Astra | HTML: one home page with a tab per day | Gubbio |
 | Sala Frau | HTML: a list of films, and one page per film with the times as plain text | Spoleto |
+| PostModernissimo | HTML: a home page whose films are in the data of its scripts (Next.js), and one page per film | Perugia |
+| Politeama Lucioli | HTML: a list of films, and one page per film with complete dates | Terni |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
-The Space runs on saved responses only: the public site lists its venues without showtimes (see section 9, decision of 2026-12-14).
+The Space runs live for personal use only (see section 9, decision of 2026-12-15).
 
 ### 3.2 After the MVP
 
-- M2: UCI (Perugia/Corciano area), Cinegatti family (4 venues, one parametric connector), Politeama (Terni), PostModernissimo (Perugia).
+- M2: UCI (Perugia/Corciano area), Cinegatti family (4 venues, one parametric connector), Politeama (Terni).
 - M3: enhancements (map, manual re-scrape, notifications).
 
 ### 3.3 Out of scope (for now)
@@ -201,5 +203,7 @@ Meaning of the results:
 - **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** the condition "personal use only" above conflicts with a public site. It must be reviewed before the site is published.
 - **TMDB:** its terms must be read again for a public site before it is published.
 - **Every other cinema:** its terms are checked before its connector is built.
+
+**Owner decision (2026-12-15): The Space runs live again.** The owner asked to collect the showtimes of The Space Corciano and The Space Terni. This replaces the decision of 2026-12-14 for The Space, and the decision of 2026-11-27 applies again, with its conditions: personal use only, so a site that shows these showtimes must not be reachable by other people, and the result of the check does not change. Before the site is published, either The Space authorizes the use or its showtimes are deleted and its connector stops. UCI stays refused: its connector reads a backend because the website is protected against automated clients, which NFR-07 does not allow.
 
 **Owner decision (2026-12-15): Cinegatti (Méliès, Sant'Angelo, Carpine) and Caporali are only listed.** The site shows them on the list and on the map with a link to their own website, without showtimes. They have no connector: NFR-07 does not allow circumventing anti-bot protections, and their terms were not read. This replaces "no decision" above for Cinegatti. A connector can be built if the operators authorize it.
