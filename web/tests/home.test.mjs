@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCatalog } from '../js/data.js';
-import { ticketStates, heroLead, minutesOf, splitTimes } from '../js/home.js';
+import { ticketStates, heroLead, minutesOf, splitTimes, rotates, soonMinutes, ROTATION_MS } from '../js/home.js';
 import { displayTitle } from '../js/titles.js';
 import { fitsCover } from '../js/poster.js';
 import { searchCinemas } from '../js/search.js';
@@ -48,6 +48,20 @@ test('a row of a cinema lists the times that started today apart, and shows at m
   assert.deepEqual(splitTimes(six, TODAY, NOW), { shown: [0, 1, 2, 3, 4, 5], started: [], more: 0 });
   assert.deepEqual(splitTimes([...six, '21:00'], TODAY, NOW), { shown: [0, 1, 2, 3, 4], started: [], more: 2 });
   assert.deepEqual(splitTimes(['14:00', ...six], TODAY, NOW).more, 0);
+});
+
+test('the hero turns every 6 seconds, never with reduced motion, and stops when paused, hovered, focused or hidden', () => {
+  const free = { reducedMotion: false, paused: false, hovered: false, focused: false, hidden: false };
+  assert.equal(ROTATION_MS, 6000);
+  assert.equal(rotates(free), true);
+  for (const key of Object.keys(free)) assert.equal(rotates({ ...free, [key]: true }), false, key);
+});
+
+test('a card of "Tra poco" counts the minutes to its time and goes once it has started', () => {
+  const now = { date: '2026-09-22', minutes: 14 * 60 + 37 };
+  assert.equal(soonMinutes('15:20', now), 43);
+  assert.equal(soonMinutes('14:37', now), 0);
+  assert.equal(soonMinutes('14:36', now), null);
 });
 
 test('only web addresses are used as ticket links', () => {

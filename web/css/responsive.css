@@ -153,7 +153,7 @@
   .hero-dots { pointer-events: auto; background: var(--hero-shade-low); }
 
   .section-films { padding-top: 48px; }
-  .section-cinemas { padding-top: 72px; }
+  .section-nearby { padding-top: 72px; }
 
   .film-grid {
     --grid-gap: 22px;

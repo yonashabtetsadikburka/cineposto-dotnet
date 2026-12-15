@@ -7,15 +7,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace CinePosto.Web.Pages;
 
 /// <summary>
-/// The home, drawn here: featured films (hero), day bar, the films of the day and the programme of each cinema. The
-/// rules are in <see cref="HomeModel"/>; /js/home.js only switches the slides of the hero and keeps the states of the
-/// start times right while the page stays open.
+/// The home, drawn here: featured films (hero), day bar, "Tra poco vicino a te", the films of the day around the city of
+/// the zone, and the nearest cinemas. The rules are in <see cref="HomeModel"/>; /js/home.js only turns the slides of the
+/// hero and keeps the states of the start times right while the page stays open.
 /// </summary>
 public sealed class IndexModel(CatalogClient catalog, Translations translations, WebSettings settings, TimeProvider clock)
     : SitePageModel(catalog, translations, settings)
 {
-    /// <summary>The value of <c>citta</c> that shows every city.</summary>
-    public const string AllCities = "tutti";
+    /// <summary>The values of <c>fascia</c>, the chips of the films, in their order.</summary>
+    public static readonly IReadOnlyList<(string Value, TimeBand Band)> Bands =
+    [
+        ("tutti", TimeBand.All),
+        ("pomeriggio", TimeBand.Afternoon),
+        ("sera", TimeBand.Evening),
+        ("originale", TimeBand.Original),
+    ];
 
     public override string PageName => "home";
 
@@ -30,22 +36,27 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>The days of the bar: the week from today, plus the day shown when it is outside it (old data).</summary>
     public IReadOnlyList<DateOnly> Days { get; private set; } = [];
 
-    /// <summary>The city of the programme (chips): empty for all.</summary>
-    public string ProgrammeCity { get; private set; } = string.Empty;
-
-    /// <summary>True when the visitor chose the city with a chip, so the links of the page keep it.</summary>
-    public bool ProgrammeCityChosen { get; private set; }
-
-    /// <summary>The cities that have cinemas, for the chips.</summary>
-    public IReadOnlyList<string> ChipCities => Cities;
+    /// <summary>The chip of the films that is pressed.</summary>
+    public TimeBand Band { get; private set; }
 
     public IReadOnlyList<HeroSlide> Slides { get; private set; } = [];
 
+    /// <summary>"Tra poco vicino a te": empty on another day, or when nothing starts soon nearby.</summary>
+    public IReadOnlyList<SoonCard> Soon { get; private set; } = [];
+
+    /// <summary>The cards of the grid, at most <see cref="HomeModel.GridLimit"/>.</summary>
     public IReadOnlyList<GridCard> Cards { get; private set; } = [];
 
-    public IReadOnlyList<CinemaBlock> Blocks { get; private set; } = [];
+    /// <summary>The films of the zone in the band, also those beyond the grid.</summary>
+    public int FilmCount { get; private set; }
 
-    /// <summary>The next day with showings in the city of the programme, when the day shown has none.</summary>
+    /// <summary>The films of the zone on the day, whatever the band: without them the chips are useless.</summary>
+    public bool ZoneHasFilms { get; private set; }
+
+    /// <summary>"Cinema vicino a te".</summary>
+    public IReadOnlyList<NearbyCinema> NearbyCinemas { get; private set; } = [];
+
+    /// <summary>The next day with showings in the zone, when the day shown has none.</summary>
     public DateOnly? NextDate { get; private set; }
 
     /// <summary>The oldest last update of the cinemas shown, in Rome: what "Orari aggiornati" says.</summary>
@@ -54,7 +65,7 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>True when the day shown is in the past: the data is out of date.</summary>
     public bool Stale => Date < Now.Date;
 
-    public async Task<IActionResult> OnGetAsync(string? giorno, string? citta, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(string? giorno, string? fascia, CancellationToken cancellationToken)
     {
         await PrepareAsync(cancellationToken);
         if (CatalogUnavailable)
@@ -63,9 +74,7 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         }
 
         Now = RomeClock.Now(clock);
-        ProgrammeCityChosen = citta == AllCities || (citta is not null && Cities.Contains(citta, StringComparer.Ordinal));
-        // Until the visitor chooses a city the programme is the whole region, measured from the default city.
-        ProgrammeCity = ProgrammeCityChosen ? (citta == AllCities ? string.Empty : citta!) : HasChosenCity ? City : string.Empty;
+        Band = Bands.FirstOrDefault(b => b.Value == fascia).Band;
 
         try
         {
@@ -81,18 +90,28 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
             IReadOnlyList<FilmInfo> films = [.. (await Catalog.GetFilmsAsync(Date, cancellationToken)).Select(f => f with { Title = DisplayTitle.Of(f.Title, Culture) })];
             IReadOnlyList<ShowingInfo> showings = await Catalog.GetShowingsAsync(Date, cancellationToken);
 
-            IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(showings, films, cinemas, Date, ProgrammeCity);
-            Slides = [.. HomeModel.FeaturedFilms(programme, Date, Now, Culture).Select(e => HomeModel.Hero(e, Date, Now, Culture))];
-            Cards = HomeModel.GridCards(programme, Date, Now, Culture);
-            Blocks = HomeModel.CinemaBlocks(cinemas, programme, calendar, Date, Now, Culture, ProgrammeCity);
+            // The zone: the cinemas within 30 km of the city. The hero falls back to the region when the zone has nothing.
+            IReadOnlyList<CinemaInfo> zone = HomeModel.Within(cinemas);
+            IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(showings, films, zone, Date);
+            IReadOnlyList<ProgrammeEntry> featured = programme.Count > 0 ? programme : HomeModel.DayProgramme(showings, films, cinemas, Date);
+            Slides = [.. HomeModel.FeaturedFilms(featured, Date, Now, Culture).Select(e => HomeModel.Hero(e, Date, Now, Culture))];
+            Soon = HomeModel.Soon(programme, Date, Now, Culture);
 
-            HashSet<string> inCity = [.. cinemas.Where(c => ProgrammeCity.Length == 0 || c.City == ProgrammeCity).Select(c => c.Slug)];
+            ZoneHasFilms = programme.Count > 0;
+            IReadOnlyList<GridCard> cards = HomeModel.GridCards(HomeModel.InBand(programme, Band), Date, Now, Culture);
+            FilmCount = cards.Count;
+            Cards = [.. cards.Take(HomeModel.GridLimit)];
+            IReadOnlyList<ProgrammeEntry> everywhere = HomeModel.DayProgramme(showings, films, cinemas, Date);
+            NearbyCinemas = HomeModel.Nearby(cinemas, everywhere, Followed, Date, Now, Culture);
+
+            HashSet<string> inZone = [.. zone.Select(c => c.Slug)];
             NextDate = calendar
                 .Select(d => (Day: ParseDay(d.Date), d.Cinemas))
-                .Where(d => d.Day > Date && d.Cinemas.Any(inCity.Contains))
+                .Where(d => d.Day > Date && d.Cinemas.Any(inZone.Contains))
                 .Select(d => d.Day)
                 .Min();
-            DateTimeOffset? oldest = Blocks.Where(b => b.Films.Count > 0).Select(b => b.Cinema.ShowingsUpdatedAt).OfType<DateTimeOffset>().Cast<DateTimeOffset?>().Min();
+            HashSet<string> showing = [.. programme.SelectMany(e => e.Rows).Select(r => r.Cinema.Slug)];
+            DateTimeOffset? oldest = zone.Where(c => showing.Contains(c.Slug)).Select(c => c.ShowingsUpdatedAt).OfType<DateTimeOffset>().Cast<DateTimeOffset?>().Min();
             UpdatedAt = oldest is DateTimeOffset moment ? RomeClock.InRome(moment) : null;
         }
         catch (CatalogUnavailableException)
@@ -103,8 +122,40 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         return Page();
     }
 
-    /// <summary>The address of the home on a day, keeping the city of the programme when the visitor chose one.</summary>
-    public string DayUrl(DateOnly day)
+    /// <summary>The address of the home on a day, keeping the chip of the films.</summary>
+    public string DayUrl(DateOnly day) => Address(day, Band);
+
+    /// <summary>The address of the home on the day shown, with a chip of the films.</summary>
+    public string BandUrl(TimeBand band) => Address(Date, band);
+
+    /// <summary>The value of <c>fascia</c> of a band.</summary>
+    public static string BandValue(TimeBand band) => Bands.First(b => b.Band == band).Value;
+
+    /// <summary>The name of a chip.</summary>
+    public string BandName(TimeBand band) => band switch
+    {
+        TimeBand.Afternoon => T["home.bandAfternoon"],
+        TimeBand.Evening => T["home.bandEvening"],
+        TimeBand.Original => T["home.vo"],
+        _ => T["home.bandAll"],
+    };
+
+    /// <summary>"A Perugia e dintorni, entro 30 km".</summary>
+    public string ZoneText => T.Format("home.zone", ("city", City), ("km", HomeModel.ZoneKm));
+
+    /// <summary>"Tra 43 minuti", or "Inizia ora".</summary>
+    public string SoonText(SoonCard card) => card.Minutes == 0 ? T["home.soonNow"] : T.Format("home.soonIn", ("count", card.Minutes));
+
+    /// <summary>What a nearby cinema has on the day shown, in one line. A cinema whose showtimes are not collected links its website instead.</summary>
+    public string NearbyText(NearbyCinema card) => card switch
+    {
+        { FilmCount: 0 } => T.Format("home.noShowings", ("date", DayMonth(Date))),
+        _ when Date != Now.Date => T.Format("home.filmsOn", ("count", card.FilmCount), ("date", DayMonth(Date))),
+        { NextTime: string time } => T.Format("cinemas.todayNext", ("count", card.FilmCount), ("time", time)),
+        _ => T.Format("cinemas.todayOver", ("count", card.FilmCount)),
+    };
+
+    private string Address(DateOnly day, TimeBand band)
     {
         List<string> query = [];
         if (day != Now.Date)
@@ -112,9 +163,9 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
             query.Add($"giorno={Iso(day)}");
         }
 
-        if (ProgrammeCityChosen)
+        if (band != TimeBand.All)
         {
-            query.Add($"citta={Uri.EscapeDataString(ProgrammeCity.Length == 0 ? AllCities : ProgrammeCity)}");
+            query.Add($"fascia={BandValue(band)}");
         }
 
         return query.Count == 0 ? "/" : "/?" + string.Join('&', query);

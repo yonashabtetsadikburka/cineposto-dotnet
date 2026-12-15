@@ -42,11 +42,11 @@ public sealed class ListedCinemaTests(ListedCinemaTests.ListedSite fixture) : IC
     public async Task TheHome_SaysWhereItsShowtimesAre_InsteadOfNothingScheduled()
     {
         string body = await PageAsync("/");
-        string block = Between(body, "aria-labelledby=\"cinema-the-space-corciano\"", "</article>");
+        string card = Between(body, "The Space Cinema Corciano</a></h3>", "</article>");
 
-        Assert.Contains($"{Site}>Orari sul sito del cinema", block);
-        Assert.DoesNotContain("Nessuna proiezione", block);
-        Assert.DoesNotContain("Biglietti sul sito", block);
+        Assert.Contains($"{Site}>Orari sul sito del cinema", card);
+        Assert.DoesNotContain("Nessuna proiezione", card);
+        Assert.DoesNotContain("Oggi", card);
     }
 
     [Fact]

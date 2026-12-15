@@ -1,11 +1,13 @@
 // Home: the server draws it (src/CinePosto.Web/Pages/Index.cshtml). This module only adds what needs the browser:
-// the dots of the hero, the close button of the notice, and the states of the start times, which change while the page
-// stays open ("later" becomes "past", the next showing moves on, the countdown of the hero counts down).
+// the slides of the hero (dots, rotation, pause), the close button of the notice, and the states of the start times,
+// which change while the page stays open ("later" becomes "past", the next showing moves on, the countdowns count).
 import { t } from './i18n.js';
 import { romeNow, setSelectedDate } from './dates.js';
 import { bindPosterFit } from './poster.js';
 
 const CLOCK_CHECK_MS = 15 * 1000;
+/** The hero shows the next film after this long, unless it is paused or motion is reduced. */
+export const ROTATION_MS = 6 * 1000;
 /** Up to this many minutes the hero counts down. Further away it names the time (as HomeModel on the server). */
 export const COUNTDOWN_LIMIT_MINUTES = 120;
 
@@ -89,6 +91,26 @@ function paintRows(root, date, now) {
   }
 }
 
+/** The text of a card of "Tra poco": minutes to `time`, or null once it has started (the card then goes). */
+export function soonMinutes(time, now) {
+  const minutes = minutesOf(time) - now.minutes;
+  return minutes < 0 ? null : minutes;
+}
+
+function paintSoon(root, now) {
+  for (const line of root.querySelectorAll('[data-soon]')) {
+    const minutes = soonMinutes(line.dataset.soon, now);
+    const card = line.closest('.soon-card');
+    if (minutes === null) {
+      card.hidden = true;
+      continue;
+    }
+    line.textContent = minutes === 0 ? t('home.soonNow') : t('home.soonIn', { count: minutes });
+  }
+  const section = root.querySelector('.section-soon');
+  if (section) section.hidden = !section.querySelector('.soon-card:not([hidden])');
+}
+
 // Writes the states of every group of tickets, and the sentence of each slide of the hero.
 function paintStates(root, date, now) {
   for (const group of root.querySelectorAll('.tickets')) {
@@ -111,22 +133,71 @@ function paintStates(root, date, now) {
   }
 }
 
+/**
+ * Whether the hero turns by itself: never with reduced motion or when the visitor paused it; not while the pointer is
+ * on it, the focus is in it, or the page is hidden.
+ */
+export function rotates({ reducedMotion, paused, hovered, focused, hidden }) {
+  return !reducedMotion && !paused && !hovered && !focused && !hidden;
+}
+
 function bindCarousel(root) {
+  const hero = root.querySelector('.hero');
   const slides = [...root.querySelectorAll('.hero-slide')];
   const dots = root.querySelector('.hero-dots');
-  if (slides.length < 2 || !dots) return;
+  if (!hero || slides.length < 2 || !dots) return;
   dots.hidden = false;
-  for (const dot of dots.querySelectorAll('[data-slide]')) {
-    dot.addEventListener('click', () => {
-      const index = Number(dot.dataset.slide);
-      slides.forEach((slide, i) => { slide.hidden = i !== index; });
-      for (const other of dots.querySelectorAll('[data-slide]')) {
-        if (other === dot) other.setAttribute('aria-current', 'true');
-        else other.removeAttribute('aria-current');
-      }
-      bindPosterFit(slides[index]);
+  const dotButtons = [...dots.querySelectorAll('[data-slide]')];
+  const pause = dots.querySelector('[data-hero-pause]');
+  const live = hero.querySelector('.hero-slides');
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const state = { paused: false, hovered: false, focused: false };
+  let current = 0;
+  let timer = null;
+
+  const show = (index) => {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => { slide.hidden = i !== current; });
+    dotButtons.forEach((dot, i) => {
+      if (i === current) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+    bindPosterFit(slides[current]);
+  };
+
+  // The timer runs only while the hero may turn. A turn by itself is not announced; a choice of the visitor is.
+  const update = () => {
+    const on = rotates({ reducedMotion: motion.matches, ...state, hidden: document.hidden });
+    if (live) live.setAttribute('aria-live', on ? 'off' : 'polite');
+    if (on && !timer) timer = setInterval(() => show(current + 1), ROTATION_MS);
+    if (!on && timer) { clearInterval(timer); timer = null; }
+    if (pause) pause.hidden = motion.matches;
+  };
+
+  dotButtons.forEach((dot, i) => dot.addEventListener('click', () => {
+    show(i);
+    // A choice restarts the wait, so the film chosen stays its full time.
+    if (timer) { clearInterval(timer); timer = null; }
+    update();
+  }));
+  if (pause) {
+    pause.addEventListener('click', () => {
+      state.paused = !state.paused;
+      pause.setAttribute('aria-pressed', String(state.paused));
+      update();
     });
   }
+  hero.addEventListener('mouseenter', () => { state.hovered = true; update(); });
+  hero.addEventListener('mouseleave', () => { state.hovered = false; update(); });
+  hero.addEventListener('focusin', () => { state.focused = true; update(); });
+  hero.addEventListener('focusout', (e) => {
+    if (hero.contains(e.relatedTarget)) return;
+    state.focused = false;
+    update();
+  });
+  document.addEventListener('visibilitychange', update);
+  motion.addEventListener('change', update);
+  update();
 }
 
 /** Starts the home drawn by the server. `root` is its element (#view), which carries the day in data-date. */
@@ -152,6 +223,7 @@ export function enhanceHome(root) {
     stamp = next;
     paintStates(root, date, now);
     paintRows(root, date, now);
+    paintSoon(root, now);
   };
   tick();
   setInterval(tick, CLOCK_CHECK_MS);

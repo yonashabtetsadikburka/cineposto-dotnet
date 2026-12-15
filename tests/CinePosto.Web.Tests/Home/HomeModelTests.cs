@@ -325,6 +325,101 @@ public sealed class HomeModelTests
         Assert.Equal([TicketState.Past, TicketState.Past], hero.Rows[0].Times.Select(t => t.State));
     }
 
+    [Fact]
+    public void TheZone_IsTheCinemasUpTo30Km_AndNeedsADistance()
+    {
+        CinemaInfo[] measured = [Uno with { DistanceKm = 0 }, Due with { DistanceKm = 30 }, Tre with { DistanceKm = 30.1 }];
+
+        Assert.Equal(["uno", "due"], HomeModel.Within(measured).Select(c => c.Slug));
+        Assert.Empty(HomeModel.Within(Cinemas));
+    }
+
+    [Theory]
+    [InlineData("17:59", TimeBand.Afternoon, true)]
+    [InlineData("18:00", TimeBand.Afternoon, false)]
+    [InlineData("18:00", TimeBand.Evening, true)]
+    [InlineData("10:30", TimeBand.Evening, false)]
+    [InlineData("10:30", TimeBand.All, true)]
+    public void AStartTime_IsInTheAfternoonBefore18_AndInTheEveningFrom18(string time, TimeBand band, bool expected)
+    {
+        Assert.Equal(expected, HomeModel.InBand(new Ticket(time, TicketState.Later), band));
+    }
+
+    [Fact]
+    public void ABand_KeepsOnlyItsTimes_AndDropsWhatIsLeftEmpty()
+    {
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(Showings, Films, Cinemas, Today);
+
+        IReadOnlyList<ProgrammeEntry> evening = HomeModel.InBand(programme, TimeBand.Evening);
+        ProgrammeEntry alba = Assert.Single(evening);
+        ProgrammeRow row = Assert.Single(alba.Rows);
+        Assert.Equal("uno", row.Cinema.Slug);
+        Assert.Equal(["19:00", "21:30"], row.Times.Select(t => t.Time));
+
+        ProgrammeEntry original = Assert.Single(HomeModel.InBand(programme, TimeBand.Original));
+        Assert.Equal("Brezza", original.Film.Title);
+        Assert.True(original.AllOriginal);
+
+        Assert.Same(programme, HomeModel.InBand(programme, TimeBand.All));
+    }
+
+    [Fact]
+    public void Soon_IsToday_Within2HoursAnd15Km_OneCardPerFilm_TheSoonestFirst()
+    {
+        // Uno is 2 km away, Due 14 km, Tre 16 km. It is 14:37.
+        CinemaInfo uno = Uno with { DistanceKm = 2 }, due = Due with { DistanceKm = 14 }, tre = Tre with { DistanceKm = 16 };
+        ShowingInfo[] showings =
+        [
+            Show(1, "uno", Today, ["14:30", "15:20", "16:37"]),
+            Show(1, "due", Today, ["15:00"]),
+            Show(2, "tre", Today, ["14:40"]),
+            Show(3, "uno", Today, ["16:38"]),
+            Show(4, "due", Today, ["14:37"]),
+        ];
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(showings, Films, [uno, due, tre], Today);
+
+        IReadOnlyList<SoonCard> soon = HomeModel.Soon(programme, Today, Now, Italian);
+
+        // Duna starts now; Alba soonest at Due (15:00, 23 minutes); Brezza is too far; Cielo is 121 minutes away.
+        Assert.Equal([("Duna", "due", "14:37", 0), ("Alba", "due", "15:00", 23)], soon.Select(c => (c.Film.Title, c.Cinema.Slug, c.Ticket.Time, c.Minutes)));
+        Assert.All(soon, c => Assert.Equal(TicketState.Next, c.Ticket.State));
+        Assert.Empty(HomeModel.Soon(HomeModel.DayProgramme(showings, Films, [uno, due, tre], Tomorrow), Tomorrow, Now, Italian));
+    }
+
+    [Fact]
+    public void Soon_HasAtMostThreeCards()
+    {
+        CinemaInfo uno = Uno with { DistanceKm = 1 };
+        ShowingInfo[] showings = [.. Films.Select(f => Show(f.Id, "uno", Today, ["15:00"]))];
+
+        Assert.Equal(HomeModel.SoonLimit, HomeModel.Soon(HomeModel.DayProgramme(showings, Films, [uno], Today), Today, Now, Italian).Count);
+    }
+
+    [Fact]
+    public void Nearby_PutsTheFollowedFirst_ThenTheNearest_WithWhatTheyHaveToday()
+    {
+        CinemaInfo[] measured = [Uno with { DistanceKm = 3 }, Due with { DistanceKm = 50 }, Tre with { DistanceKm = 1 }];
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(Showings, Films, measured, Today);
+
+        IReadOnlyList<NearbyCinema> nearby = HomeModel.Nearby(measured, programme, new HashSet<string> { "due" }, Today, Now, Italian);
+
+        Assert.Equal(["due", "tre", "uno"], nearby.Select(n => n.Cinema.Slug));
+        Assert.True(nearby[0].Followed);
+        // Due: Alba (15:20, 17:00) and Cielo (all started); Tre: nothing today; Uno: Alba and Brezza, next 15:20.
+        Assert.Equal((2, "15:20"), (nearby[0].FilmCount, nearby[0].NextTime));
+        Assert.Equal((0, (string?)null), (nearby[1].FilmCount, nearby[1].NextTime));
+        Assert.Equal((2, "15:20"), (nearby[2].FilmCount, nearby[2].NextTime));
+    }
+
+    [Fact]
+    public void Nearby_WithoutDistances_HasOnlyTheFollowed_AndAtMostSix()
+    {
+        Assert.Equal(["tre"], HomeModel.Nearby(Cinemas, [], new HashSet<string> { "tre" }, Today, Now, Italian).Select(n => n.Cinema.Slug));
+
+        CinemaInfo[] many = [.. Enumerable.Range(1, 9).Select(i => new CinemaInfo($"c{i}", $"Cinema {i}", "Perugia", DistanceKm: i))];
+        Assert.Equal(HomeModel.NearbyLimit, HomeModel.Nearby(many, [], new HashSet<string>(), Today, Now, Italian).Count);
+    }
+
     private static IReadOnlyList<GridCard> Cards(DateOnly date) =>
         HomeModel.GridCards(HomeModel.DayProgramme(Showings, Films, Cinemas, date), date, Now, Italian);
 

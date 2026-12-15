@@ -39,13 +39,15 @@
   }
   else
   {
-  <!-- Full width, under the header. Every slide is drawn here; the script shows one at a time with the dots. -->
-  <section class="hero" aria-label="@t["home.featured"]">
+  <!-- Full width, under the header. Every slide is drawn here; the script shows one at a time, turns them every
+       6 seconds (never with reduced motion) and stops on hover, on focus and with the pause button. -->
+  <section class="hero" aria-label="@t["home.featured"]" aria-roledescription="carousel">
+    <div class="hero-slides" aria-live="polite">
     @for (int i = 0; i < Model.Slides.Count; i++)
     {
         HeroSlide slide = Model.Slides[i];
         var film = slide.Film;
-    <article class="hero-slide" data-slide-index="@i" hidden="@(i > 0)">
+    <article class="hero-slide" data-slide-index="@i" hidden="@(i > 0)" aria-roledescription="slide" aria-label="@t.Format("home.slide", ("n", i + 1), ("total", Model.Slides.Count))">
       @if (film.Backdrop is not null || film.Poster is not null)
       {
       <div class="hero-media">
@@ -102,10 +104,15 @@
       </div>
     </article>
     }
+    </div>
     @if (Model.Slides.Count > 1)
     {
     <div class="container hero-dots-row">
       <div class="hero-dots" role="group" aria-label="@t["home.featured"]" hidden>
+        <button type="button" class="hero-pause" data-hero-pause aria-pressed="false" aria-label="@t["home.pauseRotation"]" hidden>
+          <svg class="icon icon-small icon-pause" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          <svg class="icon icon-small icon-play" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+        </button>
         @for (int i = 0; i < Model.Slides.Count; i++)
         {
         <button type="button" class="hero-dot" data-slide="@i" aria-label="@t.Format("home.slide", ("n", i + 1), ("total", Model.Slides.Count))" aria-current="@(i == 0 ? "true" : null)"></button>
@@ -139,16 +146,64 @@
   </div>
   }
 
+  @if (Model.Soon.Count > 0)
+  {
+  <!-- Only today: what starts within two hours at a cinema within 15 km. The countdown is the only gold text. -->
+  <section class="container section-soon" aria-labelledby="soonTitle">
+    <h2 id="soonTitle">@t["home.soonTitle"]</h2>
+    <div class="soon-cards">
+      @foreach (SoonCard card in Model.Soon)
+      {
+      <article class="soon-card">
+        <a class="thumb poster-frame" href="@IndexModel.FilmUrl(card.Film)" tabindex="-1" aria-hidden="true">@{ Poster(card.Film, ""); }</a>
+        <div class="soon-info">
+          <p class="soon-countdown" data-soon="@card.Ticket.Time">@Model.SoonText(card)</p>
+          <h3 class="soon-title"><a href="@IndexModel.FilmUrl(card.Film)">@card.Film.Title</a></h3>
+          <p class="film-meta">@card.Cinema.Name@if (card.Cinema.DistanceKm is double km)
+              {<text>, @Model.Distance(km)</text>}</p>
+        </div>
+        <div class="tickets" data-next-group="true">
+          @{ TicketLink(card.Ticket, Model.CinemaTimeUrl(card.Cinema, card.Film), markOriginal: true); }
+        </div>
+      </article>
+      }
+    </div>
+  </section>
+  }
+
   <section class="container section-films" aria-labelledby="filmsTitle">
     <div class="section-title">
       <h2 id="filmsTitle">@t.Format("home.inTheaters", ("day", Model.DayInline))</h2>
       <a class="text-link" href="/film">@t["home.allFilms"]</a>
     </div>
+    <p class="section-sub">@Model.ZoneText</p>
+    @if (Model.ZoneHasFilms)
+    {
+    <!-- Real buttons of a form: the page works without the script, and each choice has its own address. -->
+    <form class="chips" method="get" action="/" role="group" aria-label="@t["home.bandsLabel"]">
+      @if (Model.Date != Model.Now.Date)
+      {
+      <input type="hidden" name="giorno" value="@Model.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
+      }
+      @foreach (var (value, band) in IndexModel.Bands)
+      {
+      <button type="submit" class="chip" name="fascia" value="@value" aria-pressed="@(Model.Band == band ? "true" : "false")">@Model.BandName(band)</button>
+      }
+    </form>
+    <p class="films-count" aria-live="polite">@t.Format("home.filmCount", ("count", Model.FilmCount))</p>
+    }
     <p class="legend">@t["home.legend"]@if (Model.UpdatedAt is (DateOnly updatedDay, string updatedTime))
         {<text> </text>@(updatedDay == Model.Now.Date
             ? t.Format("home.updatedToday", ("time", updatedTime))
             : t.Format("home.updatedOn", ("date", Model.DayMonth(updatedDay)), ("time", updatedTime)))}</p>
-    @if (Model.Cards.Count == 0)
+    @if (Model.Cards.Count == 0 && Model.ZoneHasFilms)
+    {
+    <div class="empty-state">
+      <p class="empty-text">@t.Format("home.bandEmpty", ("band", Model.BandName(Model.Band)))</p>
+      <a class="btn" href="@Model.BandUrl(TimeBand.All)">@t["home.showAllFilms"]</a>
+    </div>
+    }
+    else if (Model.Cards.Count == 0)
     {
     <p class="empty-text">@t.Format("home.noShowings", ("date", Model.DayMonth(Model.Date)))
       @if (Model.NextDate is DateOnly next)
@@ -198,108 +253,50 @@
       </article>
       }
     </div>
+    @if (Model.FilmCount > Model.Cards.Count)
+    {
+    <p class="section-more"><a class="btn" href="/film">@t["home.allFilms"]</a></p>
+    }
     }
   </section>
 
-  <section class="container section-cinemas" aria-labelledby="cinemasTitle">
-    <h2 id="cinemasTitle">@t["home.byCinema"]</h2>
-    <!-- Real buttons of a form: the page works without the script, and each choice has its own address. -->
-    <form class="chips" method="get" action="/" role="group" aria-label="@t["home.filterByCity"]">
-      @if (Model.Date != Model.Now.Date)
+  @if (Model.NearbyCinemas.Count > 0)
+  {
+  <section class="container section-nearby" id="cinema-vicini" aria-labelledby="nearbyTitle">
+    <div class="section-title">
+      <h2 id="nearbyTitle">@t["home.nearbyTitle"]</h2>
+      <a class="text-link" href="/cinema">@t["home.allCinemas"]</a>
+    </div>
+    <div class="nearby-cards">
+      @foreach (NearbyCinema card in Model.NearbyCinemas)
       {
-      <input type="hidden" name="giorno" value="@Model.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
-      }
-      <button type="submit" class="chip" name="citta" value="@IndexModel.AllCities" aria-pressed="@(Model.ProgrammeCity.Length == 0 ? "true" : "false")">@t["home.allCities"]</button>
-      @foreach (string city in Model.ChipCities)
-      {
-      <button type="submit" class="chip" name="citta" value="@city" aria-pressed="@(Model.ProgrammeCity == city ? "true" : "false")">@city</button>
-      }
-    </form>
-    <div class="cinema-blocks">
-      @foreach (CinemaBlock block in Model.Blocks)
-      {
-          var cinema = block.Cinema;
-          string heading = "cinema-" + cinema.Slug;
-          string? elsewhere = block.Films.Count == 0 && block.NextDate is null ? cinema.ShowtimesElsewhere : null;
-      <article class="cinema-block" aria-labelledby="@heading">
-        <div class="cinema-block-head">
-          <div class="cinema-block-id">
-            <!-- The color of a chain is never the only cue: the name is always written next to it. -->
-            @await Html.PartialAsync("_CinemaAvatar", cinema)
-            <div class="cinema-block-name">
-              <h3 id="@heading">@cinema.Name</h3>
-              <span class="cinema-city">@cinema.City@if (cinema.DistanceKm is double km)
-                  {<text>, @Model.Distance(km)</text>}</span>
-            </div>
-          </div>
-          <div class="cinema-block-links">
-            <a class="text-link" href="/cinema/@Uri.EscapeDataString(cinema.Slug)">@t["home.cinemaPage"]<span class="sr-only">: @cinema.Name</span></a>
-            @if (cinema.Website is not null && elsewhere is null)
-            {
-            <a class="text-link small-link" href="@cinema.Website" target="_blank" rel="noopener">@t["home.ticketsOnSite"]<span class="sr-only">: @cinema.Name</span></a>
-            }
+          var cinema = card.Cinema;
+          string slug = Uri.EscapeDataString(cinema.Slug);
+      <article class="cinema-tile nearby-card">
+        <div class="cinema-block-id">
+          @await Html.PartialAsync("_CinemaAvatar", cinema)
+          <div>
+            <h3 class="film-cinema-name"><a href="/cinema/@slug">@cinema.Name</a></h3>
+            <p class="film-cinema-sub">@cinema.City@if (cinema.DistanceKm is double km)
+                {<text>, @Model.Distance(km)</text>}</p>
           </div>
         </div>
-        @if (block.Films.Count > 0)
+        @if (card.FilmCount == 0 && cinema.ShowtimesElsewhere is string elsewhere)
         {
-        <ul class="screenings">
-          @foreach (BlockFilm row in block.Films)
-          {
-          <li class="screening">
-            <a class="thumb poster-frame" href="@IndexModel.FilmUrl(row.Film)" tabindex="-1" aria-hidden="true">@{ Poster(row.Film, ""); }</a>
-            <div class="screening-info">
-              <a class="screening-title" href="@IndexModel.FilmUrl(row.Film)">@row.Film.Title</a>
-              @{
-                  string meta = string.Join(", ", new[]
-                  {
-                      row.Film.DurationMinutes is int minutes ? t.Format("film.minutes", ("n", minutes)) : null,
-                      row.AllOriginal ? t["home.voLower"] : null,
-                  }.Where(p => p is not null));
-              }
-              @if (meta.Length > 0)
-              {
-              <p class="film-meta">@meta</p>
-              }
-            </div>
-            <!-- A fixed grid of 3 columns: at most 6 tickets, the sixth being "+N" when there are more. Every ticket still
-                 to start is in the page; those beyond the limit are hidden, so that the script can show them when the
-                 first ones start. Those that started today are only listed under the grid. -->
-            <div class="row-times" data-row-times data-limit="@HomeModel.RowTickets" data-started="@string.Join(' ', row.Times.Started)">
-              <div class="tickets ticket-grid">
-                @for (int k = 0; k < row.Times.Valid.Count; k++)
-                {
-                    TicketLink(row.Times.Valid[k], Model.CinemaTimeUrl(cinema, row.Film), markOriginal: !row.AllOriginal, hidden: k >= row.Times.VisibleCount);
-                }
-                @if (row.Times.More > 0)
-                {
-                <a class="ticket is-more" data-more href="@IndexModel.ShowtimesUrl(row.Film)" aria-label="@t.Format("ticket.moreFilm", ("count", row.Times.More))">+@row.Times.More</a>
-                }
-              </div>
-              <p class="started-times" hidden="@(row.Times.Started.Count == 0)">@Model.StartedText(row.Times.Started)</p>
-            </div>
-          </li>
-          }
-        </ul>
-        }
-        else if (elsewhere is not null)
-        {
-        <p class="cinema-block-empty"><a class="text-link" href="@elsewhere" target="_blank" rel="noopener">@t["cinemas.showtimesOnSite"]<span class="sr-only">: @cinema.Name</span></a></p>
+        <p class="cinema-tile-today"><a class="text-link" href="@elsewhere" target="_blank" rel="noopener">@t["cinemas.showtimesOnSite"]<span class="sr-only">: @cinema.Name</span></a></p>
         }
         else
         {
-        <p class="cinema-block-empty">@t.Format("home.noShowings", ("date", Model.DayMonth(Model.Date)))
-          @if (block.NextDate is DateOnly next)
-          {
-          <a class="text-link" href="@Model.DayUrl(next)">@t.Format("home.seeDate", ("date", Model.DayMonth(next)))</a>
-          }
-          else
-          {
-          <span>@t["home.nothingScheduled"]</span>
-          }
-        </p>
+        <p class="cinema-tile-today">@Model.NearbyText(card)</p>
         }
+        <!-- A form, so following works without the script; the cookie keeps only the slugs. -->
+        <form class="follow-form" method="post" action="/preferenze">
+          <input type="hidden" name="ritorno" value="@(Model.ReturnUrl)#cinema-vicini" />
+          <button type="submit" class="btn btn-small follow-button" name="@(card.Followed ? "nonseguire" : "segui")" value="@cinema.Slug" aria-pressed="@(card.Followed ? "true" : "false")">@(card.Followed ? t["home.following"] : t["home.follow"])<span class="sr-only">: @cinema.Name</span></button>
+        </form>
       </article>
       }
     </div>
   </section>
+  }
 </div>

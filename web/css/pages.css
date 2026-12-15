@@ -167,6 +167,23 @@
   background: var(--hero-dot);
 }
 
+/* Pause of the rotation, next to the dots: the icon says what pressing it does. */
+.hero-pause {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hero-ink);
+}
+
+.hero-pause[hidden] { display: none; }
+.hero-pause .icon-play,
+.hero-pause[aria-pressed="true"] .icon-pause { display: none; }
+.hero-pause[aria-pressed="true"] .icon-play { display: block; }
+
 .hero-dot[aria-current="true"]::before {
   width: 26px;
   background: var(--hero-ink);
@@ -241,7 +258,8 @@
 }
 
 .section-films h2,
-.section-cinemas h2 {
+.section-soon h2,
+.section-nearby h2 {
   margin: 0;
   font-size: clamp(26px, 3.2vw, 36px);
   line-height: 1.15;
@@ -308,10 +326,86 @@
   font-size: 15px;
 }
 
-/* ===== HOME: programme by cinema ===== */
-.section-cinemas { padding-top: 56px; }
-.section-cinemas h2 { margin-bottom: 10px; }
-.section-cinemas .chips { margin: 0 0 18px; }
+/* The zone under the title, the chips and their count. */
+.section-sub { margin: 6px 0 16px; color: var(--muted); font-size: 17px; }
+.section-films .chips { margin: 0 -8px 4px; }
+.films-count { margin: 0; font-weight: 700; }
+.section-films .legend { margin-top: 4px; }
+.section-more { margin: 28px 0 0; }
+.section-more .btn,
+.empty-state .btn { border-color: var(--ink); }
+
+.empty-state {
+  padding: 28px 24px;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px;
+}
+
+.empty-state .empty-text { margin: 0 0 12px; }
+
+/* ===== HOME: starting soon near you ===== */
+.section-soon { padding-top: 32px; }
+.section-soon h2 { margin-bottom: 16px; }
+
+.soon-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+
+.soon-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+
+.soon-card[hidden] { display: none; }
+.soon-card .thumb { width: 56px; }
+.soon-info { min-width: 0; }
+.soon-info p { margin: 0; }
+
+/* Gold is only for "Tra N minuti". */
+.soon-countdown { color: var(--gold); font-weight: 700; }
+
+.soon-title {
+  margin: 2px 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.soon-title a { text-decoration: none; }
+.soon-title a:hover { text-decoration: underline; }
+
+/* ===== HOME: cinemas near you ===== */
+/* Back from "Segui", the title lands below the header and the day bar, which both stick. */
+.section-nearby { padding-top: 56px; scroll-margin-top: calc(var(--header-height, 0px) + 72px); }
+.section-nearby .section-title { margin-bottom: 16px; }
+
+.nearby-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+
+.follow-form { margin-top: auto; }
+
+.follow-button { border-color: var(--ink); }
+
+/* Followed: filled, with a tick; the pressed state is also in aria-pressed and in the text. */
+.follow-button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.follow-button[aria-pressed="true"]::before { content: "✓"; }
+
+/* ===== Programme of a cinema: blocks with a row per film ===== */
 
 .cinema-blocks {
   display: flex;
