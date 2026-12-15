@@ -1,0 +1,162 @@
+{
+  "films": [
+    {
+      "title": "MAPPA DI VETRO",
+      "title_normalized": "MAPPA DI VETRO",
+      "poster": null,
+      "description": "Altra trama",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-23",
+          "times": [
+            "21:30"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/perugia/film/MAPPA-di-vetro?x=1"
+        }
+      ]
+    },
+    {
+      "title": "Mappa di Vetro",
+      "title_normalized": "Mappa di Vetro",
+      "poster": null,
+      "description": "Altra trama",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "21:30"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/mappa-di-vetro"
+        },
+        {
+          "date": "2026-09-22",
+          "times": [
+            "19:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/mappa-di-vetro"
+        },
+        {
+          "date": "2026-09-22",
+          "times": [
+            "19:00"
+          ],
+          "language": "VERSIONE ORIGINALE",
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/mappa-di-vetro"
+        },
+        {
+          "date": "2026-09-22",
+          "times": [
+            "19:00"
+          ],
+          "language": "FR",
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/mappa-di-vetro"
+        }
+      ]
+    },
+    {
+      "title": "Rotto Movie",
+      "title_normalized": "Rotto Movie",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-27",
+          "times": [
+            "22:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/rotto-movie"
+        }
+      ]
+    },
+    {
+      "title": "Senza Movie",
+      "title_normalized": "Senza Movie",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "22:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/senza-movie"
+        }
+      ]
+    },
+    {
+      "title": "Senza Link",
+      "title_normalized": "Senza Link",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "22:00"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "Senza Fuso",
+      "title_normalized": "Senza Fuso",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.2tickets.example.test/b/1"
+        }
+      ]
+    },
+    {
+      "title": "Settimana Dopo",
+      "title_normalized": "Settimana Dopo",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-29",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemap.it/gualdo-tadino/film/settimana-dopo"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

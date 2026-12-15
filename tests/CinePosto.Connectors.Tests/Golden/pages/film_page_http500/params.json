@@ -130,6 +130,26 @@
       "url": "https://comune.montone.pg.it/menu/2619123/carica?page=2",
       "status": 500,
       "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino?date=2026-09-22",
+      "status": 200,
+      "body": "page_17.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/rotto",
+      "status": 500,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/nebbia-sul-lago",
+      "status": 200,
+      "body": "page_18.html"
     }
   ]
 }

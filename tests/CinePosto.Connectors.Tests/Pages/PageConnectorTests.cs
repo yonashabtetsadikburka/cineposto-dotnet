@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using CinePosto.Connectors.AstraGubbio;
 using CinePosto.Connectors.AstraSanGiustino;
+using CinePosto.Connectors.DonBosco;
 using CinePosto.Connectors.EdLewis;
 using CinePosto.Connectors.Metropolis;
 using CinePosto.Connectors.Monicelli;
@@ -40,6 +41,7 @@ public sealed class PageConnectorTests
         ["multisala-corso"] = (http => new MultisalaCorsoConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinetusciavillage.it/mco"),
         ["cinema-ed-lewis"] = (http => new EdLewisConnector(http, requestDelay: TimeSpan.Zero), "https://comune.montone.pg.it/eventi"),
         ["cinema-teatro-astra-san-giustino"] = (http => new AstraSanGiustinoConnector(http, requestDelay: TimeSpan.Zero), "https://www.astrazioni.net/programmazione"),
+        ["cinema-don-bosco"] = (http => new DonBoscoConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino"),
     };
 
     public static TheoryData<string, string> GoldenCases()
@@ -223,6 +225,41 @@ public sealed class PageConnectorTests
 
         Assert.Equal(3, handler.Asked.Count);
         Assert.Empty(result.Films);
+        Assert.Equal("detail", Assert.Single(result.Errors).Phase);
+    }
+
+    [Fact]
+    public async Task DonBosco_WhenCineMapRefusesTheProgramme_AsksNothingElse_AndGivesNoFilm()
+    {
+        PageHandler handler = new(new()
+        {
+            ["https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino"] = (HttpStatusCode.Forbidden, "Forbidden"),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-don-bosco", new DateOnly(2026, 9, 22), null);
+
+        Assert.Single(handler.Asked);
+        Assert.Empty(result.Films);
+        Assert.Equal("scrape", Assert.Single(result.Errors).Phase);
+    }
+
+    [Fact]
+    public async Task DonBosco_WhenCineMapRefusesAFilmPage_KeepsTheShowings_AndAsksNoOtherFilmPage()
+    {
+        // The events of a list are read from the last one, as in Python.
+        string Event(string name, string url) =>
+            $$$"""{"@type":"ScreeningEvent","name":"{{{name}}}","startDate":"2026-09-22T19:00:00Z","workPresented":{"@id":"{{{url}}}"}}""";
+        PageHandler handler = new(new()
+        {
+            ["https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino"] = (HttpStatusCode.OK,
+                $"""<script type="application/ld+json">[{Event("Due", "https://www.cinemap.it/gualdo-tadino/film/due")},{Event("Uno", "https://www.cinemap.it/gualdo-tadino/film/uno")},{Event("Fuori", "https://evil.example.test/x")}]</script>"""),
+            ["https://www.cinemap.it/gualdo-tadino/film/uno"] = (HttpStatusCode.TooManyRequests, string.Empty),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-don-bosco", new DateOnly(2026, 9, 22), [new DateOnly(2026, 9, 22)]);
+
+        Assert.Equal(["https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino", "https://www.cinemap.it/gualdo-tadino/film/uno"], handler.Asked);
+        Assert.Equal(["Fuori", "Uno", "Due"], result.Films.Select(f => f.Title));
         Assert.Equal("detail", Assert.Single(result.Errors).Phase);
     }
 

@@ -255,6 +255,36 @@
       "url": "https://www.astrazioni.net/programmazione",
       "status": 200,
       "body": "page_46.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino",
+      "status": 200,
+      "body": "page_47.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino?date=2026-09-28",
+      "status": 200,
+      "body": "page_48.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/mappa-di-vetro",
+      "status": 200,
+      "body": "page_49.html"
+    },
+    {
+      "url": "https://www.cinemap.it/perugia/film/MAPPA-di-vetro?x=1",
+      "status": 200,
+      "body": "page_50.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/senza-movie",
+      "status": 200,
+      "body": "page_51.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/rotto-movie",
+      "status": 200,
+      "body": "page_52.html"
     }
   ]
 }

@@ -100,6 +100,16 @@
       "url": "https://www.astrazioni.net/programmazione",
       "status": 200,
       "body": "page_2.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino",
+      "status": 200,
+      "body": "page_3.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino?date=2026-09-22",
+      "status": 200,
+      "body": "page_3.html"
     }
   ]
 }
