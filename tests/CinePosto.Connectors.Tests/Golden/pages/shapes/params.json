@@ -185,6 +185,51 @@
       "url": "https://cinemapoliteamaterni.it/movie-detail.php?id=7",
       "status": 200,
       "body": "page_33.html"
+    },
+    {
+      "url": "https://www.cinemanarni.com/",
+      "status": 200,
+      "body": "page_34.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/",
+      "status": 200,
+      "body": "page_35.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/nebbia-sul-lago/",
+      "status": 200,
+      "body": "page_36.html"
+    },
+    {
+      "url": "https://cinemasalapegasus.it/virgolette/",
+      "status": 200,
+      "body": "page_37.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/mco",
+      "status": 200,
+      "body": "page_38.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/forme",
+      "status": 200,
+      "body": "page_39.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/senza-titolo",
+      "status": 200,
+      "body": "page_40.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/fuori",
+      "status": 200,
+      "body": "page_41.html"
+    },
+    {
+      "url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/rotto",
+      "status": 200,
+      "body": "page_42.html"
     }
   ]
 }

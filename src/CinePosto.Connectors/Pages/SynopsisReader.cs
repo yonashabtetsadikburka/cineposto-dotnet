@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using CinePosto.Domain.Models;
 
 namespace CinePosto.Connectors.Pages;
 
@@ -30,6 +31,34 @@ internal static partial class SynopsisReader
         return new[] { "meta[property='og:description']", "meta[name='description']" }
             .Select(selector => document.QuerySelector(selector)?.GetAttribute("content")?.Trim())
             .FirstOrDefault(text => !string.IsNullOrEmpty(text));
+    }
+
+    /// <summary>
+    /// Python: <c>fill_synopses_from_film_pages</c>. A list page often has only a catchphrase: the synopsis is in the page
+    /// of the film, which is asked only when it is on the website of the cinema. It is an extra, so a failure is recorded,
+    /// the showings are kept, and no other film page is asked (deviation: Python goes on).
+    /// </summary>
+    public static async Task CompleteAsync(WebsiteReader site, List<ScrapedFilm> films, List<ConnectorError> errors, CancellationToken cancellationToken)
+    {
+        for (int i = 0; i < films.Count; i++)
+        {
+            string? url = films[i].Showings[0].SourceUrl;
+            if (!IsWeak(films[i].Description) || !site.IsOnTheSite(url))
+            {
+                continue;
+            }
+
+            try
+            {
+                string? synopsis = Read(await site.ReadAsync(url!, cancellationToken).ConfigureAwait(false));
+                films[i] = films[i] with { Description = Fuller(synopsis, films[i].Description) };
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                errors.Add(site.NewError("detail", ex, url!));
+                return;
+            }
+        }
     }
 
     /// <summary>The fuller of two texts: a whole one is better than a cut one, and then the longer one is better.</summary>

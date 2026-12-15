@@ -224,6 +224,45 @@ public static class CinemaCatalog
         Website = "https://www.cinemapoliteamaterni.it",
     };
 
+    /// <summary>Cinema Mario Monicelli, in Narni.</summary>
+    public static Cinema Monicelli { get; } = new()
+    {
+        Slug = "cinema-monicelli",
+        Name = "Cinema Mario Monicelli",
+        City = "Narni",
+        Address = "Via Vittorio Emanuele 22, 05035 Narni TR",
+        Province = "Terni",
+        Latitude = 42.5166715,
+        Longitude = 12.5158509,
+        Website = "https://www.cinemanarni.com",
+    };
+
+    /// <summary>Multisala Corso, in Orvieto. Its website is a page of the CineTuscia circuit.</summary>
+    public static Cinema MultisalaCorso { get; } = new()
+    {
+        Slug = "multisala-corso",
+        Name = "Multisala Corso Orvieto",
+        City = "Orvieto",
+        Address = "Via dei Cartari 13, 05018 Orvieto TR",
+        Province = "Terni",
+        Latitude = 42.718139,
+        Longitude = 12.1104056,
+        Website = "https://www.cinetusciavillage.it/mco",
+    };
+
+    /// <summary>Cinéma Sala Pegasus, in Spoleto.</summary>
+    public static Cinema Pegasus { get; } = new()
+    {
+        Slug = "cinema-sala-pegasus",
+        Name = "Cinéma Sala Pegasus",
+        City = "Spoleto",
+        Address = "Piazza Bovio 1, 06049 Spoleto PG",
+        Province = "Perugia",
+        Latitude = 42.7346316,
+        Longitude = 12.735021,
+        Website = "https://cinemasalapegasus.it/",
+    };
+
     /// <summary>Nuovo Cinema Méliès, in Perugia. It is only listed: see <see cref="ListedOnly"/>.</summary>
     public static Cinema Melies { get; } = new()
     {
@@ -282,6 +321,7 @@ public static class CinemaCatalog
         Clarici, ClariciSupercinema, UciPerugia, TheSpaceCorciano, TheSpaceTerni,
         Zenith, Esperia, Concordia, Castello, NidoDellAquila, RidottoAssisi,
         Metropolis, AstraGubbio, SalaFrau, PostModernissimo, PoliteamaLucioli,
+        Monicelli, MultisalaCorso, Pegasus,
     ];
 
     /// <summary>

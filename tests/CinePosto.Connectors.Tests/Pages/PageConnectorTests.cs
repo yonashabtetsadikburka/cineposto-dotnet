@@ -3,6 +3,9 @@ using System.Net;
 using System.Text.Json;
 using CinePosto.Connectors.AstraGubbio;
 using CinePosto.Connectors.Metropolis;
+using CinePosto.Connectors.Monicelli;
+using CinePosto.Connectors.MultisalaCorso;
+using CinePosto.Connectors.Pegasus;
 using CinePosto.Connectors.PoliteamaLucioli;
 using CinePosto.Connectors.PostModernissimo;
 using CinePosto.Connectors.SalaFrau;
@@ -30,6 +33,9 @@ public sealed class PageConnectorTests
         ["cinema-sala-frau"] = (http => new SalaFrauConnector(http, requestDelay: TimeSpan.Zero), "https://cinemasalafrau.it/category/in-programmazione/"),
         ["postmodernissimo"] = (http => new PostModernissimoConnector(http, requestDelay: TimeSpan.Zero), "https://www.postmodernissimo.com/"),
         ["politeama-lucioli"] = (http => new PoliteamaLucioliConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinemapoliteamaterni.it/index.php"),
+        ["cinema-monicelli"] = (http => new MonicelliConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinemanarni.com/"),
+        ["cinema-sala-pegasus"] = (http => new PegasusConnector(http, requestDelay: TimeSpan.Zero), "https://cinemasalapegasus.it/"),
+        ["multisala-corso"] = (http => new MultisalaCorsoConnector(http, requestDelay: TimeSpan.Zero), "https://www.cinetusciavillage.it/mco"),
     };
 
     public static TheoryData<string, string> GoldenCases()
@@ -214,6 +220,66 @@ public sealed class PageConnectorTests
         Assert.Equal(3, handler.Asked.Count);
         Assert.Empty(result.Films);
         Assert.Equal("detail", Assert.Single(result.Errors).Phase);
+    }
+
+    [Fact]
+    public async Task MultisalaCorso_WaitsTheCrawlDelayOfTheWebsite_AndNeverAsksAnotherSite()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(10), MultisalaCorsoConnector.CrawlDelay);
+        PageHandler handler = new(new()
+        {
+            ["https://www.cinetusciavillage.it/mco"] = (HttpStatusCode.OK, """
+                <div class="view-filmday"><div class="view-content">
+                <div class="views-row"><div class="views-field-title"><a href="https://evil.example.test/film/uno">Uno</a></div></div>
+                <div class="views-row"><div class="views-field-title"><a href="https://www.cinetusciavillage.it:8443/film/due">Due</a></div></div>
+                <div class="views-row"><div class="views-field-title"><a href="javascript:alert(1)">Tre</a></div></div>
+                <div class="views-row"><div class="views-field-title"><a href="/film/quattro">Quattro</a></div></div>
+                </div></div>
+                """),
+        });
+
+        await ScrapeAsync(handler, "multisala-corso", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal(["https://www.cinetusciavillage.it/mco", "https://www.cinetusciavillage.it/film/quattro"], handler.Asked);
+    }
+
+    [Fact]
+    public async Task MultisalaCorso_WhenAFilmPageIsRefused_AsksNothingElse_AndGivesNoFilm()
+    {
+        PageHandler handler = new(new()
+        {
+            ["https://www.cinetusciavillage.it/mco"] = (HttpStatusCode.OK, """
+                <div class="view-filmday"><div class="view-content">
+                <div class="views-row"><div class="views-field-title"><a href="/film/uno">Uno</a></div></div>
+                <div class="views-row"><div class="views-field-title"><a href="/film/due">Due</a></div></div>
+                <div class="views-row"><div class="views-field-title"><a href="/film/tre">Tre</a></div></div>
+                </div></div>
+                """),
+            ["https://www.cinetusciavillage.it/film/uno"] = (HttpStatusCode.OK, """
+                <div class="view-display-id-pp_film_prog"><table><tr><td><span property="dc:date" content="2026-09-22T00:00:00+02:00"></span></td><td class="views-field-field-orari">21.00</td></tr></table></div>
+                """),
+            ["https://www.cinetusciavillage.it/film/due"] = (HttpStatusCode.Forbidden, string.Empty),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "multisala-corso", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal(3, handler.Asked.Count);
+        Assert.Empty(result.Films);
+        Assert.Equal("detail", Assert.Single(result.Errors).Phase);
+    }
+
+    [Fact]
+    public async Task Monicelli_WithoutDays_ReadsTheEightDaysFromToday_AndAsksOnlyTheHomePage()
+    {
+        PageHandler handler = new(new()
+        {
+            ["https://www.cinemanarni.com/"] = (HttpStatusCode.OK, "<ul><li><h4>Uno</h4><h5>MAR 22 ORE 21.00<br>MAR 29 ORE 21.00<br>MER 30 ORE 21.00</h5></li></ul>"),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-monicelli", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal(["https://www.cinemanarni.com/"], handler.Asked);
+        Assert.Equal([new DateOnly(2026, 9, 22), new DateOnly(2026, 9, 29)], Assert.Single(result.Films).Showings.Select(s => s.Date));
     }
 
     /// <summary>A page that was not updated for months: its days cannot be placed, so its showings are not given wrong dates.</summary>

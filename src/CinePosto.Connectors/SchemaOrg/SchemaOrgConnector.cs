@@ -55,7 +55,7 @@ public sealed class SchemaOrgConnector : ICinemaConnector
         List<ConnectorError> errors = [];
         if (_options.ReadsFilmPages)
         {
-            await CompleteSynopsesAsync(site, films, errors, cancellationToken).ConfigureAwait(false);
+            await SynopsisReader.CompleteAsync(site, films, errors, cancellationToken).ConfigureAwait(false);
         }
 
         return new ScrapeResult
@@ -67,29 +67,4 @@ public sealed class SchemaOrgConnector : ICinemaConnector
 
     private async Task<IReadOnlyList<ScrapedFilm>> ReadProgrammeAsync(WebsiteReader site, string url, CancellationToken cancellationToken) =>
         SchemaOrgExtractor.Extract(await site.ReadAsync(url, cancellationToken).ConfigureAwait(false), _options.BaseUrl, CinemaSlug);
-
-    // The programme page often has only a catchphrase: the synopsis is in the page of the film. It is an extra, so a
-    // failure is recorded and the showings are kept.
-    private async Task CompleteSynopsesAsync(WebsiteReader site, List<ScrapedFilm> films, List<ConnectorError> errors, CancellationToken cancellationToken)
-    {
-        for (int i = 0; i < films.Count; i++)
-        {
-            string? url = films[i].Showings[0].SourceUrl;
-            if (!SynopsisReader.IsWeak(films[i].Description) || !site.IsOnTheSite(url))
-            {
-                continue;
-            }
-
-            try
-            {
-                string? synopsis = SynopsisReader.Read(await site.ReadAsync(url!, cancellationToken).ConfigureAwait(false));
-                films[i] = films[i] with { Description = SynopsisReader.Fuller(synopsis, films[i].Description) };
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                errors.Add(site.NewError("detail", ex, url!));
-                return;
-            }
-        }
-    }
 }

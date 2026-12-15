@@ -1,0 +1,98 @@
+{
+  "films": [
+    {
+      "title": "La Mappa di Vetro",
+      "title_normalized": "Mappa di Vetro",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/nebbia-sul-lago/"
+        },
+        {
+          "date": "2026-09-23",
+          "times": [
+            "18:30",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/nebbia-sul-lago/"
+        },
+        {
+          "date": "2026-09-27",
+          "times": [
+            "16:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/nebbia-sul-lago/"
+        }
+      ]
+    },
+    {
+      "title": "L’essere sintetico",
+      "title_normalized": "L'essere sintetico",
+      "poster": "https://cinemasalapegasus.it/img/essere.jpg",
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "17:00"
+          ],
+          "language": null,
+          "source_url": "https://www.example.test/altrove/"
+        }
+      ]
+    },
+    {
+      "title": "Senza Riga",
+      "title_normalized": "Senza Riga",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-28",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "Virgolette",
+      "title_normalized": "Virgolette",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-29",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/virgolette/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

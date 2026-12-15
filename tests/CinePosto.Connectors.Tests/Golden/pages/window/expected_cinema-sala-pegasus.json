@@ -1,0 +1,33 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/nebbia-sul-lago/"
+        },
+        {
+          "date": "2026-09-25",
+          "times": [
+            "18:30",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/nebbia-sul-lago/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

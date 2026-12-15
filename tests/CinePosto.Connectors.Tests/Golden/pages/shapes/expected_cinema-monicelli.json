@@ -1,0 +1,89 @@
+{
+  "films": [
+    {
+      "title": "Mappa di Vetro",
+      "title_normalized": "Mappa di Vetro",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "17:00",
+            "19:00",
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemanarni.com/film/mappa/"
+        },
+        {
+          "date": "2026-09-28",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemanarni.com/film/mappa/"
+        }
+      ]
+    },
+    {
+      "title": "MAPPA DI VETRO",
+      "title_normalized": "MAPPA DI VETRO",
+      "poster": "https://example.test/m-768.jpg",
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "17:00",
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://www.mymovies.example.test/altro/"
+        },
+        {
+          "date": "2026-09-24",
+          "times": [
+            "16:00"
+          ],
+          "language": null,
+          "source_url": "https://www.mymovies.example.test/altro/"
+        }
+      ]
+    },
+    {
+      "title": "Senza Link",
+      "title_normalized": "Senza Link",
+      "poster": "https://www.cinemanarni.com/x.jpg",
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemanarni.com/"
+        },
+        {
+          "date": "2026-09-26",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinemanarni.com/"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

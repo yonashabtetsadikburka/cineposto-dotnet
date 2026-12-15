@@ -1,0 +1,57 @@
+{
+  "films": [
+    {
+      "title": "Forme & Sintetiche 2",
+      "title_normalized": "Forme e Sintetiche 2",
+      "poster": "https://example.test/p.jpg",
+      "description": null,
+      "genres": [
+        "Drammatico",
+        "Commedia"
+      ],
+      "duration": "100 min",
+      "director": "Seconda Regia",
+      "showings": [
+        {
+          "date": "2026-09-22",
+          "times": [
+            "16:00",
+            "18:00",
+            "20:30",
+            "21:15"
+          ],
+          "language": null,
+          "source_url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/forme"
+        },
+        {
+          "date": "2026-09-24",
+          "times": [
+            "09:05"
+          ],
+          "language": null,
+          "source_url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/forme"
+        }
+      ]
+    },
+    {
+      "title": "Titolo dall'Elenco",
+      "title_normalized": "Titolo dall'Elenco",
+      "poster": null,
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://www.cinetusciavillage.it/film/multisala-corso-orvieto/senza-titolo"
+        }
+      ]
+    }
+  ],
+  "error_phases": []
+}

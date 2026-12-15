@@ -1,0 +1,45 @@
+{
+  "films": [
+    {
+      "title": "Nebbia sul Lago",
+      "title_normalized": "Nebbia sul Lago",
+      "poster": "https://example.test/p.jpg",
+      "description": "Trama inventata per i test: in un paese sul lago la nebbia non si alza da un anno e una cartografa decide di disegnare le strade che nessuno vede, aiutata da un barcaiolo che parla poco.",
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-24",
+          "times": [
+            "18:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/nebbia-sul-lago/"
+        }
+      ]
+    },
+    {
+      "title": "Rotto Sintetico",
+      "title_normalized": "Rotto Sintetico",
+      "poster": "https://example.test/p.jpg",
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://cinemasalapegasus.it/rotto/"
+        }
+      ]
+    }
+  ],
+  "error_phases": [
+    "detail"
+  ]
+}

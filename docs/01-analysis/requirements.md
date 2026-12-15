@@ -29,6 +29,9 @@ This project is a from-scratch rewrite in C#/.NET of an earlier team project (se
 | Sala Frau | HTML: a list of films, and one page per film with the times as plain text | Spoleto |
 | PostModernissimo | HTML: a home page whose films are in the data of its scripts (Next.js), and one page per film | Perugia |
 | Politeama Lucioli | HTML: a list of films, and one page per film with complete dates | Terni |
+| Monicelli | HTML: one home page with a card per film and lines such as `LUN 23 ORE 17.00`, without month or year | Narni |
+| Multisala Corso | HTML on the website of the CineTuscia circuit: a list of films, and one page per film with a table of days | Orvieto |
+| Sala Pegasus | HTML: one home page with a block per film and lines such as `SAB. 28 NOVEMBRE - 18:30`, without year | Spoleto |
 | The Space | Public REST API, no browser fallback | Corciano, Terni |
 
 The Space runs live for personal use only (see section 9, decision of 2026-12-15).
@@ -171,12 +174,16 @@ Meaning of the results:
 | Sala Frau (`cinemasalafrau.it`) | Allows everything | None: the page sitemap lists no legal page | No terms of use found |
 | Nuovo Cinema Caporali (`nuovocinemacaporali.it`) | Allows everything | None | Not checked: listed without showtimes |
 | Politeama Lucioli (`cinemapoliteamaterni.it`) | None (404) | Privacy policy only, supplied by the maintainer | No terms of use found |
+| Monicelli (`cinemanarni.com`) | Disallows only `/wordpress/wp-admin/` | None: there is no sitemap, and the home page saved by the Python project links no legal page | No terms of use found |
+| Multisala Corso (`cinetusciavillage.it`) | Disallows only technical paths, and asks for 10 s between requests (`Crawl-delay: 10`) | None: the sitemap lists no legal page; the footer says "Copyright© 2026" | No terms of use found |
+| Sala Pegasus (`cinemasalapegasus.it`) | Allows everything | Privacy policy and cookie policy only | No terms of use found |
 | Cinegatti (`cinegatti.it`, 3 venues) | Not read | None | Not checked: listed without showtimes |
 | UCI (`ucicinemas.it` and its backend) | Website: disallows 3 technical paths. Backend: allows everything | Only the index of the `Regolamenti` page, supplied by the maintainer | Not cleared |
 
 - **Zenith and PostModernissimo:** both texts were read in full.
 - **Clarici:** the page is drawn by JavaScript, so its text was taken from the static script of the site, which was downloaded and not run. The text was searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions, and was not read in full. The prohibitions found are about conduct in the cinema. `robots.txt` does not disallow `/backend/`, which the connector reads. Nothing else in the script was used.
 - **Concordia, Castello, Nido dell'Aquila, Ridotto, Metropolis, Astra, Sala Frau and Caporali (2026-12-14):** only `robots.txt`, the sitemaps and the legal pages were requested, with the default User-Agent of curl. The terms of Castello were read in full: they are those of Zenith, which runs the cinema. The privacy pages were searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions. The footer of the Ridotto page reserves all rights ("Tutti i diritti riservati"), which is not a clause on automated access.
+- **Monicelli, Multisala Corso and Sala Pegasus (2026-12-15):** only `robots.txt`, the sitemaps and the privacy policy of Sala Pegasus were requested, with the default User-Agent of curl. The privacy policy was searched for wording on intellectual property, copyright, reproduction, automated access and prohibitions, and has none. The legal links of the home pages were looked for in the copies saved by the Python project, not on the live sites. The connector of Multisala Corso waits 10 s between requests, as its `robots.txt` asks.
 - **Caporali:** after `robots.txt` the server broke the TLS handshake, again in a second attempt, so its list of pages was not read. Its connector waits for the check.
 - **Cinema Esperia (2026-12-14):** the venue is open. The home page saved by the Python project of the maintainer on 2026-12-03 lists five films.
 - **Cinema Esperia:** the sitemap lists a page named `chiusura-cinema` ("cinema closure"), which was not opened. Check that the venue is open before building its connector.
