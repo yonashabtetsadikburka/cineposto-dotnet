@@ -1,0 +1,22 @@
+@page "/informazioni-sui-dati"
+@model InfoModel
+@{
+    var t = Model.T;
+}
+<article class="container info-page">
+  <h1 class="page-title">@Model.Heading</h1>
+  <p class="info-lead">@t["sources.lead"]</p>
+
+  <h2>@t["sources.showtimesTitle"]</h2>
+  <p>@t["sources.showtimesText"]</p>
+  <p>@t["sources.missingText"]</p>
+
+  <h2>@t["sources.filmsTitle"]</h2>
+  <p>@t["sources.filmsText"]</p>
+
+  <h2>@t["sources.mapTitle"]</h2>
+  <p>@t["sources.mapText"]</p>
+
+  <h2>@t["sources.licensesTitle"]</h2>
+  <p>@t["sources.montoneText"]</p>
+</article>

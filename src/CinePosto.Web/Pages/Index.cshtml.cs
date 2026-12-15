@@ -64,7 +64,8 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
 
         Now = RomeClock.Now(clock);
         ProgrammeCityChosen = citta == AllCities || (citta is not null && Cities.Contains(citta, StringComparer.Ordinal));
-        ProgrammeCity = ProgrammeCityChosen ? (citta == AllCities ? string.Empty : citta!) : City;
+        // Until the visitor chooses a city the programme is the whole region, measured from the default city.
+        ProgrammeCity = ProgrammeCityChosen ? (citta == AllCities ? string.Empty : citta!) : HasChosenCity ? City : string.Empty;
 
         try
         {

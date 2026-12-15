@@ -106,14 +106,13 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     }
 
     [Fact]
-    public async Task NearMe_OrdersByDistance_AndTheHeroTakesTheNearestCinema()
+    public async Task AChosenCity_OrdersByDistance_AndTheHeroTakesTheNearestCinema()
     {
-        // At Cinema Castello: it is the nearest, so the hero starts with it, although UCI starts first. The cookie is
-        // sent as the server writes it, with the comma escaped.
-        string body = await HomeAsync("/", "cp_pos=43.46%2C12.24");
+        // Città di Castello, with every city of the region: its cinema is the nearest, so the hero starts with it,
+        // although UCI starts first. The cookie is sent as the server writes it, escaped.
+        string body = await HomeAsync("/?citta=tutti", "cp_city=Citt%C3%A0%20di%20Castello");
 
-        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Vicino a me</span>", body);
-        Assert.Contains("<option value=\"__vicino\" selected>Vicino a me</option>", body);
+        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Città di Castello</span>", body);
         Assert.Matches(Sentence("hero-lead", "Prossimo spettacolo alle 18:00, Cinema Castello"), body);
         Assert.Contains("<span class=\"cinema-city\">Città di Castello, a 0,0 km</span>", body);
         Assert.Contains("<span class=\"cinema-city\">Perugia, a 42 km</span>", body);
@@ -121,11 +120,12 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     }
 
     [Fact]
-    public async Task WithoutAPlace_NoDistanceIsShown()
+    public async Task WithoutAChoice_TheWholeRegionIsMeasuredFromTheDefaultCity()
     {
         string body = await HomeAsync("/");
 
-        Assert.DoesNotContain(" km</span>", body);
+        Assert.Contains("<span class=\"cinema-city\">Perugia, a 0,0 km</span>", body);
+        Assert.Contains("<span class=\"cinema-city\">Città di Castello, a 42 km</span>", body);
     }
 
     [Fact]

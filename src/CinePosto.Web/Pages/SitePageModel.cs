@@ -21,32 +21,20 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     /// <summary>The cities that have a cinema, in alphabetical order. Empty when the Api could not be read.</summary>
     public IReadOnlyList<string> Cities { get; private set; } = [];
 
-    /// <summary>The chosen city, when it still has a cinema; empty for the whole region or a position.</summary>
-    public string City => Cities.Contains(Preferences.City, StringComparer.Ordinal) ? Preferences.City : string.Empty;
-
-    /// <summary>True when the visitor chose "near me" and the position is known.</summary>
-    public bool NearMe => Preferences.Position is not null;
+    /// <summary>True when the visitor chose a city that still has a cinema. Until then the header invites them to.</summary>
+    public bool HasChosenCity => Cities.Contains(Preferences.City, StringComparer.Ordinal);
 
     /// <summary>
-    /// Where distances are measured from: the position of the visitor, else the middle of the cinemas of the chosen city,
-    /// else nowhere (no distance is shown).
+    /// The zone of the page: the chosen city, else the default one (<see cref="Zone.DefaultCity"/>), never the whole of
+    /// Italy. Empty only when the cinemas could not be read.
     /// </summary>
-    public GeoPoint? ReferencePoint
-    {
-        get
-        {
-            if (Preferences.Position is GeoPoint position)
-            {
-                return position;
-            }
+    public string City => HasChosenCity ? Preferences.City : Zone.DefaultCity(Cinemas);
 
-            List<CinemaInfo> inCity = [.. Cinemas.Where(c => City.Length > 0 && string.Equals(c.City, City, StringComparison.Ordinal))];
-            return inCity.Count == 0 ? null : new GeoPoint(inCity.Average(c => c.Latitude), inCity.Average(c => c.Longitude));
-        }
-    }
+    /// <summary>Where distances are measured from: the middle of the cinemas of the city of the zone.</summary>
+    public GeoPoint? ReferencePoint => Zone.CenterOf(Cinemas, City);
 
-    /// <summary>What the location control of the header says: "near me", the city, or the region.</summary>
-    public string LocationLabel => NearMe ? T["topbar.nearMe"] : City.Length > 0 ? City : T["topbar.allRegionShort"];
+    /// <summary>What the location control of the header says: the city, or the region when the cinemas are unknown.</summary>
+    public string LocationLabel => City.Length > 0 ? City : T["topbar.allRegionShort"];
 
     /// <summary>The culture of the language of the visitor, for names of days and for sorting.</summary>
     public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(Preferences.Language == "en" ? "en-GB" : "it-IT");

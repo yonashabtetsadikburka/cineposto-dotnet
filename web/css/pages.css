@@ -1282,3 +1282,27 @@
 }
 
 .error-page h1 { font-size: clamp(26px, 3vw, 36px); }
+
+/* ===== Pages of text (footer links): one readable column ===== */
+.info-page { max-width: calc(72ch + 2 * var(--gutter)); padding-top: 32px; }
+.info-page .page-title { margin: 0 0 16px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; text-wrap: balance; }
+.info-page h2 { margin: 32px 0 8px; font-size: 22px; line-height: 1.2; }
+.info-page p,
+.info-page li { font-size: 17px; line-height: 1.6; }
+.info-page p { margin: 0 0 12px; }
+.info-page ul { margin: 0 0 12px; padding-left: 1.2em; }
+.info-lead { color: var(--muted); font-size: 19px !important; }
+
+.info-draft {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surf2);
+  font-size: 15px !important;
+}
+
+.info-table-wrap { overflow-x: auto; margin: 0 0 12px; }
+.info-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.info-table th,
+.info-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.info-table thead th { color: var(--muted); font-weight: 600; }

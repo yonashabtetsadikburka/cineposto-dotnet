@@ -65,6 +65,57 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Theory]
+    [InlineData("/come-funziona", "Come funziona")]
+    [InlineData("/segnala-un-errore", "Segnala un errore")]
+    [InlineData("/informazioni-sui-dati", "Informazioni sui dati")]
+    [InlineData("/privacy-e-cookie", "Privacy e cookie")]
+    public async Task ThePagesOfTheFooter_AreDrawnOnTheServer_AndMarkedInTheFooter(string path, string title)
+    {
+        (HttpStatusCode status, string body, _) = await Site.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains($"<title>{title} — CinePosto</title>", body);
+        Assert.Contains($"<h1 class=\"page-title\">{title}</h1>", body);
+        Assert.Contains($"<a href=\"{path}\" aria-current=\"page\">{title}</a>", body);
+        Assert.Contains("data-page=\"info\"", body);
+    }
+
+    [Fact]
+    public async Task EveryPage_LinksThePagesOfTheFooter()
+    {
+        (_, string body, _) = await Site.GetAsync("/");
+
+        Assert.Contains("<nav class=\"footer-links\" aria-label=\"Informazioni sul sito\">", body);
+        foreach (string path in new[] { "/come-funziona", "/segnala-un-errore", "/informazioni-sui-dati", "/privacy-e-cookie" })
+        {
+            Assert.Contains($"<a href=\"{path}\">", body);
+        }
+    }
+
+    [Fact]
+    public async Task ThePrivacyPage_ListsEveryCookieOfTheSite_AndTheMap()
+    {
+        (_, string body, _) = await Site.GetAsync("/privacy-e-cookie");
+
+        foreach (string cookie in new[] { Preferences.SitePreferences.LanguageCookie, Preferences.SitePreferences.ThemeCookie, Preferences.SitePreferences.CityCookie })
+        {
+            Assert.Contains($"<code>{cookie}</code>", body);
+        }
+
+        Assert.DoesNotContain("<code>cp_pos</code>", body);
+        Assert.Contains("il tuo indirizzo IP arriva ai loro server", body);
+    }
+
+    [Fact]
+    public async Task TheReportPage_SaysWhatToReport_InEnglishToo()
+    {
+        (_, string body, _) = await Site.GetAsync("/segnala-un-errore", "cp_lang=en");
+
+        Assert.Contains("<h1 class=\"page-title\">Report an error</h1>", body);
+        Assert.Contains("The day and time of the showing.", body);
+    }
+
+    [Theory]
     [InlineData("/film/non-esiste")]
     [InlineData("/cinema/non-esiste")]
     [InlineData("/pagina/che/non/esiste")]
@@ -153,11 +204,33 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Fact]
-    public async Task ACityWithoutCinemas_IsTheWholeRegion()
+    public async Task ACityWithoutCinemas_GivesTheDefaultCity_AndTheInvitation()
     {
         (_, string body, _) = await Site.GetAsync("/", "cp_city=Gubbio");
 
-        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Umbria</span>", body);
+        // The largest city of Umbria, which has a cinema.
+        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Perugia</span>", body);
+        Assert.Contains("<option value=\"Perugia\" selected=\"selected\">Perugia</option>", body);
+        Assert.DoesNotContain("<option value=\"\"", body);
+        Assert.Contains("id=\"zoneInvite\"", body);
+    }
+
+    [Fact]
+    public async Task AChosenCity_HasNoInvitation()
+    {
+        (_, string body, _) = await Site.GetAsync("/", "cp_city=Citt%C3%A0%20di%20Castello");
+
+        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Città di Castello</span>", body);
+        Assert.DoesNotContain("id=\"zoneInvite\"", body);
+    }
+
+    [Fact]
+    public async Task TheTextBeforeThePosition_IsInThePage()
+    {
+        (_, string body, _) = await Site.GetAsync("/");
+
+        Assert.Contains("<div class=\"near-consent container\" id=\"nearConsent\" hidden>", body);
+        Assert.Contains("Usiamo la tua posizione solo per mostrarti i cinema più vicini.", body);
     }
 
     [Fact]
@@ -165,12 +238,27 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     {
         HttpResponseMessage response = await PostPreferencesAsync(("citta", ""), ("ritorno", "/"));
 
-        // A city and a position exclude each other: both cookies go.
-        List<string> cookies = [.. response.Headers.GetValues("Set-Cookie").Order(StringComparer.Ordinal)];
-        Assert.Equal(2, cookies.Count);
-        Assert.StartsWith("cp_city=;", cookies[0]);
-        Assert.StartsWith("cp_pos=;", cookies[1]);
-        Assert.All(cookies, c => Assert.Contains("expires=Thu, 01 Jan 1970", c));
+        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith("cp_city=;", cookie);
+        Assert.Contains("expires=Thu, 01 Jan 1970", cookie);
+    }
+
+    [Fact]
+    public async Task ThePositionOfOlderVersions_IsDeleted_AndNotUsed()
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, "/preferenze")
+        {
+            Content = new FormUrlEncodedContent([new("tema", "light"), new("ritorno", "/")]),
+        };
+        request.Headers.Add("Cookie", "cp_pos=43.46%2C12.24");
+        HttpResponseMessage response = await Site.Client.SendAsync(request);
+
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("cp_pos=;", StringComparison.Ordinal) && c.Contains("expires=Thu, 01 Jan 1970"));
+
+        // A page read with it measures from the default city, not from the old position (at Cinema Castello).
+        (_, string body, _) = await Site.GetAsync("/", "cp_pos=43.46%2C12.24");
+        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Perugia</span>", body);
+        Assert.Contains("<span class=\"cinema-city\">Città di Castello, a 42 km</span>", body);
     }
 
     [Theory]
@@ -188,16 +276,23 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Fact]
-    public async Task NearMe_KeepsTheRoundedPosition_AndForgetsTheCity()
+    public async Task NearMe_KeepsOnlyTheNearestCity()
     {
+        // Near UCI Perugia (43.1, 12.36), far from Cinema Castello (43.46, 12.24).
         HttpResponseMessage response = await PostPreferencesAsync(("lat", "43.11074"), ("lon", "12.38823"), ("ritorno", "/"));
 
-        List<string> cookies = [.. response.Headers.GetValues("Set-Cookie").Order(StringComparer.Ordinal)];
-        Assert.Equal(2, cookies.Count);
-        Assert.StartsWith("cp_city=;", cookies[0]);
-        Assert.StartsWith("cp_pos=43.11%2C12.39;", cookies[1]);
-        Assert.Contains("max-age=2592000", cookies[1]);
-        Assert.Contains("httponly", cookies[1]);
+        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith("cp_city=Perugia;", cookie);
+        Assert.Contains("httponly", cookie);
+        Assert.DoesNotContain("43.11", cookie);
+    }
+
+    [Fact]
+    public async Task NearMe_FarFromEveryCinema_StillGivesTheNearestCity()
+    {
+        HttpResponseMessage response = await PostPreferencesAsync(("lat", "45.46"), ("lon", "9.19"), ("ritorno", "/"));
+
+        Assert.StartsWith("cp_city=Citt%C3%A0%20di%20Castello;", Assert.Single(response.Headers.GetValues("Set-Cookie")));
     }
 
     [Theory]

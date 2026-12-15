@@ -141,10 +141,15 @@ is deployed to Azure. You need Docker with the Compose plugin
    admin endpoint. The home, the film page and the list of cinemas are drawn on
    the server; the other pages still draw their content with a script. The list
    is searched, filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
-   theme and city chosen in the header are kept in cookies for a year. "Vicino a
-   me" asks the browser for the position only when it is chosen; the position
-   is kept rounded to about 1 km for 30 days, and the distances are computed by
-   the API (`/api/v1/cinemas?lat=&lon=`). The pages tell search
+   theme and city chosen in the header are kept in cookies for a year. Until a
+   city is chosen, the pages use the largest city of the region (Perugia) and
+   say so. "Vicino a me" first explains why, then asks the browser for the
+   position; the server turns it into the nearest city with cinemas and keeps
+   only that city, never the position. Distances are measured from the middle
+   of the cinemas of the city and computed by the API
+   (`/api/v1/cinemas?lat=&lon=`). The footer links four server-drawn pages:
+   `/come-funziona`, `/segnala-un-errore`, `/informazioni-sui-dati` and
+   `/privacy-e-cookie` (a draft to complete before publishing). The pages tell search
    engines not to index them (`CINEPOSTO_ALLOW_INDEXING`). The fonts are served
    by the app itself (`web/assets/fonts`, SIL Open Font License), so no font
    service is called.

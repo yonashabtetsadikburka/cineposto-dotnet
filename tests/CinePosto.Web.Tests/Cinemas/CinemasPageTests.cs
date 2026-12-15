@@ -16,16 +16,16 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     private TestSite Site => fixture.Site;
 
     [Fact]
-    public async Task WithoutALocation_EveryCinemaIsListedByName_WithoutDistances()
+    public async Task WithoutAChoice_TheListIsAroundTheDefaultCity()
     {
         string body = await PageAsync("/cinema");
+        string chosen = await PageAsync("/cinema", InPerugia);
 
-        Assert.Contains("<h1 class=\"cinemas-title\">Tutti i cinema</h1>", body);
-        Assert.Contains("<p class=\"cinemas-count\" aria-live=\"polite\">2 cinema</p>", body);
-        Assert.Equal(["Cinema Castello", "UCI Cinemas Perugia"], Names(body));
-        Assert.DoesNotContain(" km", body);
-        Assert.DoesNotContain("value=\"distanza\"", body);
-        Assert.Contains("<span aria-current=\"page\">Italia</span>", body);
+        // Never the whole of Italy: the largest city of the region, as if it had been chosen.
+        Assert.Equal(Names(chosen), Names(body));
+        Assert.Equal(["UCI Cinemas Perugia"], Names(body));
+        Assert.Contains(" km", body);
+        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\"", body);
     }
 
     [Fact]
@@ -74,9 +74,9 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
 
     [Theory]
     [InlineData("/cinema?catena=uci", "UCI Cinemas Perugia")]
-    [InlineData("/cinema?catena=indipendenti", "Cinema Castello")]
-    [InlineData("/cinema?oggi=1&ordina=film", "UCI Cinemas Perugia,Cinema Castello")]
-    [InlineData("/cinema?catena=odeon&ordina=x&raggio=7&pagina=zero", "Cinema Castello,UCI Cinemas Perugia")]
+    [InlineData("/cinema?catena=indipendenti&raggio=tutti", "Cinema Castello")]
+    [InlineData("/cinema?oggi=1&ordina=film&raggio=tutti", "UCI Cinemas Perugia,Cinema Castello")]
+    [InlineData("/cinema?catena=odeon&ordina=x&raggio=7&pagina=zero", "UCI Cinemas Perugia")]
     public async Task TheFilters_AreInTheAddress_AndUnknownValuesAreIgnored(string path, string expected)
     {
         Assert.Equal(expected, string.Join(',', Names(await PageAsync(path))));
