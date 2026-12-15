@@ -448,35 +448,3 @@ a.result-title {
   background: transparent;
 }
 
-/* --- Showtimes of the cinema page (js/cinema.js) --- */
-.times-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.time-chip {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 80px;
-  min-height: 44px;
-  padding: 4px 12px;
-  border: 2px solid var(--redline);
-  border-radius: 6px;
-  text-decoration: none;
-}
-
-.time-text { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-.buy-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 700;
-}
-

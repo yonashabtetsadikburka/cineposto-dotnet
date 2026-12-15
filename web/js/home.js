@@ -1,4 +1,5 @@
-// Home: the server draws it (src/CinePosto.Web/Pages/Index.cshtml). This module only adds what needs the browser:
+// Home and page of a cinema: the server draws them (src/CinePosto.Web/Pages/Index.cshtml, Cinema.cshtml). This module
+// only adds what needs the browser:
 // the slides of the hero (dots, rotation, pause), the close button of the notice, and the states of the start times,
 // which change while the page stays open ("later" becomes "past", the next showing moves on, the countdowns count).
 import { t } from './i18n.js';
@@ -71,7 +72,7 @@ const STATE_LABEL_KEYS = { next: 'ticket.next', past: 'ticket.past' };
 // hidden one takes its place.
 function paintRows(root, date, now) {
   for (const row of root.querySelectorAll('[data-row-times]')) {
-    const tickets = [...row.querySelectorAll('a.ticket[data-time]')];
+    const tickets = [...row.querySelectorAll('.ticket[data-time]')];
     const split = splitTimes(tickets.map((a) => a.dataset.time), date, now, Number(row.dataset.limit) || 6);
     const shown = new Set(split.shown);
     tickets.forEach((ticket, i) => { ticket.hidden = !shown.has(i); });
@@ -114,13 +115,16 @@ function paintSoon(root, now) {
 // Writes the states of every group of tickets, and the sentence of each slide of the hero.
 function paintStates(root, date, now) {
   for (const group of root.querySelectorAll('.tickets')) {
-    const tickets = [...group.querySelectorAll('a.ticket[data-time]')];
+    const tickets = [...group.querySelectorAll('.ticket[data-time]')];
     const states = ticketStates(tickets.map((a) => a.dataset.time), date, now, { markNext: group.dataset.nextGroup === 'true' });
     tickets.forEach((ticket, i) => {
       ticket.classList.remove('is-next', 'is-later', 'is-past');
       ticket.classList.add(`is-${states[i]}`);
+      // A plain time (no ticket page) carries its name in its own text, which the row hides once it has started.
+      if (!ticket.dataset.base) return;
       const state = STATE_LABEL_KEYS[states[i]];
-      ticket.setAttribute('aria-label', state ? `${ticket.dataset.base}, ${t(state)}` : ticket.dataset.base);
+      const label = state ? `${ticket.dataset.base}, ${t(state)}` : ticket.dataset.base;
+      ticket.setAttribute('aria-label', ticket.dataset.buy ? `${label}, ${ticket.dataset.buy}` : label);
     });
   }
   for (const slide of root.querySelectorAll('.hero-slide')) {
@@ -205,7 +209,6 @@ export function enhanceHome(root) {
   const date = root.dataset.date;
   // The Films page opens on the same day.
   if (date) setSelectedDate(date);
-  bindPosterFit(root);
   bindCarousel(root);
 
   const notice = root.querySelector('[data-close-notice]');
@@ -213,6 +216,17 @@ export function enhanceHome(root) {
     notice.hidden = false;
     notice.addEventListener('click', () => notice.closest('.stale-banner')?.remove());
   }
+  enhanceSchedule(root);
+}
+
+/**
+ * Keeps the start times of a page drawn by the server right while it stays open: the home, or the page of a cinema.
+ * `root` carries the day shown in data-date; without one there is nothing to keep.
+ */
+export function enhanceSchedule(root) {
+  const date = root.dataset.date;
+  bindPosterFit(root);
+  if (!date) return;
 
   let stamp = '';
   const tick = () => {

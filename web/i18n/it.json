@@ -100,7 +100,6 @@
 
   "state.loading": "Caricamento…",
   "state.loadingLabel": "Caricamento",
-  "state.loadingSchedule": "Caricamento programmazione…",
   "state.loadingFilms": "Caricamento film…",
   "state.retry": "Riprova",
   "state.emptyTitle": "Nessun film trovato",
@@ -175,7 +174,6 @@
   "film.watchTrailer": "Guarda il trailer",
   "film.showtimes": "Orari",
   "film.noShowings": "Nessuna proiezione disponibile.",
-  "film.buy": "Acquista biglietto",
   "film.breadcrumb": "Percorso",
   "film.crumbHome": "Home",
   "film.share": "Condividi",
@@ -222,13 +220,7 @@
   "films.genreChip": "Genere: {value}",
   "films.cityChip": "Città: {value}",
 
-  "cinema.all": "Tutti i cinema",
-  "cinema.logoAlt": "Logo {name}",
-  "cinema.maps": "Maps",
-  "cinema.website": "Sito",
-  "cinema.noShowingsOnDate": "Nessuna proiezione in questa data.",
   "cinema.notCollected": "CinePosto non raccoglie gli orari di questo cinema.",
-  "cinema.notFound": "Cinema non trovato",
 
   "search.hint": "Inizia a digitare per cercare un film in programmazione o un cinema.",
   "search.minChars": "Digita almeno 2 caratteri.",
@@ -339,5 +331,8 @@
   "home.filmsOn_one": "{count} film il {date}",
   "home.filmsOn_other": "{count} film il {date}",
   "home.pauseRotation": "Ferma lo scorrimento dei film in evidenza",
-  "privacy.followPurpose": "I cinema che segui, perché compaiano per primi."
+  "privacy.followPurpose": "I cinema che segui, perché compaiano per primi.",
+
+  "cinema.scheduleTitle": "In programma {day}",
+  "ticket.buyOnSite": "biglietti sul sito del cinema, si apre in una nuova scheda"
 }

@@ -1,7 +1,7 @@
 /* CinePosto — responsive.css: the only file with @media rules, loaded last.
    Mobile first. Phones are below 640px, tablets from 640px to 1023px, desktops from 1024px.
    The column of the page has 16px on each side below 720px and 40px from 720px, like the header, which also turns
-   into one row there. The films of a cinema go on two columns from 1300px. */
+   into one row there. The films of a cinema go on two columns from 1100px. */
 
 /* ===== Tablet and up ===== */
 @media (min-width: 640px) {
@@ -164,25 +164,32 @@
   .other-films-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-/* ===== From 1300px: the films of each cinema on two columns, with a thin line between them =====
-   Below that, two columns would leave about 100px to the titles. */
-@media (min-width: 1300px) {
+/* ===== From 1100px: the films of a cinema on two columns, with a thin line between them =====
+   Up to 1299px a column is too narrow for title and tickets side by side: the tickets go under the title, next to the
+   poster. From 1300px they are beside a title column of 210px. */
+@media (min-width: 1100px) {
   .screenings {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* The title column gives way first; here it has its whole 210px, or close to it. */
   .screening {
-    grid-template-columns: 56px minmax(0, 210px) auto;
-    gap: 12px 16px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 16px;
     padding: 16px 20px;
   }
+
+  .screening .row-times { grid-column: 2; }
 
   .screening:nth-child(even) { border-left: 1px solid var(--line); }
 
   /* Two rows of tickets whatever their number, so the rows of the grid keep one height. */
   .ticket-grid { min-height: 96px; }
+}
+
+@media (min-width: 1300px) {
+  .screening { grid-template-columns: 56px minmax(0, 210px) auto; gap: 12px 16px; }
+  .screening .row-times { grid-column: auto; }
 }
 
 /* ===== Short screens (a phone held sideways, or a page zoomed to 400%) =====
