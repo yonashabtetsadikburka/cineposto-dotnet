@@ -86,6 +86,19 @@
   text-decoration: none;
 }
 
+/* A smaller button, for the rows of the header. Still 40px high: a target that a finger and a mouse can hit. */
+.btn.btn-small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* The way out of a choice: no border, the color of secondary text. */
+.btn.btn-quiet {
+  border-color: transparent;
+  color: var(--muted);
+}
+
 .btn.primary {
   border-color: var(--red);
   background: var(--red);

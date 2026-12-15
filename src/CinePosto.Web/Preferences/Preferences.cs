@@ -5,19 +5,22 @@ using CinePosto.Web.Texts;
 namespace CinePosto.Web.Preferences;
 
 /// <summary>
-/// What the visitor chose: language, theme, and a city or a position. Each is kept in its own cookie, so the server draws
-/// the page in the right language and theme from the first byte, and measures distances from the right place. Nothing
-/// else is stored, and nothing identifies the visitor.
+/// What the visitor chose: language, theme and city. Each is kept in its own cookie, so the server draws the page in the
+/// right language and theme from the first byte, and measures distances from the right place. Nothing else is stored,
+/// and nothing identifies the visitor.
 /// </summary>
 /// <remarks>
-/// The position is stored only after the visitor asked for "near me" and the browser asked them for consent. It is
-/// rounded to two decimals (about 1 km), kept for 30 days, and removed as soon as a city is chosen.
+/// "Near me" stores no position: the browser sends it once, after the visitor asked for it and allowed it, and the
+/// server keeps only the city with cinemas nearest to it. The cookie of the position that older versions wrote is
+/// deleted at the next choice.
 /// </remarks>
-public sealed record SitePreferences(string Language, string Theme, string City, GeoPoint? Position = null)
+public sealed record SitePreferences(string Language, string Theme, string City)
 {
     public const string LanguageCookie = "cp_lang";
     public const string ThemeCookie = "cp_theme";
     public const string CityCookie = "cp_city";
+
+    /// <summary>The cookie where older versions kept the position of "near me". It is only deleted.</summary>
     public const string PositionCookie = "cp_pos";
 
     /// <summary>The value of the "near me" option of the city list: it is not a city, and changes nothing by itself.</summary>
@@ -29,26 +32,24 @@ public sealed record SitePreferences(string Language, string Theme, string City,
     /// <summary>Longest city name accepted. Real ones are far shorter.</summary>
     public const int MaxCityLength = 100;
 
-    private static readonly TimeSpan Lifetime = TimeSpan.FromDays(365);
-    private static readonly TimeSpan PositionLifetime = TimeSpan.FromDays(30);
+    /// <summary>How long a choice is remembered.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(365);
 
-    /// <summary>Reads the cookies. A missing or unknown value gives the default: Italian, dark, no city, no position.</summary>
+    /// <summary>Reads the cookies. A missing or unknown value gives the default: Italian, dark, no city.</summary>
     public static SitePreferences Read(HttpRequest request)
     {
         string? language = request.Cookies[LanguageCookie];
         string? theme = request.Cookies[ThemeCookie];
         string city = request.Cookies[CityCookie] ?? string.Empty;
-        GeoPoint? position = ParsePosition(request.Cookies[PositionCookie]);
         return new SitePreferences(
             Translations.Languages.Contains(language) ? language! : Translations.DefaultLanguage,
             theme == Light ? Light : Dark,
-            position is null && IsValidCity(city) ? city : string.Empty,
-            position);
+            IsValidCity(city) ? city : string.Empty);
     }
 
     /// <summary>
     /// A position written as <c>lat,lon</c> with invariant decimals, rounded to two decimals; <see langword="null"/> for
-    /// anything else, or a point off the Earth.
+    /// anything else, or a point off the Earth. Only read from the form of "near me", never stored.
     /// </summary>
     public static GeoPoint? ParsePosition(string? text)
     {
@@ -58,10 +59,6 @@ public sealed record SitePreferences(string Language, string Theme, string City,
             : null;
     }
 
-    /// <summary>The position as the cookie writes it, rounded to two decimals.</summary>
-    public static string FormatPosition(GeoPoint position) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(position.Latitude, 2):0.##},{Math.Round(position.Longitude, 2):0.##}");
-
     private static bool TryParseCoordinate(string text, double limit, out double value)
     {
         bool parsed = double.TryParse(text.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
@@ -69,21 +66,22 @@ public sealed record SitePreferences(string Language, string Theme, string City,
         return parsed && double.IsFinite(value) && Math.Abs(value) <= limit;
     }
 
-    /// <summary>A city name the cookie may hold: short and without control characters. Empty means the whole region.</summary>
+    /// <summary>A city name the cookie may hold: short and without control characters. Empty means no choice.</summary>
     public static bool IsValidCity(string? city) =>
         city is not null && city.Length <= MaxCityLength && !city.Any(char.IsControl);
 
     /// <summary>
     /// Handles the forms of the header (POST /preferenze): the fields <c>lingua</c>, <c>tema</c> and <c>citta</c>, and the
     /// pair <c>lat</c> and <c>lon</c> ("near me"), change only what they carry, and <c>ritorno</c> is the page to go back
-    /// to. A city and a position exclude each other: choosing one removes the other. A value that is not valid is ignored.
+    /// to. A position becomes the city with cinemas nearest to it: the position itself is neither stored nor logged. A
+    /// value that is not valid is ignored, and so is a position when the cinemas cannot be read.
     /// </summary>
     /// <remarks>
     /// There is no anti-forgery token: another site could at most change the language, theme or city of a visitor. The
     /// cookies are SameSite=Lax, so a cross-site form post does not even carry them, and the redirect goes only to a
     /// page of this site.
     /// </remarks>
-    public static async Task<IResult> SaveAsync(HttpContext context)
+    public static async Task<IResult> SaveAsync(HttpContext context, CatalogClient catalog)
     {
         if (!context.Request.HasFormContentType)
         {
@@ -104,15 +102,30 @@ public sealed record SitePreferences(string Language, string Theme, string City,
             Append(context, ThemeCookie, theme, httpOnly: false);
         }
 
-        GeoPoint? position = ParsePosition($"{form["lat"]},{form["lon"]}");
-        if (position is GeoPoint point)
+        if (context.Request.Cookies.ContainsKey(PositionCookie))
         {
-            context.Response.Cookies.Append(PositionCookie, FormatPosition(point), Options(context, PositionLifetime, httpOnly: true));
-            Remove(context, CityCookie);
+            Remove(context, PositionCookie);
+        }
+
+        if (ParsePosition($"{form["lat"]},{form["lon"]}") is GeoPoint point)
+        {
+            IReadOnlyList<CinemaInfo> cinemas = [];
+            try
+            {
+                cinemas = await catalog.GetCinemasAsync(context.RequestAborted);
+            }
+            catch (CatalogUnavailableException)
+            {
+                // Without the cinemas there is no city to choose: the choice stays as it was.
+            }
+
+            if (Zone.NearestCity(cinemas, point) is string nearest && IsValidCity(nearest))
+            {
+                Append(context, CityCookie, nearest, httpOnly: true);
+            }
         }
         else if (form.ContainsKey("citta") && form["citta"] != NearMeValue)
         {
-            Remove(context, PositionCookie);
             string city = form["citta"].ToString().Trim();
             if (city.Length == 0)
             {

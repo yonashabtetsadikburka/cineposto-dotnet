@@ -121,13 +121,6 @@ public sealed class PositionTests
     {
         Assert.Null(SitePreferences.ParsePosition(text));
     }
-
-    [Fact]
-    public void FormatPosition_WritesAboutOneKilometre()
-    {
-        Assert.Equal("43.11,12.39", SitePreferences.FormatPosition(new CinePosto.Web.Catalog.GeoPoint(43.1107, 12.3882)));
-        Assert.Equal("-0.5,0", SitePreferences.FormatPosition(new CinePosto.Web.Catalog.GeoPoint(-0.5, 0)));
-    }
 }
 
 public sealed class DisplayTitleTests
@@ -194,5 +187,67 @@ public sealed class RomeClockTests
         Assert.Equal("martedì 22 settembre", RomeClock.LongDate(day, italian));
         Assert.Equal("22 set", RomeClock.DayMonth(day, italian));
         Assert.Equal("22/09/2026", RomeClock.FullDate(day, italian));
+    }
+}
+
+public sealed class ZoneTests
+{
+    private static CinePosto.Web.Catalog.CinemaInfo Cinema(string city, double lat, double lon, string region = "umbria") =>
+        new($"cinema-{city}-{lat}", $"Cinema {city}", city, Latitude: lat, Longitude: lon, RegionSlug: region);
+
+    [Fact]
+    public void TheDefault_IsTheLargestCityOfTheRegion_EvenWithFewerCinemas()
+    {
+        CinePosto.Web.Catalog.CinemaInfo[] cinemas = [Cinema("Terni", 42.56, 12.64), Cinema("Terni", 42.57, 12.65), Cinema("Perugia", 43.11, 12.39)];
+
+        Assert.Equal("Perugia", Zone.DefaultCity(cinemas));
+    }
+
+    [Fact]
+    public void WithoutTheLargestCity_TheDefaultIsTheCityWithMostCinemas_ThenTheFirstName()
+    {
+        Assert.Equal("Terni", Zone.DefaultCity([Cinema("Foligno", 42.95, 12.7), Cinema("Terni", 42.56, 12.64), Cinema("Terni", 42.57, 12.65)]));
+        Assert.Equal("Foligno", Zone.DefaultCity([Cinema("Spoleto", 42.73, 12.74), Cinema("Foligno", 42.95, 12.7)]));
+    }
+
+    [Fact]
+    public void TheDefault_IsInTheRegionWithMostCinemas()
+    {
+        CinePosto.Web.Catalog.CinemaInfo[] cinemas = [Cinema("Perugia", 43.11, 12.39), Cinema("Arezzo", 43.46, 11.88, "toscana"), Cinema("Cortona", 43.27, 11.98, "toscana")];
+
+        Assert.Equal("Arezzo", Zone.DefaultCity(cinemas));
+    }
+
+    [Fact]
+    public void WithoutCinemas_ThereIsNoZone()
+    {
+        Assert.Equal(string.Empty, Zone.DefaultCity([]));
+        Assert.Null(Zone.NearestCity([], new CinePosto.Web.Catalog.GeoPoint(43.1, 12.4)));
+        Assert.Null(Zone.CenterOf([Cinema("Perugia", 43.11, 12.39)], string.Empty));
+    }
+
+    [Fact]
+    public void TheCentreOfACity_IsTheMiddleOfItsCinemas()
+    {
+        Assert.Equal(new CinePosto.Web.Catalog.GeoPoint(42.565, 12.645), Zone.CenterOf([Cinema("Terni", 42.56, 12.64), Cinema("Terni", 42.57, 12.65), Cinema("Perugia", 43.11, 12.39)], "Terni"));
+    }
+
+    [Fact]
+    public void NearMe_IsTheCityWhoseMiddleIsNearest()
+    {
+        CinePosto.Web.Catalog.CinemaInfo[] cinemas = [Cinema("Perugia", 43.11, 12.39), Cinema("Corciano", 43.13, 12.29), Cinema("Terni", 42.56, 12.64)];
+
+        Assert.Equal("Perugia", Zone.NearestCity(cinemas, new CinePosto.Web.Catalog.GeoPoint(43.1, 12.37)));
+        Assert.Equal("Corciano", Zone.NearestCity(cinemas, new CinePosto.Web.Catalog.GeoPoint(43.13, 12.31)));
+        Assert.Equal("Terni", Zone.NearestCity(cinemas, new CinePosto.Web.Catalog.GeoPoint(41.9, 12.5)));
+    }
+
+    [Fact]
+    public void Kilometres_AreAlongTheSurfaceOfTheEarth()
+    {
+        // Perugia to Terni, about 64 km as the crow flies.
+        double km = Zone.Kilometres(new CinePosto.Web.Catalog.GeoPoint(43.1107, 12.3908), new CinePosto.Web.Catalog.GeoPoint(42.5636, 12.6427));
+        Assert.InRange(km, 63, 65);
+        Assert.Equal(0, Zone.Kilometres(new CinePosto.Web.Catalog.GeoPoint(43.1, 12.4), new CinePosto.Web.Catalog.GeoPoint(43.1, 12.4)));
     }
 }

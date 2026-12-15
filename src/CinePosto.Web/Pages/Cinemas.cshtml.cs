@@ -259,7 +259,7 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     private void DescribePlace(CinemaInfo? place, bool hasProvince, bool hasCity)
     {
         // Without a place in the address, the chosen city says which region to open.
-        CinemaInfo? near = place ?? (NearMe || City.Length == 0 ? null : Cinemas.FirstOrDefault(c => string.Equals(c.City, City, StringComparison.Ordinal)));
+        CinemaInfo? near = place ?? (City.Length == 0 ? null : Cinemas.FirstOrDefault(c => string.Equals(c.City, City, StringComparison.Ordinal)));
         List<PlaceLink> crumbs = [new(T["cinemas.italy"], EverywhereUrl, Cinemas.Count, false)];
 
         if (place is not null)
@@ -286,11 +286,6 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
         {
             crumbs[0] = crumbs[0] with { Current = true };
             Heading = T["cinemas.titleAll"];
-        }
-        else if (NearMe)
-        {
-            crumbs.Add(new(T["topbar.nearMe"], ListPath, 0, true));
-            Heading = T["cinemas.titleNearMe"];
         }
         else
         {

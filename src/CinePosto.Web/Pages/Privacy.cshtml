@@ -1,0 +1,34 @@
+@page "/privacy-e-cookie"
+@model InfoModel
+@{
+    var t = Model.T;
+}
+<article class="container info-page">
+  <h1 class="page-title">@Model.Heading</h1>
+  <p class="info-draft" role="note">@t["privacy.draft"]</p>
+  <p class="info-lead">@t["privacy.lead"]</p>
+
+  <h2>@t["privacy.cookiesTitle"]</h2>
+  <p>@t["privacy.cookiesText"]</p>
+  <div class="info-table-wrap">
+    <table class="info-table">
+      <thead>
+        <tr><th scope="col">@t["privacy.colName"]</th><th scope="col">@t["privacy.colPurpose"]</th><th scope="col">@t["privacy.colDuration"]</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>cp_lang</code></th><td>@t["privacy.langPurpose"]</td><td>@t["privacy.oneYear"]</td></tr>
+        <tr><th scope="row"><code>cp_theme</code></th><td>@t["privacy.themePurpose"]</td><td>@t["privacy.oneYear"]</td></tr>
+        <tr><th scope="row"><code>cp_city</code></th><td>@t["privacy.cityPurpose"]</td><td>@t["privacy.oneYear"]</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>@t["privacy.positionTitle"]</h2>
+  <p>@t["privacy.positionText"]</p>
+
+  <h2>@t["privacy.mapTitle"]</h2>
+  <p>@t["privacy.mapText"]</p>
+
+  <h2>@t["privacy.thirdTitle"]</h2>
+  <p>@t["privacy.thirdText"]</p>
+</article>

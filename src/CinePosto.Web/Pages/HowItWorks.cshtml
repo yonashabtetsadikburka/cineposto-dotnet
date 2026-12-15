@@ -1,0 +1,21 @@
+@page "/come-funziona"
+@model InfoModel
+@{
+    var t = Model.T;
+}
+<article class="container info-page">
+  <h1 class="page-title">@Model.Heading</h1>
+  <p class="info-lead">@t["how.lead"]</p>
+
+  <h2>@t["how.zoneTitle"]</h2>
+  <p>@t["how.zoneText"]</p>
+  <p>@t["how.nearText"]</p>
+
+  <h2>@t["how.timesTitle"]</h2>
+  <p>@t["how.timesText"]</p>
+  <p>@t["how.ticketsText"]</p>
+
+  <h2>@t["how.updatesTitle"]</h2>
+  <p>@t["how.updatesText"]</p>
+  <p><a href="/informazioni-sui-dati">@t["info.dataTitle"]</a></p>
+</article>

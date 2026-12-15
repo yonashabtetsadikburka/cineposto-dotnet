@@ -23,7 +23,8 @@ public sealed class SiteSettingsTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, homeStatus);
         Assert.Contains("Programmazione non disponibile", homeBody);
         Assert.Equal(HttpStatusCode.OK, listStatus);
-        Assert.Contains("<option value=\"\" selected=\"selected\">Tutta l’Umbria</option>", listBody);
+        // Without the cities the header names the region, the only choice it has.
+        Assert.Contains("<option value=\"\" selected>Umbria</option>", listBody);
         Assert.Equal(HttpStatusCode.BadGateway, proxyStatus);
         Assert.Equal("{\"code\":\"api_unavailable\"}", proxyBody);
     }

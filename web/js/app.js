@@ -110,18 +110,46 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
 }).observe(header);
 
-// ---- Location: a city, or "near me". The select sends its form at once; the server remembers the choice. ----
-// "Near me" asks the browser for the position only when the visitor picks it, never on load. The server receives it
-// rounded and computes the distances.
+// ---- Location: a city, or "near me". The select sends its form at once; the server remembers the city. ----
+// "Near me" asks the browser for the position only when the visitor picks it, never on load, and only after a short
+// text says what it is for. The server receives it rounded, once, and keeps only the nearest city with cinemas.
 const citySelect = document.getElementById('citySelect');
 const nearForm = document.getElementById('nearForm');
 const locationStatus = document.getElementById('locationStatus');
+const nearConsent = document.getElementById('nearConsent');
+let nearReturn = null;
+let nearOpener = null;
 const NEAR_ME = '__vicino';
 let chosenLocation = citySelect.value;
 
 if ('geolocation' in navigator && !citySelect.querySelector(`option[value="${NEAR_ME}"]`)) {
   citySelect.prepend(new Option(citySelect.dataset.nearLabel, NEAR_ME));
 }
+
+// The text first; the browser asks for the position only after "Use my location".
+function offerPosition(returnTo, opener) {
+  nearReturn = returnTo;
+  nearOpener = opener;
+  locationStatus.textContent = '';
+  nearConsent.hidden = false;
+  nearConsent.querySelector('[data-near-confirm]').focus();
+}
+
+function closeConsent({ restore }) {
+  nearConsent.hidden = true;
+  if (restore) citySelect.value = chosenLocation;
+  (nearOpener && document.contains(nearOpener) ? nearOpener : citySelect).focus();
+}
+
+nearConsent.querySelector('[data-near-confirm]').addEventListener('click', () => {
+  if (nearReturn) nearForm.elements.ritorno.value = nearReturn;
+  closeConsent({ restore: false });
+  askPosition();
+});
+nearConsent.querySelector('[data-near-cancel]').addEventListener('click', () => closeConsent({ restore: true }));
+nearConsent.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.stopPropagation(); closeConsent({ restore: true }); }
+});
 
 function askPosition() {
   locationStatus.textContent = t('topbar.nearMeWorking');
@@ -140,16 +168,13 @@ function askPosition() {
 if ('geolocation' in navigator) {
   for (const button of document.querySelectorAll('[data-near-me]')) {
     button.hidden = false;
-    button.addEventListener('click', () => {
-      // The page comes back around the visitor, not to the place or the area it was showing.
-      nearForm.elements.ritorno.value = button.dataset.nearMe;
-      askPosition();
-    });
+    // The page comes back around the visitor, not to the place or the area it was showing.
+    button.addEventListener('click', () => offerPosition(button.dataset.nearMe, button));
   }
 }
 
 citySelect.addEventListener('change', () => {
-  if (citySelect.value === NEAR_ME) askPosition();
+  if (citySelect.value === NEAR_ME) offerPosition(null, citySelect);
   else citySelect.form.requestSubmit();
 });
 

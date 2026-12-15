@@ -257,6 +257,34 @@ svg.menu-icon-close,
 
 .location-status:not(:empty) { padding-top: 6px; padding-bottom: 10px; }
 
+/* Rows under the header bar: why we ask for the position, and the invitation of the first visit. */
+.near-consent,
+.zone-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-top: 8px;
+  padding-bottom: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.near-consent[hidden] { display: none; }
+
+.near-consent p,
+.zone-invite p { margin: 0; }
+
+.near-consent-actions,
+.zone-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.zone-invite-actions form { display: contents; }
+
 /* --- Menu of phones --- */
 .menu-panel {
   padding: 4px 16px 16px;
@@ -323,6 +351,24 @@ svg.menu-icon-close,
 .footer-brand .brand-logo { height: 28px; }
 
 .footer-tagline { color: var(--muted); }
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+/* Text links, with a target of 44px. */
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.footer-links a:hover,
+.footer-links a[aria-current="page"] { color: var(--ink); }
 
 .footer-credits {
   padding-top: 12px;

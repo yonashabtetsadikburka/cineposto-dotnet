@@ -79,11 +79,10 @@
             <span class="city-name" aria-hidden="true">@cityLabel</span>
             <svg class="icon city-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 9l6 6 6-6"/></svg>
             <select id="citySelect" name="citta" data-near-label="@t["topbar.nearMe"]">
-              @if (site.NearMe)
+              @if (site.Cities.Count == 0)
               {
-              <option value="@CinePosto.Web.Preferences.SitePreferences.NearMeValue" selected>@t["topbar.nearMe"]</option>
+              <option value="" selected>@t["topbar.allRegionShort"]</option>
               }
-              <option value="" selected="@(!site.NearMe && site.City.Length == 0)">@t["topbar.allRegion"]</option>
               @foreach (string city in site.Cities)
               {
               <option value="@city" selected="@(city == site.City)">@city</option>
@@ -93,7 +92,8 @@
           <noscript><button type="submit" class="control control-text">@t["topbar.citySubmit"]</button></noscript>
         </form>
 
-        <!-- "Near me": sent by the script only after the browser asked for consent and gave a position. -->
+        <!-- "Near me": sent by the script only after the visitor read why and the browser gave a position. The server keeps
+             only the nearest city. -->
         <form class="near-form" id="nearForm" method="post" action="/preferenze" hidden>
           <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
           <input type="hidden" name="lat" />
@@ -140,6 +140,29 @@
         </form>
       </div>
     </div>
+    <!-- Before the browser asks for the position, the visitor reads what it is for, and can say no. -->
+    <div class="near-consent container" id="nearConsent" hidden>
+      <p>@t["location.why"]</p>
+      <div class="near-consent-actions">
+        <button type="button" class="btn btn-small" data-near-confirm>@t["location.confirm"]</button>
+        <button type="button" class="btn btn-small btn-quiet" data-near-cancel>@t["location.cancel"]</button>
+      </div>
+    </div>
+    @if (!site.HasChosenCity && site.City.Length > 0)
+    {
+    <!-- First visit: the page shows the default city, and says so. Any choice removes this row. -->
+    <div class="zone-invite container" id="zoneInvite">
+      <p>@t.Format("location.invite", ("city", site.City))</p>
+      <div class="zone-invite-actions">
+        <label class="btn btn-small" for="citySelect">@t["location.choose"]</label>
+        <button type="button" class="btn btn-small" data-near-me="@site.ReturnUrl" hidden>@t["topbar.nearMe"]</button>
+        <form method="post" action="/preferenze">
+          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
+          <button type="submit" class="btn btn-small btn-quiet" name="citta" value="@site.City">@t.Format("location.keep", ("city", site.City))</button>
+        </form>
+      </div>
+    </div>
+    }
     <!-- Says what happened to "near me". Always in the page, so screen readers announce its changes. -->
     <p class="location-status container" id="locationStatus" role="status"></p>
   </header>
@@ -155,6 +178,12 @@
         <img class="brand-logo brand-logo-for-light" src="/assets/logo_header_light.svg" alt="CinePosto" width="1015" height="195" />
         <span class="footer-tagline">@t["footer.tagline"]</span>
       </div>
+      <nav class="footer-links" aria-label="@t["footer.linksLabel"]">
+        <a href="/come-funziona" aria-current="@Current("how")">@t["info.howTitle"]</a>
+        <a href="/segnala-un-errore" aria-current="@Current("report")">@t["info.reportTitle"]</a>
+        <a href="/informazioni-sui-dati" aria-current="@Current("data")">@t["info.dataTitle"]</a>
+        <a href="/privacy-e-cookie" aria-current="@Current("privacy")">@t["info.privacyTitle"]</a>
+      </nav>
     </div>
     <!-- The TMDB terms ask for this logo and this notice, in the words they give (in English). -->
     <div class="container footer-credits">

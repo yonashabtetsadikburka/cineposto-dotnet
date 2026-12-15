@@ -51,9 +51,9 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         Assert.DoesNotContain("role=\"group\" aria-label=\"Formato\"", body);
         Assert.Contains("<button type=\"submit\" class=\"chip\" name=\"lingua\" value=\"VO\" aria-pressed=\"false\">Originale</button>", body);
         Assert.Contains("<input type=\"hidden\" name=\"giorno\" value=\"2026-09-22\" />", body);
-        // Without a place there is no order by distance.
-        Assert.DoesNotContain("Vicino a te", body);
-        Assert.Contains("name=\"ordina\" value=\"orario\" aria-pressed=\"true\">Prossimo orario</button>", body);
+        // There is always a place, the default city at least: the first order is by distance.
+        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\">Vicino a te</button>", body);
+        Assert.Contains("name=\"ordina\" value=\"orario\" aria-pressed=\"false\">Prossimo orario</button>", body);
     }
 
     [Fact]
@@ -88,9 +88,9 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     }
 
     [Fact]
-    public async Task NearMe_OffersTheOrderByDistance_AndUsesIt()
+    public async Task AChosenCity_OrdersByDistanceFromIt()
     {
-        string body = await PageAsync(Path, "cp_pos=43.46%2C12.24");
+        string body = await PageAsync(Path, "cp_city=Citt%C3%A0%20di%20Castello");
 
         Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\">Vicino a te</button>", body);
         Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 0,0 km</p>", body);
