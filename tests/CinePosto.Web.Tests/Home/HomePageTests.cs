@@ -13,6 +13,17 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     private TestSite Site => fixture.Site;
 
     [Fact]
+    public async Task TheHero_LinksTheTrailerOnTheFilmPage_OnlyForAFilmThatHasOne()
+    {
+        string body = await HomeAsync("/");
+
+        // Nebbia sul Lago has a trailer, Il gatto del faro has none; no search on YouTube is offered any more.
+        Assert.Single(Regex.Matches(body, "class=\"cta cta-ghost\""));
+        Assert.Contains("<a class=\"cta cta-ghost\" href=\"/film/nebbia-sul-lago#trailer\">", body);
+        Assert.DoesNotContain("youtube.com", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheHero_IsTheFilmWithMostShowingsLeftInTheZone_WithItsCountdownAndNextTicket()
     {
         string body = await HomeAsync("/");

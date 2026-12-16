@@ -78,6 +78,18 @@ internal sealed class FilmEntity
     /// </summary>
     public string? CatalogueTitle { get; set; }
 
+    /// <summary>
+    /// The YouTube video id of the trailer found in TMDB (<see cref="Domain.Text.TrailerKey"/>). Checked again on every
+    /// update and deleted when TMDB has it no more, or when it was not confirmed for too long.
+    /// </summary>
+    public string? TrailerKey { get; set; }
+
+    /// <summary>The language of <see cref="TrailerKey"/>: <c>it</c> or <c>en</c>.</summary>
+    public string? TrailerLanguage { get; set; }
+
+    /// <summary>When TMDB last answered about the trailer (UTC), also when it had none. Null when never asked.</summary>
+    public DateTime? TrailerCheckedAtUtc { get; set; }
+
     public string? Description { get; set; }
 
     public string? Director { get; set; }

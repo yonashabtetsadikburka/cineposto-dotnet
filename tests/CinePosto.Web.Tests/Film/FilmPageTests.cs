@@ -27,6 +27,40 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     }
 
     [Fact]
+    public async Task TheTrailer_IsAButtonAndAClosedPanel_WithNothingFromYouTubeInThePage()
+    {
+        string body = await PageAsync(Path);
+
+        Assert.Contains("<button type=\"button\" class=\"film-action\" data-trailer-toggle aria-expanded=\"false\" aria-controls=\"trailer\" hidden>", body);
+        Assert.Contains($"<section class=\"trailer\" id=\"trailer\" aria-label=\"Trailer\" data-trailer=\"{TestSite.KnownTrailer}\" data-frame-title=\"Trailer di Nebbia sul Lago\" tabindex=\"-1\" hidden>", body);
+        Assert.Contains(">Riproduci il trailer</button>", body);
+        Assert.Contains("<p class=\"trailer-note\">Il video viene caricato da YouTube solo quando premi Riproduci.</p>", body);
+        Assert.Contains("<a href=\"https://www.youtube.com/t/terms\" target=\"_blank\" rel=\"noopener\">Termini di YouTube", body);
+        Assert.Contains("<a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener\">Privacy di Google", body);
+        Assert.Contains("<span>Trailer in italiano, da YouTube</span>", body);
+        Assert.Contains("data-trailer-close>Chiudi</button>", body);
+        // The player is put in by the script after "Riproduci": the page has no frame and no address of the player.
+        Assert.DoesNotContain("<iframe", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("youtube-nocookie", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("results?search_query", body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-an-id")]
+    [InlineData("dQw4w9WgXc\"")]
+    public async Task WithoutAValidTrailer_ThereIsNoButtonAndNoPanel(string key)
+    {
+        await using TestSite site = await TestSite.StartAsync(trailerKey: key);
+
+        (HttpStatusCode status, string body, _) = await site.GetAsync(Path);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.DoesNotContain("data-trailer", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"trailer\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheShowtimes_MarkOneNextTicket_KeepStartedOnesGrey_AndSayHowLongToTheNext()
     {
         string body = await PageAsync(Path);

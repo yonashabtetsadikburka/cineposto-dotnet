@@ -153,6 +153,12 @@ internal static class ScraperApp
                 await output.WriteLineAsync($"backdrops expired={expired}").ConfigureAwait(false);
             }
 
+            int trailersExpired = await store.ExpireTrailersAsync(clock.GetUtcNow() - TrailerEnricher.MaxAge, cancellationToken).ConfigureAwait(false);
+            if (trailersExpired > 0)
+            {
+                await output.WriteLineAsync($"trailers expired={trailersExpired}").ConfigureAwait(false);
+            }
+
             // Every cinema of the catalog is listed, also those that are not part of this run.
             int removed = await store.ListCinemasAsync(CinemaCatalog.All, ConnectorRegistry.WithoutShowtimes, cancellationToken).ConfigureAwait(false);
             await output.WriteLineAsync($"listed cinemas={CinemaCatalog.All.Count} showings_removed={removed}").ConfigureAwait(false);
@@ -184,6 +190,8 @@ internal static class ScraperApp
             {
                 IBackdropProvider backdrops = new TmdbBackdropProvider(httpClient, tmdbToken, tmdbOptions, clock);
                 await new BackdropEnricher(store, backdrops, clock, output).RunAsync(cancellationToken).ConfigureAwait(false);
+                ITrailerProvider trailers = new TmdbTrailerProvider(httpClient, tmdbToken, tmdbOptions, clock);
+                await new TrailerEnricher(store, trailers, clock, output).RunAsync(cancellationToken).ConfigureAwait(false);
             }
 
             return exitCode;

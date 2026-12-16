@@ -67,7 +67,11 @@
           {<img class="poster-art" data-poster src="@film.Poster" alt="@t.Format("film.posterAlt", ("title", film.Title))" />}
           else
           {@await Html.PartialAsync("_PosterPlaceholder", t["poster.missing"])}</span>
-      <a class="film-action" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=@Uri.EscapeDataString(film.Title + " trailer")"><svg class="icon icon-small" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>@t["film.watchTrailer"]</a>
+      @if (Model.TrailerKey is not null)
+      {
+      <!-- Shown by the script, which opens the player: without it there is no trailer. -->
+      <button type="button" class="film-action" data-trailer-toggle aria-expanded="false" aria-controls="trailer" hidden><svg class="icon icon-small" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>@t["film.watchTrailer"]</button>
+      }
       <!-- Shown by the script, which can share or copy the address. -->
       <button type="button" class="film-action film-action-quiet" data-share hidden>@t["film.share"]</button>
       <p class="share-status" role="status"></p>
@@ -78,6 +82,27 @@
       @if (Model.Meta.Length > 0)
       {
       <p class="film-meta-line">@Model.Meta</p>
+      }
+      @if (Model.TrailerKey is string trailerKey)
+      {
+      <!-- Nothing comes from YouTube until "Riproduci": then the script puts the privacy-enhanced player here. -->
+      <section class="trailer" id="trailer" aria-label="@t["home.trailer"]" data-trailer="@trailerKey" data-frame-title="@t.Format("film.trailerFrame", ("title", film.Title))" tabindex="-1" hidden>
+        <div class="trailer-screen">
+          @if (film.Poster is not null)
+          {
+          <img class="trailer-backdrop" src="@film.Poster" alt="" />
+          }
+          <div class="trailer-start" data-trailer-start>
+            <button type="button" class="btn trailer-play" data-trailer-play><svg class="icon icon-small" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>@t["film.playTrailer"]</button>
+            <p class="trailer-note">@t["film.trailerNote"]</p>
+            <p class="trailer-terms"><a href="@CinePosto.Web.Film.Trailer.YouTubeTerms" target="_blank" rel="noopener">@t["film.youtubeTerms"]<span class="sr-only">, @t["home.opensNewTab"]</span></a> · <a href="@CinePosto.Web.Film.Trailer.GooglePrivacy" target="_blank" rel="noopener">@t["film.googlePrivacy"]<span class="sr-only">, @t["home.opensNewTab"]</span></a></p>
+          </div>
+        </div>
+        <div class="trailer-bar">
+          <span>@Model.TrailerCaption</span>
+          <button type="button" class="btn trailer-close" data-trailer-close>@t["film.close"]</button>
+        </div>
+      </section>
       }
       @if (film.Description is not null)
       {

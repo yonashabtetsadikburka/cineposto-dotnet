@@ -48,6 +48,12 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
     /// <summary>The path of the page, without its query.</summary>
     public string FilmPath => $"/film/{Uri.EscapeDataString(Film.Slug)}";
 
+    /// <summary>The YouTube video id of the trailer; null hides the button.</summary>
+    public string? TrailerKey => Trailer.KeyOf(Film);
+
+    /// <summary>"Trailer in italiano, da YouTube" or "Trailer in inglese, da YouTube".</summary>
+    public string TrailerCaption => T[Film.TrailerLanguage == "it" ? "film.trailerItalian" : "film.trailerEnglish"];
+
     public async Task<IActionResult> OnGetAsync(
         string slug,
         string? giorno,

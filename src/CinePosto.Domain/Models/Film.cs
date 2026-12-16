@@ -38,4 +38,10 @@ public sealed record Film
 
     /// <summary>Genres, when available.</summary>
     public IReadOnlyList<string> Genres { get; init; } = [];
+
+    /// <summary>The YouTube video id of the trailer (<see cref="Text.TrailerKey"/>), when a catalogue has confirmed one.</summary>
+    public string? TrailerKey { get; init; }
+
+    /// <summary>The language of the trailer, <c>it</c> or <c>en</c>, with <see cref="TrailerKey"/>.</summary>
+    public string? TrailerLanguage { get; init; }
 }

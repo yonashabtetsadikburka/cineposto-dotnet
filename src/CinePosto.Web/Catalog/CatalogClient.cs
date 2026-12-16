@@ -103,7 +103,9 @@ public sealed record FilmInfo(
     int? DurationMinutes = null,
     IReadOnlyList<string>? Genres = null,
     string? Director = null,
-    string? OriginalTitle = null);
+    string? OriginalTitle = null,
+    string? TrailerKey = null,
+    string? TrailerLanguage = null);
 
 /// <summary>
 /// A showing as the Api sends it: one film, one cinema, one day, its start times (<c>HH:mm</c>) and what they share
