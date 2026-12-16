@@ -50,7 +50,7 @@ internal sealed class BackdropEnricher
             BackdropLookup lookup = await _provider.FindAsync(film.Title, cancellationToken).ConfigureAwait(false);
             if (lookup.Status is BackdropLookupStatus.Found or BackdropLookupStatus.NotFound)
             {
-                await _store.SaveBackdropAsync(film.Id, lookup.Url, lookup.PosterUrl, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+                await _store.SaveBackdropAsync(film.Id, lookup.Url, lookup.PosterUrl, lookup.Title, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
                 failuresInARow = 0;
                 if (lookup.Status == BackdropLookupStatus.Found)
                 {

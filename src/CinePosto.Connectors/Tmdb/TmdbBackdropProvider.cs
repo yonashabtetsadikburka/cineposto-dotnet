@@ -92,6 +92,13 @@ public sealed partial class TmdbBackdropProvider : IBackdropProvider
         string? poster = posterPath.ValueKind == JsonValueKind.String && posterPath.GetString() is { } p && PosterPath().IsMatch(p)
             ? _options.PosterUrl(p)
             : null;
+
+        // Not in the legacy code either: the title of the same result, in Italian, to write the title of the cinemas with
+        // its accents and capitals (TitleChoice).
+        JsonElement titleElement = Property(movie, "title");
+        string? catalogueTitle = titleElement.ValueKind == JsonValueKind.String && titleElement.GetString() is { } t && t.Trim().Length is > 0 and <= MaxTitleLength
+            ? t.Trim()
+            : null;
         if (IsTruthy(id))
         {
             try
@@ -99,7 +106,7 @@ public sealed partial class TmdbBackdropProvider : IBackdropProvider
                 string? picked = await PickImageAsync(IdText(id), cancellationToken).ConfigureAwait(false);
                 if (picked is not null)
                 {
-                    return new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(picked), PosterUrl: poster);
+                    return new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(picked), PosterUrl: poster, Title: catalogueTitle);
                 }
             }
             catch (Exception ex) when (IsTruthy(path)
@@ -112,8 +119,8 @@ public sealed partial class TmdbBackdropProvider : IBackdropProvider
         }
 
         return IsTruthy(path)
-            ? new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(TextOf(path, "backdrop_path")), PosterUrl: poster)
-            : new BackdropLookup(BackdropLookupStatus.NotFound, PosterUrl: poster);
+            ? new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(TextOf(path, "backdrop_path")), PosterUrl: poster, Title: catalogueTitle)
+            : new BackdropLookup(BackdropLookupStatus.NotFound, PosterUrl: poster, Title: catalogueTitle);
     }
 
     // The widest image, then the best voted, then the first. Images with a language other than English are used only
@@ -145,6 +152,9 @@ public sealed partial class TmdbBackdropProvider : IBackdropProvider
         JsonElement filePath = Property(best, "file_path");
         return IsTruthy(filePath) ? TextOf(filePath, "file_path") : null;
     }
+
+    // A longer title is not a title.
+    private const int MaxTitleLength = 300;
 
     // The path of an image file of the API, as "/7TuK5ltI7fdjHz5XsbkbnzFcU7Z.jpg": nothing else is put in an address.
     [GeneratedRegex(@"^/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$", RegexOptions.CultureInvariant)]

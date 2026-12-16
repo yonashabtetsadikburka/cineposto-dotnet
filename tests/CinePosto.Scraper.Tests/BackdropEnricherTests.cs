@@ -86,7 +86,7 @@ public sealed class BackdropEnricherTests
         public Task<IReadOnlyList<Film>> GetFilmsNeedingBackdropAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Film>>(
             Enumerable.Range(1, films).Select(id => new Film { Id = id, Title = $"Film {id}", TitleNormalized = $"Film {id}" }).ToList());
 
-        public Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, DateTimeOffset madeAt, CancellationToken cancellationToken)
+        public Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, string? catalogueTitle, DateTimeOffset madeAt, CancellationToken cancellationToken)
         {
             Saved.Add((filmId, backdropUrl));
             Posters.Add(posterUrl);

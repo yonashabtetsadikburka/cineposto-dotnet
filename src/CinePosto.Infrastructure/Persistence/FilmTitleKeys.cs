@@ -101,6 +101,7 @@ internal static class FilmTitleKeys
                     kept.Backdrop = film.Backdrop;
                     kept.BackdropFetchedAtUtc = film.BackdropFetchedAtUtc;
                     kept.CataloguePoster = film.CataloguePoster;
+                    kept.CatalogueTitle = film.CatalogueTitle;
                 }
 
                 kept.Description ??= film.Description;

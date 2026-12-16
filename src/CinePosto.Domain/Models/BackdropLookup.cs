@@ -18,6 +18,7 @@ public enum BackdropLookupStatus
 
 /// <summary>
 /// The result of looking a film up. Only <see cref="BackdropLookupStatus.Found"/> has the address of a backdrop; a
-/// poster can come with <see cref="BackdropLookupStatus.Found"/> and <see cref="BackdropLookupStatus.NotFound"/>.
+/// poster and a title (in the language of the search) can come with <see cref="BackdropLookupStatus.Found"/> and
+/// <see cref="BackdropLookupStatus.NotFound"/>.
 /// </summary>
-public sealed record BackdropLookup(BackdropLookupStatus Status, string? Url = null, string? FailureType = null, string? PosterUrl = null);
+public sealed record BackdropLookup(BackdropLookupStatus Status, string? Url = null, string? FailureType = null, string? PosterUrl = null, string? Title = null);
