@@ -109,6 +109,10 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
             FilmCount = cards.Count;
             Cards = [.. cards.Take(HomeModel.GridLimit)];
             IReadOnlyList<ProgrammeEntry> everywhere = HomeModel.DayProgramme(showings, films, cinemas, Date);
+            RegionFilmCount = everywhere.Select(e => e.Film.Id).Distinct().Count();
+            _regionCinemas = everywhere
+                .GroupBy(e => e.Film.Id)
+                .ToDictionary(g => g.Key, g => g.SelectMany(e => e.Rows).Select(r => r.Cinema.Slug).Distinct(StringComparer.Ordinal).Count());
             NearbyCinemas = HomeModel.Nearby(cinemas, everywhere, Followed, Date, Now, Culture);
 
             HashSet<string> inZone = [.. zone.Select(c => c.Slug)];
@@ -149,6 +153,18 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
 
     /// <summary>"A Perugia e dintorni, entro 30 km".</summary>
     public string ZoneText => T.Format("home.zone", ("city", City), ("km", HomeModel.ZoneKm));
+
+    // How many cinemas of the region show each film on the day shown, as the page of the film counts them.
+    private Dictionary<int, int> _regionCinemas = [];
+
+    /// <summary>How many films the whole region has on the day shown.</summary>
+    public int RegionFilmCount { get; private set; }
+
+    /// <summary>"15 film entro 30 km da Perugia": the count of the grid with its area.</summary>
+    public string FilmCountText => T.Format("home.filmCountWithin", ("count", FilmCount), ("km", HomeModel.ZoneKm), ("city", City));
+
+    /// <summary>"Tutti i 22 film in Umbria", the link to the page of the films of the day.</summary>
+    public string AllFilmsText => RegionFilmCount > 0 ? T.Format("home.allFilmsRegion", ("count", RegionFilmCount)) : T["home.allFilms"];
 
     /// <summary>"Tra 43 minuti", or "Inizia ora".</summary>
     public string SoonText(SoonCard card) => card.Minutes == 0 ? T["home.soonNow"] : T.Format("home.soonIn", ("count", card.Minutes));
@@ -204,12 +220,36 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     };
 
     /// <summary>"Genre, N minutes, in N cinemas", without the parts that are not known.</summary>
-    public string HeroMeta(HeroSlide slide) => string.Join(", ", new[]
+    // "in 3 cinema entro 30 km" when the zone has all the cinemas of the film, "in 4 cinema, 3 entro 30 km" when the
+    // region has more: the first number is always the one of the page of the film.
+    private string CinemasText(HeroSlide slide)
     {
-        slide.Film.Genres?.FirstOrDefault(),
-        slide.Film.DurationMinutes is int minutes ? T.Format("home.heroMinutes", ("count", minutes)) : null,
-        T.Format("home.inCinemas", ("count", slide.CinemaCount)),
-    }.Where(p => !string.IsNullOrEmpty(p)));
+        int region = Math.Max(_regionCinemas.GetValueOrDefault(slide.Film.Id), slide.CinemaCount);
+        string km = HomeModel.ZoneKm.ToString("0", Culture);
+        if (!ZoneHasFilms)
+        {
+            return T.Format("home.inCinemasRegion", ("count", region));
+        }
+
+        return region > slide.CinemaCount
+            ? T.Format("home.inCinemasOfWhichWithin", ("count", region), ("within", slide.CinemaCount), ("km", km))
+            : T.Format("home.inCinemasWithin", ("count", slide.CinemaCount), ("km", km));
+    }
+
+    /// <summary>
+    /// "Azione, 150 minuti, in 3 cinema entro 30 km": the genre with a capital letter, and the number of cinemas with the
+    /// area it counts, the zone or, when the zone has no film, the whole region, as the page of the film counts them.
+    /// </summary>
+    public string HeroMeta(HeroSlide slide)
+    {
+        string meta = string.Join(", ", new[]
+        {
+            slide.Film.Genres?.FirstOrDefault(),
+            slide.Film.DurationMinutes is int minutes ? T.Format("home.heroMinutes", ("count", minutes)) : null,
+            CinemasText(slide),
+        }.Where(p => !string.IsNullOrEmpty(p)));
+        return meta.Length > 0 ? char.ToUpper(meta[0], Culture) + meta[1..] : meta;
+    }
 
     /// <summary>"N min, in N cinemas" of a card of the grid.</summary>
     public string CardMeta(GridCard card) => string.Join(", ", new[]

@@ -42,10 +42,10 @@
   <div class="film-layout">
     <!-- From 960px the poster stays in view while the showtimes scroll. -->
     <aside class="film-side">
-      @if (film.Poster is not null)
-      {
-      <span class="poster-frame film-poster"><img class="poster-art" data-poster src="@film.Poster" alt="@t.Format("film.posterAlt", ("title", film.Title))" data-initial="@film.Title[..1]" /></span>
-      }
+      <span class="poster-frame film-poster">@if (film.Poster is not null)
+          {<img class="poster-art" data-poster src="@film.Poster" alt="@t.Format("film.posterAlt", ("title", film.Title))" />}
+          else
+          {@await Html.PartialAsync("_PosterPlaceholder", t["poster.missing"])}</span>
       <a class="film-action" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=@Uri.EscapeDataString(film.Title + " trailer")"><svg class="icon icon-small" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>@t["film.watchTrailer"]</a>
       <!-- Shown by the script, which can share or copy the address. -->
       <button type="button" class="film-action film-action-quiet" data-share hidden>@t["film.share"]</button>
@@ -181,10 +181,7 @@
       @foreach (var other in Model.OtherFilms)
       {
       <a class="other-film" href="/film/@Uri.EscapeDataString(other.Slug)">
-        <span class="poster-frame">@if (other.Poster is not null)
-            {<img class="poster-art" data-poster src="@other.Poster" alt="" data-initial="@other.Title[..1]" loading="lazy" />}
-            else
-            {<span class="poster-art placeholder" aria-hidden="true">@other.Title[..1]</span>}</span>
+        <span class="poster-frame">@await Html.PartialAsync("_Poster", Model.PosterOf(other.Poster))</span>
         <span class="other-film-title">@other.Title</span>
       </a>
       }

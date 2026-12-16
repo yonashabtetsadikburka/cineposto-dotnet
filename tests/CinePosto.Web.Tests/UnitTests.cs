@@ -125,7 +125,6 @@ public sealed class PositionTests
 
 public sealed class DisplayTitleTests
 {
-    // The cases of web/tests/home.test.mjs: the server and the scripts write a title the same way.
     [Theory]
     [InlineData("SE DOMANI NON TORNO", "Se domani non torno")]
     [InlineData("L'AMORE È CIECO", "L'amore è cieco")]
@@ -138,6 +137,12 @@ public sealed class DisplayTitleTests
     [InlineData("Wild Horse Nine", "Wild Horse Nine")]
     [InlineData("M", "M")]
     [InlineData("", "")]
+    [InlineData("il gatto del faro", "Il gatto del faro")]
+    [InlineData("rocky iv", "Rocky IV")]
+    [InlineData("godzilla 3d - la fine", "Godzilla 3D - La fine")]
+    [InlineData("perfect days", "Perfect days")]
+    [InlineData("m", "m")]
+    [InlineData("2046", "2046")]
     public void Of_WritesCapitalTitlesInSentenceCase_AndLeavesTheOthers(string title, string expected)
     {
         Assert.Equal(expected, DisplayTitle.Of(title));

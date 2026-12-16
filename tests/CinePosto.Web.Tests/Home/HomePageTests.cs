@@ -19,7 +19,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
 
         Assert.Contains("<h1 class=\"hero-title\">Nebbia sul Lago</h1>", body);
         // Cinema Castello is 42 km from Perugia, outside the zone of 30 km.
-        Assert.Contains("<p class=\"hero-meta\">Giallo, 100 minuti, in 1 cinema</p>", body);
+        Assert.Contains("<p class=\"hero-meta\">Giallo, 100 minuti, in 2 cinema, 1 entro 30 km</p>", body);
         Assert.Matches(Sentence("hero-lead is-countdown", "Prossimo spettacolo tra 43 minuti, UCI Cinemas Perugia"), body);
         Assert.Contains("aria-label=\"15:20, italiano, 3D, Sala 1, prossimo spettacolo\"", body);
         Assert.Contains("class=\"ticket is-next\" href=\"/cinema/uci-perugia?giorno=2026-09-22#film-nebbia-sul-lago\"", body);
@@ -38,7 +38,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<h2 id=\"filmsTitle\">In sala oggi, martedì 22 settembre</h2>", films);
         Assert.Contains("<p class=\"section-sub\">A Perugia e dintorni, entro 30 km</p>", films);
         Assert.Contains("Orari aggiornati oggi alle 03:00 dai siti dei cinema.", films);
-        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film</p>", films);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film entro 30 km da Perugia</p>", films);
         Assert.Contains("name=\"fascia\" value=\"tutti\" aria-pressed=\"true\">Tutti</button>", films);
         Assert.Contains("name=\"fascia\" value=\"pomeriggio\" aria-pressed=\"false\">Pomeriggio</button>", films);
         Assert.Contains("name=\"fascia\" value=\"sera\" aria-pressed=\"false\">Sera</button>", films);
@@ -59,7 +59,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         string films = Section(body, "section-films");
 
         Assert.Contains("name=\"fascia\" value=\"sera\" aria-pressed=\"true\">Sera</button>", films);
-        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">1 film</p>", films);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">1 film entro 30 km da Perugia</p>", films);
         Assert.Contains("data-time=\"21:00\"", films);
         Assert.DoesNotContain("data-time=\"15:20\"", films);
         Assert.DoesNotContain("Il gatto del faro</a>", films);
@@ -71,7 +71,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     {
         string films = Section(await HomeAsync("/?fascia=originale"), "section-films");
 
-        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">0 film</p>", films);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">0 film entro 30 km da Perugia</p>", films);
         Assert.Contains("Nessun film con il filtro «Lingua originale».", films);
         Assert.Contains("<a class=\"btn\" href=\"/\">Mostra tutti i film</a>", films);
         Assert.DoesNotContain("class=\"film-grid\"", films);
@@ -83,7 +83,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         string films = Section(await HomeAsync("/?fascia=notte"), "section-films");
 
         Assert.Contains("name=\"fascia\" value=\"tutti\" aria-pressed=\"true\"", films);
-        Assert.Contains(">2 film</p>", films);
+        Assert.Contains(">2 film entro 30 km da Perugia</p>", films);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<p class=\"soon-countdown\" data-soon=\"15:20\">Tra 43 minuti</p>", soon);
         Assert.Contains("<p class=\"soon-countdown\" data-soon=\"16:00\">Tra 83 minuti</p>", soon);
         Assert.True(soon.IndexOf("data-soon=\"15:20\"", StringComparison.Ordinal) < soon.IndexOf("data-soon=\"16:00\"", StringComparison.Ordinal));
-        Assert.Contains("<p class=\"film-meta\">UCI Cinemas Perugia, a 0,0 km</p>", soon);
+        Assert.Contains("<p class=\"film-meta\">UCI Cinemas Perugia, nella tua città</p>", soon);
         Assert.Contains("class=\"ticket is-next\" href=\"/cinema/uci-perugia?giorno=2026-09-22#film-il-gatto-del-faro\"", soon);
     }
 
@@ -115,7 +115,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<h2 id=\"nearbyTitle\">Cinema vicino a te</h2>", nearby);
         Assert.Contains("<a class=\"text-link\" href=\"/cinema\">Vedi tutti i cinema</a>", nearby);
         Assert.True(nearby.IndexOf("UCI Cinemas Perugia</a></h3>", StringComparison.Ordinal) < nearby.IndexOf("Cinema Castello</a></h3>", StringComparison.Ordinal));
-        Assert.Contains("<p class=\"film-cinema-sub\">Perugia, a 0,0 km</p>", nearby);
+        Assert.Contains("<p class=\"film-cinema-sub\">Perugia, nella tua città</p>", nearby);
         Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 42 km</p>", nearby);
         Assert.Contains("<p class=\"cinema-tile-today\">Oggi 2 film, il prossimo alle 15:20</p>", nearby);
         Assert.Contains("<input type=\"hidden\" name=\"ritorno\" value=\"/#cinema-vicini\" />", nearby);
@@ -192,7 +192,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Città di Castello</span>", body);
         Assert.Matches(Sentence("hero-lead", "Prossimo spettacolo alle 18:00, Cinema Castello"), body);
         Assert.Contains("<p class=\"section-sub\">A Città di Castello e dintorni, entro 30 km</p>", body);
-        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 0,0 km</p>", body);
+        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, nella tua città</p>", body);
         Assert.Contains("<p class=\"film-cinema-sub\">Perugia, a 42 km</p>", body);
     }
 

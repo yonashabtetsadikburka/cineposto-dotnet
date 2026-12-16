@@ -117,9 +117,11 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
         _ => TicketBase(ticket),
     };
 
-    /// <summary>The distance as the cards write it: one decimal under 10 km, whole kilometres above.</summary>
-    public string Distance(double km) =>
-        T.Format("home.distance", ("km", km < 10 ? km.ToString("0.0", Culture) : Math.Round(km).ToString("0", Culture)));
+    /// <summary>The model of the partial <c>_Poster</c> for a poster, or for none.</summary>
+    public PosterView PosterOf(string? src) => new(src, T["poster.missing"]);
+
+    /// <summary>The distance as every page writes it (<see cref="DistanceText"/>).</summary>
+    public string Distance(double km) => DistanceText.Of(km, T, Culture);
 
     /// <summary>A title of the form "Page — CinePosto".</summary>
     protected string PageTitle(string page) => T.Format("page.titleFormat", ("page", page));

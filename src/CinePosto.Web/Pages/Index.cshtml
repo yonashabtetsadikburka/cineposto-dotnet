@@ -19,18 +19,7 @@
             {<span class="ticket-mark" aria-hidden="true">@marks</span>}</a>
     }
 
-    void Poster(CinePosto.Web.Catalog.FilmInfo film, string className)
-    {
-        string initial = film.Title.Length > 0 ? film.Title[..1] : "?";
-        if (film.Poster is not null)
-        {
-            <img class="poster-art @className" data-poster src="@film.Poster" alt="" data-initial="@initial" loading="lazy" />
-        }
-        else
-        {
-            <span class="poster-art placeholder @className" aria-hidden="true">@initial</span>
-        }
-    }
+
 }
 <div id="view" class="home" data-date="@Model.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">
   @if (Model.Slides.Count == 0)
@@ -155,7 +144,7 @@
       @foreach (SoonCard card in Model.Soon)
       {
       <article class="soon-card">
-        <a class="thumb poster-frame" href="@IndexModel.FilmUrl(card.Film)" tabindex="-1" aria-hidden="true">@{ Poster(card.Film, ""); }</a>
+        <a class="thumb poster-frame" href="@IndexModel.FilmUrl(card.Film)" tabindex="-1" aria-hidden="true">@await Html.PartialAsync("_Poster", Model.PosterOf(card.Film.Poster))</a>
         <div class="soon-info">
           <p class="soon-countdown" data-soon="@card.Ticket.Time">@Model.SoonText(card)</p>
           <h3 class="soon-title"><a href="@IndexModel.FilmUrl(card.Film)">@card.Film.Title</a></h3>
@@ -174,7 +163,7 @@
   <section class="container section-films" aria-labelledby="filmsTitle">
     <div class="section-title">
       <h2 id="filmsTitle">@t.Format("home.inTheaters", ("day", Model.DayInline))</h2>
-      <a class="text-link" href="/film">@t["home.allFilms"]</a>
+      <a class="text-link" href="@Model.FilmsUrl">@Model.AllFilmsText</a>
     </div>
     <p class="section-sub">@Model.ZoneText</p>
     @if (Model.ZoneHasFilms)
@@ -190,9 +179,11 @@
       <button type="submit" class="chip" name="fascia" value="@value" aria-pressed="@(Model.Band == band ? "true" : "false")">@Model.BandName(band)</button>
       }
     </form>
-    <p class="films-count" aria-live="polite">@t.Format("home.filmCount", ("count", Model.FilmCount))</p>
+    <p class="films-count" aria-live="polite">@Model.FilmCountText</p>
     }
-    <p class="legend">@t["home.legend"]@if (Model.UpdatedAt is (DateOnly updatedDay, string updatedTime))
+    <p class="legend"><span class="legend-key"><span class="legend-swatch is-next" aria-hidden="true"></span>@t["home.legendNext"]</span>
+      <span class="legend-key"><span class="legend-swatch" aria-hidden="true"></span>@t["home.legendLater"]</span>
+      <span>@t["home.legendStarted"]</span>@if (Model.UpdatedAt is (DateOnly updatedDay, string updatedTime))
         {<text> </text>@(updatedDay == Model.Now.Date
             ? t.Format("home.updatedToday", ("time", updatedTime))
             : t.Format("home.updatedOn", ("date", Model.DayMonth(updatedDay)), ("time", updatedTime)))}</p>
@@ -223,7 +214,7 @@
       {
       <article class="film">
         <div class="film-art">
-          <a class="poster-frame" href="@IndexModel.FilmUrl(card.Film)" tabindex="-1" aria-hidden="true">@{ Poster(card.Film, ""); }</a>
+          <a class="poster-frame" href="@IndexModel.FilmUrl(card.Film)" tabindex="-1" aria-hidden="true">@await Html.PartialAsync("_Poster", Model.PosterOf(card.Film.Poster))</a>
           @if (card.AllOriginal)
           {
           <span class="vo-chip">@t["home.vo"]</span>
@@ -255,7 +246,7 @@
     </div>
     @if (Model.FilmCount > Model.Cards.Count)
     {
-    <p class="section-more"><a class="btn" href="@Model.FilmsUrl">@t["home.allFilms"]</a></p>
+    <p class="section-more"><a class="btn" href="@Model.FilmsUrl">@Model.AllFilmsText</a></p>
     }
     }
   </section>

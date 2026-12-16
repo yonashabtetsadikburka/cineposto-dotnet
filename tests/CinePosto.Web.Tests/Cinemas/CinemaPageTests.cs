@@ -26,7 +26,7 @@ public sealed partial class CinemaPageTests(SiteFixture fixture) : IClassFixture
         Assert.Contains("<span aria-current=\"page\">UCI Cinemas Perugia</span>", body);
         Assert.Contains("<h1 class=\"cinema-page-title\">UCI Cinemas Perugia</h1>", body);
         Assert.Contains("<img src=\"/assets/uci.png\"", body);
-        Assert.Contains("<p>Perugia, a 0,0 km</p>", body);
+        Assert.Contains("<p>Perugia, nella tua città</p>", body);
         Assert.Contains("<a class=\"text-link small-link\" href=\"https://ucicinemas.it\" target=\"_blank\" rel=\"noopener\">Biglietti sul sito del cinema</a>", body);
         Assert.Contains("name=\"segui\" value=\"uci-perugia\" aria-pressed=\"false\">Segui</button>", body);
         // No script draws the content any more.

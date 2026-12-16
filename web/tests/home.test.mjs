@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ticketStates, heroLead, minutesOf, splitTimes, rotates, soonMinutes, ROTATION_MS } from '../js/home.js';
-import { fitsCover } from '../js/poster.js';
+import { isUpright } from '../js/poster.js';
 
 const TODAY = '2026-11-28';
 const TOMORROW = '2026-11-29';
@@ -56,12 +56,11 @@ test('a card of "Tra poco" counts the minutes to its time and goes once it has s
   assert.equal(soonMinutes('14:36', now), null);
 });
 
-test('a poster is cropped only within 10% of 2:3', () => {
-  assert.equal(fitsCover(200, 300), true);
-  assert.equal(fitsCover(220, 300), true); // 0.733, 10% wider
-  assert.equal(fitsCover(180, 300), true); // 0.6, 10% narrower
-  assert.equal(fitsCover(225, 300), false);
-  assert.equal(fitsCover(175, 300), false);
-  assert.equal(fitsCover(300, 300), false);
-  assert.equal(fitsCover(0, 0), false);
+test('a poster fills its frame only when it is upright; any other shape becomes the placeholder', () => {
+  assert.equal(isUpright(200, 300), true);
+  assert.equal(isUpright(260, 300), true);
+  assert.equal(isUpright(360, 530), true);
+  assert.equal(isUpright(300, 300), false);
+  assert.equal(isUpright(1024, 576), false);
+  assert.equal(isUpright(0, 0), false);
 });

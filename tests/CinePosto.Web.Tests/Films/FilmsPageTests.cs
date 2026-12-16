@@ -19,7 +19,7 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         string body = await PageAsync("/film");
 
         Assert.Contains("<h1 class=\"films-heading\">Film in sala oggi, martedì 22 settembre</h1>", body);
-        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film</p>", body);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film in tutta l’Umbria</p>", body);
         // By title; capital letters are written as a sentence.
         Assert.Equal(["Il gatto del faro", "Nebbia sul Lago"], CardTitles(body));
         Assert.Contains("<a class=\"card\" href=\"/film/nebbia-sul-lago\">", body);

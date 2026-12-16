@@ -158,29 +158,40 @@
   text-decoration: underline;
 }
 
-/* --- Posters: whole by default, cropped only when nearly 2:3 (js/poster.js) --- */
+/* --- Posters: an upright image fills the 2:3 frame; anything else is the placeholder (js/poster.js) --- */
 .poster-frame {
   display: block;
   overflow: hidden;
   aspect-ratio: 2 / 3;
   background: var(--surf2);
+  container-type: inline-size;
 }
 
 .poster-art {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
-
-.poster-art.fit-cover { object-fit: cover; }
 
 .poster-art.placeholder {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  padding: 8px;
   color: var(--muted);
-  font-size: 32px;
-  font-weight: 700;
+  text-align: center;
+}
+
+.placeholder-icon { width: 32px; height: 32px; flex: none; }
+.placeholder-text { font-size: 12px; line-height: 1.3; }
+
+/* In a thumbnail there is room for the icon only. */
+@container (max-width: 90px) {
+  .placeholder-icon { width: 24px; height: 24px; }
+  .placeholder-text { display: none; }
 }
 
 /* --- Film card of the Films page (one link) --- */

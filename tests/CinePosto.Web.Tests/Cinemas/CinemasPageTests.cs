@@ -33,7 +33,7 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     {
         string body = await PageAsync("/cinema", InPerugia);
 
-        Assert.Contains("<p class=\"cinema-tile-place\">Perugia, a 0,0 km</p>", body);
+        Assert.Contains("<p class=\"cinema-tile-place\">Perugia, nella tua città</p>", body);
         Assert.Contains("<p class=\"film-cinema-sub\">Viale Centova, 1/D</p>", body);
         Assert.Contains("<p class=\"cinema-tile-today\">Oggi 2 film, il prossimo alle 15:20</p>", body);
         Assert.Contains("<p class=\"film-cinema-sub\">UCI</p>", body);

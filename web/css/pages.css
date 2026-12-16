@@ -200,9 +200,9 @@
 
 .day-scroll {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin-inline: -8px;
-  padding: 10px 8px;
+  padding: 6px 8px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scroll-padding-inline: 8px;
@@ -211,15 +211,16 @@
 
 .day-scroll::-webkit-scrollbar { display: none; }
 
+/* On phones a day is one row of 44px, "Mer 16", so that the header and the day bar take little of the screen. */
 .day {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 74px;
-  height: 62px;
+  gap: 6px;
+  min-width: 64px;
+  height: 44px;
   padding: 0 12px;
   border: 1.5px solid var(--line);
   border-radius: 14px;
@@ -240,7 +241,7 @@
 
 .day-number {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 18px;
   line-height: 1;
 }
 
@@ -268,10 +269,32 @@
 .section-title .text-link { font-size: 17px; }
 
 .legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
   max-width: 80ch;
   margin: 8px 0 24px;
   color: var(--muted);
 }
+
+/* The two kinds of ticket, each with its name: the colour is never the only sign. */
+.legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.legend-swatch {
+  width: 22px;
+  height: 14px;
+  flex: none;
+  border: 2px solid var(--redline);
+  border-radius: 3px;
+}
+
+.legend-swatch.is-next { border-color: var(--red); background: var(--red); }
 
 /* Two columns on phones. */
 .film-grid {
@@ -383,7 +406,7 @@
 
 /* ===== HOME: cinemas near you ===== */
 /* Back from "Segui", the title lands below the header and the day bar, which both stick. */
-.section-nearby { padding-top: 56px; scroll-margin-top: calc(var(--header-height, 0px) + 72px); }
+.section-nearby { padding-top: 56px; }
 .section-nearby .section-title { margin-bottom: 16px; }
 
 .nearby-cards {

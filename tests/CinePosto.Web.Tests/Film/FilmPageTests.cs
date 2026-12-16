@@ -105,7 +105,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         string body = await PageAsync(Path, "cp_city=Citt%C3%A0%20di%20Castello");
 
         Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\">Vicino a te</button>", body);
-        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 0,0 km</p>", body);
+        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, nella tua città</p>", body);
         Assert.True(body.IndexOf("Cinema Castello</a></h3>", StringComparison.Ordinal) < body.IndexOf("UCI Cinemas Perugia</a></h3>", StringComparison.Ordinal));
     }
 
