@@ -222,6 +222,17 @@ Notes:
   A cinema that asks to be removed loses its connector and joins the listed
   cinemas, and the next run deletes its showtimes. Section 9 of
   `docs/01-analysis/requirements.md` records the checks and the decision.
+- **Failed requests are tried again in live mode** (NFR-04): up to 3
+  attempts, waiting 2 and then 4 seconds, only for reads that failed for a
+  passing reason (a network error, a timeout, or a status 408, 500, 502, 503 or
+  504). `SCRAPER_HTTP_TIMEOUT_SECONDS` is the timeout of each attempt. A site
+  that refuses a request (401, 403 or 429) gets no other request for the rest of
+  the run. The cinemas that failed without any film are run once more, 5 minutes
+  after the first pass, so a live run that has failures lasts at least 5 minutes
+  longer. The Space is never retried (requirements, section 9).
+- **Failures are kept in the `scrape_failures` table** (FR-11): the cinema, when,
+  the pass, the phase, the type of error, the address and a detail. They are
+  deleted after 90 days.
 - **Every cinema of the catalog is listed after a run**, also those that were
   not scraped. A cinema whose showtimes were never collected says "Orari sul
   sito del cinema" instead of "nothing today". A public database must start

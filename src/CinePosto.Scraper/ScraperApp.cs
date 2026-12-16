@@ -26,6 +26,12 @@ internal static class ScraperApp
     public const int ExitDatabase = 3;
     public const int ExitCancelled = 130;
 
+    /// <summary>Wait before the second pass of the live mode, which runs again the cinemas that failed (NFR-04).</summary>
+    internal static readonly TimeSpan SecondPassDelay = TimeSpan.FromMinutes(5);
+
+    /// <summary>How long the failures of the scraper are kept (FR-11).</summary>
+    internal static readonly TimeSpan FailureLogRetention = TimeSpan.FromDays(90);
+
     // In fixtures mode nothing is sent anywhere: the token is a placeholder, and the images point to an address that
     // does not exist, so that the web page does not contact TMDB either.
     private const string FixtureTmdbToken = "fixtures-need-no-token";
@@ -55,6 +61,8 @@ internal static class ScraperApp
 
         ScrapeWindow window;
         HttpMessageHandler handler;
+        RetryHandler? retries = null;
+        TimeSpan secondPassDelay = TimeSpan.Zero;
         if (settings!.Mode == ScraperMode.Fixtures)
         {
             FixtureCase fixture;
@@ -104,10 +112,15 @@ internal static class ScraperApp
             }
 
             window = ScrapeWindow.ForNow(clock, zone);
-            handler = CreateLiveHandler();
+
+            // Each attempt has the timeout of the settings, so the client itself has none.
+            retries = new RetryHandler(
+                CreateLiveHandler(), settings.HttpTimeout, clock, NoRetryHosts(theSpaceCorciano, theSpaceTerni));
+            handler = retries;
+            secondPassDelay = SecondPassDelay;
         }
 
-        using HttpClient httpClient = new(handler) { Timeout = settings.HttpTimeout };
+        using HttpClient httpClient = new(handler) { Timeout = retries is null ? settings.HttpTimeout : Timeout.InfiniteTimeSpan };
         try
         {
             httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(settings.UserAgent);
@@ -146,10 +159,21 @@ internal static class ScraperApp
 
             PosterSizeEnricher posters = new(
                 store, new ImageSizeReader(httpClient, settings.Mode == ScraperMode.Fixtures ? TimeSpan.Zero : null, clock), clock);
-            ScraperRunner runner = new(store, clock, output, posters);
+            int pruned = await store.PruneFailuresAsync(clock.GetUtcNow() - FailureLogRetention, cancellationToken).ConfigureAwait(false);
+            if (pruned > 0)
+            {
+                await output.WriteLineAsync($"failures pruned={pruned}").ConfigureAwait(false);
+            }
+
+            ScraperRunner runner = new(store, clock, output, posters, store, secondPassDelay);
             IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(
                 httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, schemaOrgCinemas, pageDelay, settings.Cinemas);
             int exitCode = await runner.RunAsync(registrations, window, settings.Mode, cancellationToken).ConfigureAwait(false);
+            if (retries is { RefusingHosts.Count: > 0 })
+            {
+                await output.WriteLineAsync($"refused hosts={string.Join(',', retries.RefusingHosts.Order(StringComparer.Ordinal))}").ConfigureAwait(false);
+            }
+
             await output.WriteLineAsync(posters.Summary).ConfigureAwait(false);
 
             if (tmdbToken is null)
@@ -170,6 +194,10 @@ internal static class ScraperApp
             return ExitCancelled;
         }
     }
+
+    // The hosts of The Space: the decision of 2026-11-27 allows no retries (requirements, section 9).
+    private static IEnumerable<string> NoRetryHosts(params TheSpaceOptions[] venues) =>
+        venues.SelectMany(v => new[] { new Uri(v.BaseUrl).IdnHost, new Uri(v.ApiBaseUrl).IdnHost }).Distinct(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The transport of the live mode. It keeps cookies: the guest session of The Space is made of them.</summary>
     internal static SocketsHttpHandler CreateLiveHandler() => new() { UseCookies = true };

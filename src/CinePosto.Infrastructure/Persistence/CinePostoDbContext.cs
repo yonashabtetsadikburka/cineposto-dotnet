@@ -19,6 +19,8 @@ public sealed class CinePostoDbContext : DbContext
 
     internal DbSet<PosterSizeEntity> PosterSizes => Set<PosterSizeEntity>();
 
+    internal DbSet<ScrapeFailureEntity> ScrapeFailures => Set<ScrapeFailureEntity>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,6 +68,15 @@ public sealed class CinePostoDbContext : DbContext
             entity.ToTable("poster_sizes");
             entity.HasKey(p => p.Url);
             entity.Property(p => p.Url).HasMaxLength(2000);
+        });
+
+        modelBuilder.Entity<ScrapeFailureEntity>(entity =>
+        {
+            entity.ToTable("scrape_failures");
+            entity.HasKey(f => f.Id);
+            entity.HasIndex(f => new { f.CinemaSlug, f.OccurredAtUtc });
+            entity.Property(f => f.Url).HasMaxLength(2000);
+            entity.Property(f => f.Detail).HasMaxLength(Persistence.ScrapeFailures.MaxDetailLength);
         });
     }
 }

@@ -10,22 +10,57 @@ internal sealed class ScraperRunner
     private readonly TimeProvider _clock;
     private readonly TextWriter _output;
     private readonly PosterSizeEnricher? _posters;
+    private readonly IScrapeFailureLog? _failures;
+    private readonly TimeSpan _secondPassDelay;
 
-    public ScraperRunner(IScrapeResultWriter writer, TimeProvider clock, TextWriter output, PosterSizeEnricher? posters = null)
+    public ScraperRunner(
+        IScrapeResultWriter writer,
+        TimeProvider clock,
+        TextWriter output,
+        PosterSizeEnricher? posters = null,
+        IScrapeFailureLog? failures = null,
+        TimeSpan secondPassDelay = default)
     {
         _writer = writer;
         _clock = clock;
         _output = output;
         _posters = posters;
+        _failures = failures;
+        _secondPassDelay = secondPassDelay;
     }
 
     /// <summary>
     /// Returns 0 when every cinema produced data and 1 when at least one failed without producing any film.
-    /// A failing connector never stops the others. Cancelling the token stops the run.
+    /// A failing connector never stops the others. The cinemas that failed without producing any film are run once
+    /// more, after the delay of the second pass (NFR-04), except those of <see cref="ConnectorRegistry.NoRetry"/>.
+    /// Every failure is recorded in the failure log (FR-11). Cancelling the token stops the run.
     /// </summary>
     public async Task<int> RunAsync(IReadOnlyList<ConnectorRegistration> registrations, ScrapeWindow window, ScraperMode mode, CancellationToken cancellationToken)
     {
-        int failedCinemas = 0;
+        List<ConnectorRegistration> failed = await RunPassAsync(registrations, window, mode, 1, cancellationToken).ConfigureAwait(false);
+
+        List<ConnectorRegistration> again = [.. failed.Where(r => !ConnectorRegistry.NoRetry.Contains(r.Cinema.Slug))];
+        if (again.Count > 0)
+        {
+            _output.WriteLine(
+                $"second_pass cinemas={again.Count} delay_seconds={_secondPassDelay.TotalSeconds:0} slugs={string.Join(',', again.Select(r => r.Cinema.Slug))}");
+            if (_secondPassDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(_secondPassDelay, _clock, cancellationToken).ConfigureAwait(false);
+            }
+
+            List<ConnectorRegistration> stillFailed = await RunPassAsync(again, window, mode, 2, cancellationToken).ConfigureAwait(false);
+            failed = [.. failed.Except(again), .. stillFailed];
+        }
+
+        return failed.Count > 0 ? 1 : 0;
+    }
+
+    // Runs the cinemas once and returns those that failed without producing any film.
+    private async Task<List<ConnectorRegistration>> RunPassAsync(
+        IReadOnlyList<ConnectorRegistration> registrations, ScrapeWindow window, ScraperMode mode, int pass, CancellationToken cancellationToken)
+    {
+        List<ConnectorRegistration> failed = [];
         foreach (ConnectorRegistration registration in registrations)
         {
             ScrapeResult result = await ScrapeSafelyAsync(registration, window, cancellationToken).ConfigureAwait(false);
@@ -43,20 +78,26 @@ internal sealed class ScraperRunner
             SaveOutcome outcome = await _writer.SaveAsync(registration.Cinema, result, cancellationToken).ConfigureAwait(false);
 
             string modeName = mode.ToString().ToLowerInvariant();
+            string passText = pass > 1 ? $" pass={pass}" : string.Empty;
             _output.WriteLine(
-                $"cinema={registration.Cinema.Slug} mode={modeName} films={result.Films.Count} showings={outcome.Showings} errors={result.Errors.Count} showings_replaced={outcome.ShowingsReplaced.ToString().ToLowerInvariant()}");
+                $"cinema={registration.Cinema.Slug}{passText} mode={modeName} films={result.Films.Count} showings={outcome.Showings} errors={result.Errors.Count} showings_replaced={outcome.ShowingsReplaced.ToString().ToLowerInvariant()}");
             foreach (ConnectorError error in result.Errors)
             {
                 _output.WriteLine($"error cinema={error.CinemaSlug} phase={error.Phase} type={error.ExceptionType}");
             }
 
+            if (_failures is not null && result.Errors.Count > 0)
+            {
+                await _failures.RecordFailuresAsync(result.Errors, pass, cancellationToken).ConfigureAwait(false);
+            }
+
             if (result.Errors.Count > 0 && result.Films.Count == 0)
             {
-                failedCinemas++;
+                failed.Add(registration);
             }
         }
 
-        return failedCinemas > 0 ? 1 : 0;
+        return failed;
     }
 
     private async Task<ScrapeResult> ScrapeSafelyAsync(ConnectorRegistration registration, ScrapeWindow window, CancellationToken cancellationToken)

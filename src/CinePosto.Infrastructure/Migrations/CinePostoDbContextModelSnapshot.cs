@@ -153,6 +153,45 @@ namespace CinePosto.Infrastructure.Migrations
                     b.ToTable("poster_sizes", (string)null);
                 });
 
+            modelBuilder.Entity("CinePosto.Infrastructure.Persistence.ScrapeFailureEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CinemaSlug")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExceptionType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Pass")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CinemaSlug", "OccurredAtUtc");
+
+                    b.ToTable("scrape_failures", (string)null);
+                });
+
             modelBuilder.Entity("CinePosto.Infrastructure.Persistence.ShowingEntity", b =>
                 {
                     b.Property<int>("Id")

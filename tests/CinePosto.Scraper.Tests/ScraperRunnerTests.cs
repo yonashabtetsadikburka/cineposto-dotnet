@@ -40,7 +40,9 @@ public sealed class ScraperRunnerTests
             CancellationToken.None);
 
         Assert.Equal(1, exit);
-        Assert.Equal(2, writer.Saved.Count);
+
+        // The broken cinema is run once more, after the other one.
+        Assert.Equal(["broken", "fine", "broken"], writer.Saved.Select(s => s.Cinema.Slug));
         ConnectorError error = Assert.Single(writer.Saved[0].Result.Errors);
         Assert.Equal("scrape", error.Phase);
         Assert.Equal("HttpRequestException", error.ExceptionType);
@@ -143,6 +145,69 @@ public sealed class ScraperRunnerTests
             ConnectorRegistry.FactsOnly.Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task RunAsync_RunsTheFailedCinemasOnceMore_AfterTheDelay_AndRecordsEveryFailure()
+    {
+        RecordingWriter writer = new();
+        RecordingFailureLog log = new();
+        RecordingClock clock = new();
+        StringWriter output = new();
+        int calls = 0;
+        ScraperRunner runner = new(writer, clock, output, failures: log, secondPassDelay: TimeSpan.FromMinutes(5));
+
+        int exit = await runner.RunAsync(
+            [
+                Registration("flaky", _ => ++calls == 1 ? throw new HttpRequestException("boom") : Task.FromResult(WithOneFilm())),
+                Registration("broken", _ => throw new HttpRequestException("boom")),
+                Registration("fine", _ => Task.FromResult(WithOneFilm())),
+            ],
+            Window,
+            ScraperMode.Live,
+            CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        Assert.Equal(["flaky", "broken", "fine", "flaky", "broken"], writer.Saved.Select(s => s.Cinema.Slug));
+        Assert.Equal([TimeSpan.FromMinutes(5)], clock.Delays);
+        Assert.Contains("second_pass cinemas=2 delay_seconds=300 slugs=flaky,broken", output.ToString());
+        Assert.Contains("cinema=flaky pass=2 mode=live films=1", output.ToString());
+        Assert.Equal([("flaky", 1), ("broken", 1), ("broken", 2)], log.Recorded);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheSecondPassSucceeds_ReturnsZero()
+    {
+        int calls = 0;
+        ScraperRunner runner = new(new RecordingWriter(), TimeProvider.System, new StringWriter());
+
+        int exit = await runner.RunAsync(
+            [Registration("flaky", _ => ++calls == 1 ? throw new HttpRequestException("boom") : Task.FromResult(WithOneFilm()))],
+            Window,
+            ScraperMode.Live,
+            CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task RunAsync_NeverRunsTheSpaceTwice()
+    {
+        RecordingWriter writer = new();
+        StringWriter output = new();
+        ScraperRunner runner = new(writer, TimeProvider.System, output);
+
+        int exit = await runner.RunAsync(
+            [Registration("the-space-corciano", _ => throw new HttpRequestException("refused")), Registration("the-space-terni", _ => throw new HttpRequestException("refused"))],
+            Window,
+            ScraperMode.Live,
+            CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        Assert.Equal(["the-space-corciano", "the-space-terni"], writer.Saved.Select(s => s.Cinema.Slug));
+        Assert.DoesNotContain("second_pass", output.ToString());
+        Assert.Equal(["the-space-corciano", "the-space-terni"], ConnectorRegistry.NoRetry.Order(StringComparer.Ordinal));
+    }
+
     private static ScrapeResult WithOneFilm() => new() { Films = [new ScrapedFilm { Title = "Film", TitleNormalized = "Film" }] };
 
     private static ConnectorRegistration Registration(string slug, Func<CancellationToken, Task<ScrapeResult>> scrape) =>
@@ -169,6 +234,30 @@ public sealed class ScraperRunnerTests
         public string CinemaName => CinemaSlug;
 
         public Task<ScrapeResult> ScrapeAsync(DateOnly today, IReadOnlyList<DateOnly>? dates, CancellationToken cancellationToken) => _scrape(today, dates);
+    }
+
+    private sealed class RecordingFailureLog : IScrapeFailureLog
+    {
+        public List<(string Slug, int Pass)> Recorded { get; } = [];
+
+        public Task RecordFailuresAsync(IReadOnlyList<ConnectorError> errors, int pass, CancellationToken cancellationToken)
+        {
+            Recorded.AddRange(errors.Select(e => (e.CinemaSlug, pass)));
+            return Task.CompletedTask;
+        }
+
+        public Task<int> PruneFailuresAsync(DateTimeOffset recordedBefore, CancellationToken cancellationToken) => Task.FromResult(0);
+    }
+
+    private sealed class RecordingClock : TimeProvider
+    {
+        public List<TimeSpan> Delays { get; } = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Delays.Add(dueTime);
+            return System.CreateTimer(callback, state, TimeSpan.Zero, period);
+        }
     }
 
     private sealed class RecordingWriter : IScrapeResultWriter
