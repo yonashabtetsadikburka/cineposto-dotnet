@@ -181,6 +181,41 @@ function bindTrailer(root) {
   }
 }
 
+/** The summary of the reminder: the showing chosen and the alarm chosen, as the server writes it. */
+export function reminderSummary(showingText, alarmText, translate = t) {
+  return translate('reminder.summary', { showing: showingText, alarm: alarmText });
+}
+
+// "Promemoria nel calendario" opens the panel and "Chiudi" closes it. Its choices are a form sent to the server, which
+// makes the file or the address of Google Calendar; the script only rewrites the summary when a choice changes.
+function bindReminder(root) {
+  const toggle = root.querySelector('[data-reminder-toggle]');
+  const panel = root.querySelector('#reminder');
+  if (!toggle || !panel) return;
+  toggle.hidden = false;
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle.addEventListener('click', () => {
+    const open = panel.hidden;
+    setOpen(open);
+    if (open) panel.focus();
+  });
+  panel.querySelector('[data-reminder-close]').addEventListener('click', () => {
+    setOpen(false);
+    toggle.focus();
+  });
+  const form = panel.querySelector('[data-reminder-form]');
+  const summary = panel.querySelector('[data-reminder-summary]');
+  if (!form || !summary) return;
+  form.addEventListener('change', () => {
+    const showing = form.querySelector('input[name="spettacolo"]:checked');
+    const alarm = form.querySelector('input[name="avviso"]:checked');
+    if (showing && alarm) summary.textContent = reminderSummary(showing.dataset.text, alarm.dataset.text);
+  });
+}
+
 /** Starts the film page drawn by the server. `root` is its element (#view), which carries the day in data-date. */
 export function enhanceFilm(root) {
   const date = root.dataset.date;
@@ -188,6 +223,7 @@ export function enhanceFilm(root) {
   bindReadMore(root);
   bindShare(root);
   bindTrailer(root);
+  bindReminder(root);
 
   let stamp = '';
   const tick = () => {

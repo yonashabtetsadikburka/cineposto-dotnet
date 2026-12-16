@@ -892,6 +892,120 @@
 
 .trailer :focus-visible { outline-color: var(--hero-ink); }
 
+/* "Promemoria nel calendario": a form of two groups of choices drawn as chips, a summary and the two ways out. */
+.reminder {
+  max-width: 760px;
+  margin-top: 22px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+
+.reminder[hidden] { display: none; }
+
+.reminder-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.reminder-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.reminder-lead,
+.reminder-none,
+.reminder-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.reminder-none { margin-top: 16px; }
+
+.reminder-note {
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.reminder-close { min-height: 44px; }
+
+.reminder-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.reminder-choices + .reminder-choices { margin-top: 12px; }
+
+/* A legend does not wrap with the chips: it is put back in the row. */
+.reminder-legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.reminder-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.reminder-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The choice made is filled; its border and the check of the screen reader say it too, not the color only. */
+.reminder-choice:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.reminder-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.reminder-summary {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surf2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.reminder-actions .btn { min-height: 48px; }
+
 .film-main {
   flex: 999 1 520px;
   min-width: 0;
