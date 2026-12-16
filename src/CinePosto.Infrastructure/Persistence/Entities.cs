@@ -72,6 +72,12 @@ internal sealed class FilmEntity
     /// </summary>
     public string? CataloguePoster { get; set; }
 
+    /// <summary>
+    /// The title found by the same lookup (TMDB, in Italian), kept apart from <see cref="Title"/>. It is shown only when it
+    /// is the same title written differently (<see cref="Domain.Text.TitleChoice"/>), and expires with the lookup.
+    /// </summary>
+    public string? CatalogueTitle { get; set; }
+
     public string? Description { get; set; }
 
     public string? Director { get; set; }

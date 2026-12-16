@@ -37,7 +37,7 @@ public sealed class BackdropStoreTests
         await SaveAsync(db, Film("Nebbia sul Lago"));
         Film film = Assert.Single(await db.Store.GetFilmsNeedingBackdropAsync(CancellationToken.None));
 
-        await db.Store.SaveBackdropAsync(film.Id, url, null, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync(film.Id, url, null, null, Now, CancellationToken.None);
 
         Assert.Equal(url, (await ReadFilmAsync(db)).Backdrop);
         Assert.Empty(await db.Store.GetFilmsNeedingBackdropAsync(CancellationToken.None));
@@ -48,7 +48,7 @@ public sealed class BackdropStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, null, Now, CancellationToken.None);
 
         await SaveAsync(db, Film("Nebbia sul Lago"));
 
@@ -63,7 +63,7 @@ public sealed class BackdropStoreTests
         await SaveAsync(db, Film("Dal Cinema") with { Backdrop = "https://example.test/from-cinema.jpg" });
         int id = (await ReadFilmAsync(db)).Id;
 
-        await db.Store.SaveBackdropAsync(id, Image, null, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync(id, Image, null, null, Now, CancellationToken.None);
         await db.Store.ExpireBackdropsAsync(Now.AddYears(1), CancellationToken.None);
 
         Assert.Equal("https://example.test/from-cinema.jpg", (await ReadFilmAsync(db)).Backdrop);
@@ -74,7 +74,7 @@ public sealed class BackdropStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, null, Now, CancellationToken.None);
 
         await SaveAsync(db, Film("Nebbia sul Lago") with { Backdrop = "https://example.test/from-cinema.jpg" });
         int expired = await db.Store.ExpireBackdropsAsync(Now.AddYears(1), CancellationToken.None);
@@ -90,7 +90,7 @@ public sealed class BackdropStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, url, null, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, url, null, null, Now, CancellationToken.None);
 
         Assert.Equal(0, await db.Store.ExpireBackdropsAsync(Now, CancellationToken.None));
         Assert.Equal(url, (await ReadFilmAsync(db)).Backdrop);
@@ -105,7 +105,7 @@ public sealed class BackdropStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, null, Now, CancellationToken.None);
         await db.Store.SaveAsync(Clarici, new ScrapeResult(), CancellationToken.None);
 
         Assert.Equal(1, await db.Store.ExpireBackdropsAsync(Now.AddDays(1), CancellationToken.None));
@@ -117,7 +117,7 @@ public sealed class BackdropStoreTests
         await using TestDatabase db = await TestDatabase.CreateAsync();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => db.Store.SaveBackdropAsync(999, Image, null, Now, CancellationToken.None));
+            () => db.Store.SaveBackdropAsync(999, Image, null, null, Now, CancellationToken.None));
     }
 
     private const string CataloguePoster = "https://image.tmdb.org/t/p/w500/poster.jpg";
@@ -140,7 +140,7 @@ public sealed class BackdropStoreTests
 
         await SaveAsync(db, Film("Nebbia sul Lago") with { Poster = poster });
         Film stored = Assert.Single(await db.Store.GetFilmsNeedingBackdropAsync(CancellationToken.None));
-        await db.Store.SaveBackdropAsync(stored.Id, Image, CataloguePoster, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync(stored.Id, Image, CataloguePoster, null, Now, CancellationToken.None);
 
         string? expected = catalogue ? CataloguePoster : poster;
         Assert.Equal(expected, (await ReadFilmAsync(db)).Poster);
@@ -151,12 +151,41 @@ public sealed class BackdropStoreTests
         Assert.Equal((poster, CataloguePoster), (row.Poster, row.CataloguePoster));
     }
 
+    [Theory]
+    [InlineData("SUCCEDERA QUESTA NOTTE", "Succederà questa notte", "Succederà questa notte")]
+    [InlineData("SUCCEDERA QUESTA NOTTE", "Un altro film", "SUCCEDERA QUESTA NOTTE")]
+    [InlineData("SUCCEDERA QUESTA NOTTE", null, "SUCCEDERA QUESTA NOTTE")]
+    public async Task Read_ShowsTheTitleOfTheCatalogue_OnlyWhenItIsTheSameTitle_AndKeepsBoth(string title, string? catalogue, string expected)
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await SaveAsync(db, Film(title));
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, null, catalogue, Now, CancellationToken.None);
+
+        Assert.Equal(expected, (await ReadFilmAsync(db)).Title);
+        FilmEntity row = await db.Context.Films.AsNoTracking().SingleAsync();
+        Assert.Equal((title, catalogue), (row.Title, row.CatalogueTitle));
+        Assert.Equal(expected, (await db.Store.GetFilmBySlugAsync(row.Slug!, CancellationToken.None))!.Title);
+    }
+
+    [Fact]
+    public async Task Expire_ForgetsTheTitleOfTheCatalogueWithItsLookup()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await SaveAsync(db, Film("SUCCEDERA QUESTA NOTTE"));
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, null, null, "Succederà questa notte", Now, CancellationToken.None);
+
+        Assert.Equal(1, await db.Store.ExpireBackdropsAsync(Now.AddSeconds(1), CancellationToken.None));
+
+        Assert.Equal("SUCCEDERA QUESTA NOTTE", (await ReadFilmAsync(db)).Title);
+        Assert.Null((await db.Context.Films.AsNoTracking().SingleAsync()).CatalogueTitle);
+    }
+
     [Fact]
     public async Task Expire_ForgetsThePosterOfTheCatalogueWithItsLookup()
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, null, CataloguePoster, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, null, CataloguePoster, null, Now, CancellationToken.None);
         Assert.Equal(CataloguePoster, (await ReadFilmAsync(db)).Poster);
 
         Assert.Equal(1, await db.Store.ExpireBackdropsAsync(Now.AddSeconds(1), CancellationToken.None));
@@ -170,12 +199,13 @@ public sealed class BackdropStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, CataloguePoster, Now, CancellationToken.None);
+        await db.Store.SaveBackdropAsync((await ReadFilmAsync(db)).Id, Image, CataloguePoster, null, Now, CancellationToken.None);
 
         await SaveAsync(db, Film("Nebbia sul Lago") with { Backdrop = "https://example.test/cinema-backdrop.jpg" });
 
         FilmEntity row = await db.Context.Films.AsNoTracking().SingleAsync();
         Assert.Equal(("https://example.test/cinema-backdrop.jpg", null, null), (row.Backdrop, row.BackdropFetchedAtUtc, row.CataloguePoster));
+        Assert.Null(row.CatalogueTitle);
     }
 
     [Fact]
@@ -202,6 +232,41 @@ public sealed class BackdropStoreTests
             Assert.Equal(
                 [(null, null), (null, null), ("https://example.test/cinema.jpg", null)],
                 (await upgraded.Films.AsNoTracking().OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Backdrop, f.BackdropFetchedAtUtc)));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Migrate_ForgetsTheLookupsMadeBeforeTitles_ButNotABackdropFromACinema()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            string path = Path.Combine(directory, "titles.db");
+            await using (CinePostoDbContext old = CinePostoDatabase.CreateContext(path))
+            {
+                Directory.CreateDirectory(directory);
+                await old.GetService<IMigrator>().MigrateAsync("20261216135351_AddCinemaFailureStreak");
+                await old.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO films (Title, TitleNormalized, TitleKey, GenresJson, Slug, Backdrop, BackdropFetchedAtUtc, CataloguePoster) VALUES " +
+                    "('Cercato', 'Cercato', 'cercato', '[]', 'cercato', 'https://image.tmdb.org/t/p/w1280/b.jpg', '2026-12-16 10:00:00', 'https://image.tmdb.org/t/p/w500/p.jpg'), " +
+                    "('Dal Cinema', 'Dal Cinema', 'dalcinema', '[]', 'dal-cinema', 'https://example.test/cinema.jpg', NULL, NULL)");
+            }
+
+            await using CinePostoDbContext upgraded = CinePostoDatabase.CreateContext(path);
+            await DatabaseInitializer.MigrateAsync(upgraded, CancellationToken.None);
+
+            Assert.Equal(
+                [(null, null, null, null), ("https://example.test/cinema.jpg", null, null, null)],
+                (await upgraded.Films.AsNoTracking().OrderBy(f => f.Id).ToListAsync())
+                    .Select(f => (f.Backdrop, f.BackdropFetchedAtUtc, f.CataloguePoster, f.CatalogueTitle)));
         }
         finally
         {

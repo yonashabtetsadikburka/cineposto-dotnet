@@ -192,6 +192,9 @@
     </div>
   </footer>
 
+  <!-- Copied by /js/poster.js where a poster cannot be shown. -->
+  <template id="posterPlaceholder">@await Html.PartialAsync("_PosterPlaceholder", t["poster.missing"])</template>
+
   @await RenderSectionAsync("Scripts", required: false)
   <script type="module" src="/js/app.js"></script>
 </body>

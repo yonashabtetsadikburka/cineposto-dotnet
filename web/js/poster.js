@@ -1,20 +1,24 @@
-// How a poster fills its 2:3 frame. It is cropped only when its real shape is within 10% of 2:3. Any other
-// shape is shown whole on the frame color, so the text printed on it is never cut. The API does not give the
-// shape, so it is read from the loaded image.
+// A poster fills its 2:3 frame, cropped (object-fit: cover), only when it is upright. A missing, broken or landscape
+// image is never stretched nor shown with empty bands: it becomes the placeholder "Locandina non disponibile", copied
+// from the template that the layout draws in the language of the page. The API does not give the shape, so it is read
+// from the loaded image.
 
-export const POSTER_RATIO = 2 / 3;
-export const POSTER_TOLERANCE = 0.1;
+/** True when an image of this size can fill a poster frame: it is taller than wide. */
+export function isUpright(width, height) {
+  return width > 0 && height > width;
+}
 
-export function fitsCover(width, height) {
-  if (!(width > 0 && height > 0)) return false;
-  // The tiny margin keeps a shape exactly on the limit inside it, whatever the rounding.
-  return Math.abs(width / height / POSTER_RATIO - 1) <= POSTER_TOLERANCE + 1e-9;
+/** Puts the placeholder of the layout in the place of an image. */
+export function replaceWithPlaceholder(image, doc = document) {
+  const template = doc.getElementById('posterPlaceholder');
+  const placeholder = template?.content?.firstElementChild?.cloneNode(true);
+  if (placeholder) image.replaceWith(placeholder);
 }
 
 /** Applies the rule to every image marked with data-poster below `root`, now or when it has loaded. */
 export function bindPosterFit(root) {
   for (const image of root.querySelectorAll('img[data-poster]')) {
-    const apply = () => image.classList.toggle('fit-cover', fitsCover(image.naturalWidth, image.naturalHeight));
+    const apply = () => { if (!isUpright(image.naturalWidth, image.naturalHeight)) replaceWithPlaceholder(image); };
     if (image.complete && image.naturalWidth) apply();
     else image.addEventListener('load', apply, { once: true });
   }

@@ -110,10 +110,7 @@
       {
           string meta = Model.RowMeta(row);
       <li class="screening" id="film-@row.Film.Slug">
-        <a class="thumb poster-frame" href="@IndexModel.FilmUrl(row.Film)" tabindex="-1" aria-hidden="true">@if (row.Film.Poster is not null)
-            {<img class="poster-art" data-poster src="@row.Film.Poster" alt="" data-initial="@row.Film.Title[..1]" loading="lazy" />}
-            else
-            {<span class="poster-art placeholder" aria-hidden="true">@(row.Film.Title.Length > 0 ? row.Film.Title[..1] : "?")</span>}</a>
+        <a class="thumb poster-frame" href="@IndexModel.FilmUrl(row.Film)" tabindex="-1" aria-hidden="true">@await Html.PartialAsync("_Poster", Model.PosterOf(row.Film.Poster))</a>
         <div class="screening-info">
           <a class="screening-title" href="@IndexModel.FilmUrl(row.Film)">@row.Film.Title</a>
           @if (meta.Length > 0)

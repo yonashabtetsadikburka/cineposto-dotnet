@@ -219,6 +219,25 @@ public class TmdbBackdropProviderTests
     }
 
     [Theory]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "title": "Succederà questa notte"}""", "Succederà questa notte")]
+    [InlineData("""{"id": 1, "title": "  Il gatto del faro "}""", "Il gatto del faro")]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "title": ""}""", null)]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "title": 7}""", null)]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg"}""", null)]
+    public async Task FindAsync_GivesTheTitleOfTheSearchResult(string result, string? title)
+    {
+        using HttpClient http = new(new FakeHandler(new Dictionary<string, (int, string)>
+        {
+            [PathOf(NoDelay.SearchUrl("Titolo"))] = (200, $$"""{"results": [{{result}}]}"""),
+            [PathOf(NoDelay.ImagesUrl("1"))] = (200, """{"backdrops": []}"""),
+        }));
+
+        BackdropLookup lookup = await new TmdbBackdropProvider(http, Token, NoDelay).FindAsync("Titolo", CancellationToken.None);
+
+        Assert.Equal(title, lookup.Title);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void Constructor_RefusesAMissingToken(string token)

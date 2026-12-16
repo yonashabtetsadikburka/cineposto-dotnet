@@ -56,8 +56,12 @@ export function enhanceMap(view) {
   map.on('focus', () => map.scrollWheelZoom.enable());
   map.on('blur', () => map.scrollWheelZoom.disable());
 
+  // The tile servers of OpenStreetMap refuse requests without a Referer: the origin of the site is always sent, whatever
+  // the policy of the page becomes. Tiles are asked only for what is on screen (no prefetch, no extra buffer).
   const tiles = leaflet.tileLayer(stage.dataset.tiles, {
     maxZoom: MAX_ZOOM,
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    keepBuffer: 1,
     attribution: `<a href="${ATTRIBUTION_URL}" target="_blank" rel="noopener">${t('map.attribution')}</a>`,
   });
   // One missing image is not a problem; a map without any is, and the visitor is told that the list still works.

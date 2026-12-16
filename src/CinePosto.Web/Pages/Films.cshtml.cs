@@ -92,6 +92,25 @@ public sealed class FilmsModel(CatalogClient catalog, Translations translations,
         day == Now.Date ? T.Format("home.todayLong", ("date", RomeClock.LongDate(day, Culture))) : RomeClock.LongDate(day, Culture);
 
     /// <summary>"Film in sala oggi, martedì 22 settembre".</summary>
+    /// <summary>
+    /// The count with the area it covers: "22 film in tutta l'Umbria", "8 film a Perugia", or "3 film, Cinema Zenith".
+    /// </summary>
+    public string CountText
+    {
+        get
+        {
+            int count = List.Items.Count;
+            if (List.Query.Cinema is string slug && Cinemas.FirstOrDefault(c => c.Slug == slug) is { } cinema)
+            {
+                return T.Format("films.countCinema", ("count", count), ("cinema", cinema.Name));
+            }
+
+            return List.Query.City is string city
+                ? T.Format("films.countCity", ("count", count), ("city", city))
+                : T.Format("films.countRegion", ("count", count));
+        }
+    }
+
     public string Heading(DateOnly day) => T.Format("films.heading", ("day", day == Now.Date
         ? T.Format("home.todayInline", ("date", RomeClock.LongDate(day, Culture)))
         : RomeClock.LongDate(day, Culture)));

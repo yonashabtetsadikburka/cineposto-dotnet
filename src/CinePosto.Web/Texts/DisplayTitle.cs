@@ -4,9 +4,8 @@ using System.Text.RegularExpressions;
 namespace CinePosto.Web.Texts;
 
 /// <summary>
-/// Some sources send titles in capital letters. Those are shown in sentence case, as Italian titles are written. A title
-/// with at least one small letter is left as the source has it. The same rules as <c>web/js/titles.js</c>, so the server
-/// and the scripts write a title the same way.
+/// Some sources send titles all in capital letters, a few all in small letters. Those are shown in sentence case, as
+/// Italian titles are written. A title that mixes capital and small letters is left as the source has it.
 /// </summary>
 public static partial class DisplayTitle
 {
@@ -15,6 +14,14 @@ public static partial class DisplayTitle
     {
         culture ??= CultureInfo.GetCultureInfo("it-IT");
         string text = title ?? string.Empty;
+
+        // A title all in small letters is treated as the same title in capitals, so the same words keep their
+        // capitals ("rocky iv" is "Rocky IV", "godzilla 3d" is "Godzilla 3D").
+        if (!CapitalLetter().IsMatch(text) && SmallLetter().Count(text) >= 2)
+        {
+            text = text.ToUpper(culture);
+        }
+
         if (SmallLetter().IsMatch(text) || CapitalLetter().Count(text) < 2)
         {
             return text;

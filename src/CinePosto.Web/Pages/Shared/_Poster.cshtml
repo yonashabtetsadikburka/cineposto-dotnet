@@ -1,0 +1,11 @@
+@* A poster in its 2:3 frame: the image cropped to fill it, or the placeholder when there is none.
+   An image that turns out not to be upright, or that cannot be loaded, is swapped for the placeholder by /js/poster.js. *@
+@model PosterView
+@if (Model.Src is not null)
+{
+<img class="poster-art" data-poster src="@Model.Src" alt="" loading="lazy" />
+}
+else
+{
+@await Html.PartialAsync("_PosterPlaceholder", Model.Missing)
+}

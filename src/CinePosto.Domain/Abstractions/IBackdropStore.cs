@@ -20,7 +20,8 @@ public interface IBackdropStore
     /// <summary>
     /// Stores the result of a lookup: the address of a backdrop and of a poster, or <see langword="null"/> when the
     /// catalogue has none. A backdrop that came from a cinema is not replaced, and the poster of the catalogue is kept
-    /// apart from the poster of the cinemas, which it never replaces (NFR-13).
+    /// apart from the poster of the cinemas, which it never replaces (NFR-13). So is the title of the catalogue
+    /// (<see cref="Text.TitleChoice"/>).
     /// </summary>
-    Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, DateTimeOffset madeAt, CancellationToken cancellationToken);
+    Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, string? catalogueTitle, DateTimeOffset madeAt, CancellationToken cancellationToken);
 }

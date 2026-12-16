@@ -5,7 +5,7 @@
 import { enhanceHome, enhanceSchedule } from './home.js';
 import { enhanceFilm } from './film.js';
 import { enhanceMap } from './mappa.js';
-import { bindPosterFit } from './poster.js';
+import { bindPosterFit, replaceWithPlaceholder } from './poster.js';
 import { t, loadLanguage, pickLanguage } from './i18n.js';
 import { esc } from './util.js';
 
@@ -91,10 +91,17 @@ header.addEventListener('keydown', (e) => {
 // From a phone to a wider screen both open under the header row: they are closed so the row is the same as on load.
 phone.addEventListener('change', () => { setSearchOpen(false); setMenuOpen(false); });
 
-// The day bar of the home sticks right below the header, whatever its height: no fixed offset.
-new ResizeObserver(() => {
-  document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
-}).observe(header);
+// The day bar sticks right below the header, whatever its height, and an anchor lands below both (scroll-padding-top
+// of base.css): both heights are measured, no fixed offset.
+const dayBar = document.querySelector('.day-bar');
+const measureStickies = () => {
+  const root = document.documentElement.style;
+  root.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
+  root.setProperty('--daybar-height', `${dayBar ? dayBar.getBoundingClientRect().height : 0}px`);
+};
+const stickies = new ResizeObserver(measureStickies);
+stickies.observe(header);
+if (dayBar) stickies.observe(dayBar);
 
 // ---- Location: a city, or "near me". The select sends its form at once; the server remembers the city. ----
 // "Near me" asks the browser for the position only when the visitor picks it, never on load, and only after a short
@@ -275,7 +282,8 @@ liveBox.addEventListener('click', () => closeLive());
 
 // ---- Images ----
 // Posters and backdrops come from the data source, so an address can be broken. A failed poster is replaced by
-// the placeholder with the initial of the title, and a failed background is simply removed.
+// the placeholder "Locandina non disponibile", a failed picture of the search by the initial of the title, and a failed
+// background is simply removed.
 function replaceBrokenImage(img) {
   const initial = img.dataset.initial || '?';
   const replaceWith = (className) => {
@@ -285,7 +293,7 @@ function replaceBrokenImage(img) {
     placeholder.textContent = initial;
     img.replaceWith(placeholder);
   };
-  if (img.classList.contains('poster-art')) replaceWith('poster-art placeholder');
+  if (img.classList.contains('poster-art')) replaceWithPlaceholder(img);
   else if (img.classList.contains('result-poster')) replaceWith('result-poster ph');
   else if (img.closest('.live-item')) replaceWith('live-ph');
   else if (img.matches('.hero-art, .hero-poster, .hero-bg, .hero-fg')) {

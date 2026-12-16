@@ -264,7 +264,8 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
                 update => update
                     .SetProperty(f => f.Backdrop, (string?)null)
                     .SetProperty(f => f.BackdropFetchedAtUtc, (DateTime?)null)
-                    .SetProperty(f => f.CataloguePoster, (string?)null),
+                    .SetProperty(f => f.CataloguePoster, (string?)null)
+                    .SetProperty(f => f.CatalogueTitle, (string?)null),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -281,7 +282,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     }
 
     /// <inheritdoc />
-    public async Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, DateTimeOffset madeAt, CancellationToken cancellationToken)
+    public async Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, string? catalogueTitle, DateTimeOffset madeAt, CancellationToken cancellationToken)
     {
         FilmEntity film = await _db.Films.FindAsync([filmId], cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"There is no film {filmId}.");
@@ -295,6 +296,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         film.Backdrop = backdropUrl;
         film.BackdropFetchedAtUtc = madeAt.UtcDateTime;
         film.CataloguePoster = posterUrl;
+        film.CatalogueTitle = catalogueTitle;
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -350,7 +352,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     {
         Id = f.Id,
         Slug = f.Slug ?? string.Empty,
-        Title = f.Title,
+        Title = TitleChoice.Displayed(f.Title, f.CatalogueTitle),
         TitleNormalized = f.TitleNormalized,
         OriginalTitle = f.OriginalTitle,
         Poster = f.CataloguePoster is not null
@@ -479,6 +481,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
 
             // The lookup ends here, and its poster with it: without a date it would never expire.
             entity.CataloguePoster = null;
+            entity.CatalogueTitle = null;
         }
 
         entity.Description = scraped.Description ?? entity.Description;
