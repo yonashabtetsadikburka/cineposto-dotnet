@@ -1,0 +1,77 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "title": "Mezzanotte",
+      "slug": "mezzanotte",
+      "screens": [
+        {
+          "2D": [
+            {
+              "language": {
+                "name": "ITA"
+              },
+              "screen": {
+                "name": "2D"
+              },
+              "performances": [
+                {
+                  "actual_start_at": "23:30",
+                  "day": "2026-06-12"
+                },
+                {
+                  "actual_start_at": "00:05",
+                  "day": "2026-06-12"
+                },
+                {
+                  "actual_start_at": "04:59",
+                  "day": "2026-06-12"
+                },
+                {
+                  "actual_start_at": "05:00",
+                  "day": "2026-06-12"
+                },
+                {
+                  "actual_start_at": "18:00",
+                  "day": "2026-06-12"
+                }
+              ]
+            },
+            {
+              "language": {
+                "name": "VO"
+              },
+              "screen": {
+                "name": "2D"
+              },
+              "performances": [
+                {
+                  "actual_start_at": "00:20",
+                  "day": "2026-06-12"
+                },
+                {
+                  "actual_start_at": "01:10",
+                  "day": "2026-06-12"
+                }
+              ]
+            },
+            {
+              "language": {
+                "name": "ITA"
+              },
+              "screen": {
+                "name": "3D"
+              },
+              "performances": [
+                {
+                  "actual_start_at": "21:00",
+                  "day": "2026-06-12"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
