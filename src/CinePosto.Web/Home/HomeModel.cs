@@ -15,8 +15,9 @@ public enum TicketState
 /// <summary>
 /// One start time, with what its showing says (language <c>ITA</c>/<c>VO</c>, format, room) when it is known, and the
 /// page of the cinema's website where its tickets are sold (<see cref="Url"/>), when the source gives one.
+/// <see cref="NextDay"/> marks a start after midnight, in the night after the day shown: it starts on the day after.
 /// </summary>
-public sealed record Ticket(string Time, TicketState State, string? Language = null, string? Format = null, string? Room = null, string? Url = null)
+public sealed record Ticket(string Time, TicketState State, string? Language = null, string? Format = null, string? Room = null, string? Url = null, bool NextDay = false)
 {
     /// <summary>True for a showing in the original language.</summary>
     public bool IsOriginal => Language == "VO";
@@ -107,6 +108,9 @@ public static class HomeModel
 
     /// <summary>Most tickets a row of a cinema shows. With more, it shows one less and a "+N" ticket in the last place.</summary>
     public const int RowTickets = 6;
+
+    /// <summary>A start before this minute of the day (05:00) is in the night: a cinema shows it with the evening before.</summary>
+    public const int NightEndsAt = 5 * 60;
 
     /// <summary>Up to this many minutes the hero counts down. Further away it names the time.</summary>
     public const int CountdownLimitMinutes = 120;
@@ -351,9 +355,10 @@ public static class HomeModel
     }
 
     /// <summary>
-    /// One block per cinema (of the city, when one is given), with a row per film. No ticket is marked as next here. A
-    /// cinema with nothing on the day comes last, with the next day that has something. With distances the nearest
-    /// cinemas come first, else they are in the order of their names.
+    /// One block per cinema (of the city, when one is given), with a row per film, the film that starts first at the
+    /// top; films with nothing left to start come last, and equal ones in the order of their titles. No ticket is
+    /// marked as next here. A cinema with nothing on the day comes last, with the next day that has something. With
+    /// distances the nearest cinemas come first, else they are in the order of their names.
     /// </summary>
     public static IReadOnlyList<CinemaBlock> CinemaBlocks(
         IReadOnlyList<CinemaInfo> cinemas,
@@ -374,7 +379,8 @@ public static class HomeModel
                     .Select(entry => (entry.Film, Row: entry.Rows.FirstOrDefault(r => r.Cinema.Slug == cinema.Slug)))
                     .Where(x => x.Row is not null)
                     .Select(x => new BlockFilm(x.Film, SplitTimes(x.Row!.Times, date, now), x.Row.Times.All(t => t.IsOriginal)))
-                    .OrderBy(f => f.Film.Title, byText)];
+                    .OrderBy(f => NextStart(f.Times))
+                    .ThenBy(f => f.Film.Title, byText)];
                 DateOnly? next = films.Count > 0 ? null : calendar
                     .Where(d => string.CompareOrdinal(d.Date, day) > 0 && d.Cinemas.Contains(cinema.Slug, StringComparer.Ordinal))
                     .Select(d => DateOnly.ParseExact(d.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture))
@@ -388,6 +394,83 @@ public static class HomeModel
             .ThenBy(b => b.Cinema.Name, byText)];
     }
 
+    // Where the first start still to come of a row falls, a night after the day counting after its evening; a row with
+    // none comes after all the others.
+    private static int NextStart(TimeSplit times) => times.Valid.Count == 0
+        ? int.MaxValue
+        : RomeClock.MinutesOf(times.Valid[0].Time) + (times.Valid[0].NextDay ? 24 * 60 : 0);
+
+    /// <summary>
+    /// The programme of a cinema page for <paramref name="date"/>: a cinema shows its starts after midnight with the
+    /// evening before, so the night of the day after (starts before 05:00 of <paramref name="nextDay"/>) joins the
+    /// day, marked <see cref="Ticket.NextDay"/>, and the night of the day itself leaves it (it belongs to the day
+    /// before). On today a start of the night that has not started yet stays, so that no showing still to come is lost.
+    /// </summary>
+    public static IReadOnlyList<ProgrammeEntry> WithNight(
+        IReadOnlyList<ProgrammeEntry> day,
+        IReadOnlyList<ProgrammeEntry> nextDay,
+        DateOnly date,
+        RomeNow now)
+    {
+        static bool IsNight(Ticket ticket) => RomeClock.MinutesOf(ticket.Time) < NightEndsAt;
+
+        List<(FilmInfo Film, List<(CinemaInfo Cinema, List<Ticket> Times)> Rows)> merged = [];
+        List<(CinemaInfo Cinema, List<Ticket> Times)> RowsOf(FilmInfo film)
+        {
+            int index = merged.FindIndex(e => e.Film.Id == film.Id);
+            if (index < 0)
+            {
+                merged.Add((film, []));
+                index = merged.Count - 1;
+            }
+
+            return merged[index].Rows;
+        }
+
+        void Add(FilmInfo film, CinemaInfo cinema, IEnumerable<Ticket> tickets)
+        {
+            List<Ticket> list = [.. tickets];
+            if (list.Count == 0)
+            {
+                return;
+            }
+
+            List<(CinemaInfo Cinema, List<Ticket> Times)> rows = RowsOf(film);
+            int index = rows.FindIndex(r => r.Cinema.Slug == cinema.Slug);
+            if (index < 0)
+            {
+                rows.Add((cinema, list));
+            }
+            else
+            {
+                rows[index].Times.AddRange(list);
+            }
+        }
+
+        foreach (ProgrammeEntry entry in day)
+        {
+            foreach (ProgrammeRow row in entry.Rows)
+            {
+                Add(entry.Film, row.Cinema, row.Times.Where(t => !IsNight(t) || (date == now.Date && StateOf(t.Time, date, now) != TicketState.Past)));
+            }
+        }
+
+        foreach (ProgrammeEntry entry in nextDay)
+        {
+            foreach (ProgrammeRow row in entry.Rows)
+            {
+                Add(entry.Film, row.Cinema, row.Times.Where(IsNight).Select(t => t with { NextDay = true }));
+            }
+        }
+
+        return [.. merged
+            .Where(e => e.Rows.Count > 0)
+            .Select(e => new ProgrammeEntry(
+                e.Film,
+                [.. e.Rows.Select(r => new ProgrammeRow(r.Cinema, r.Times))],
+                e.Rows.All(r => r.Times.All(t => t.IsOriginal))))];
+    }
+
     /// <summary>
     /// Splits the start times of a row: on the day of <paramref name="now"/> (Rome), those that have started leave the
     /// tickets and are only listed; they do not count for the limit. Of the others, all are shown when they are at most
@@ -399,9 +482,9 @@ public static class HomeModel
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 2);
         List<string> started = [];
         List<Ticket> valid = [];
-        foreach (Ticket ticket in times.OrderBy(t => t.Time, StringComparer.Ordinal))
+        foreach (Ticket ticket in times.OrderBy(t => t.NextDay).ThenBy(t => t.Time, StringComparer.Ordinal))
         {
-            if (StateOf(ticket.Time, date, now) == TicketState.Past)
+            if (StateOf(ticket.Time, ticket.NextDay ? date.AddDays(1) : date, now) == TicketState.Past)
             {
                 started.Add(ticket.Time);
             }

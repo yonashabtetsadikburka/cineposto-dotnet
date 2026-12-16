@@ -356,6 +356,9 @@
   "privacy.followPurpose": "I cinema che segui, perché compaiano per primi.",
 
   "cinema.scheduleTitle": "In programma {day}",
+  "cinema.startedCount_one": "{count} già iniziato",
+  "cinema.startedCount_other": "{count} già iniziati",
+  "cinema.afterMidnight": "dopo mezzanotte, {day}",
   "ticket.buyOnSite": "biglietti sul sito del cinema, si apre in una nuova scheda",
 
   "films.heading": "Film in sala {day}",

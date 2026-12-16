@@ -42,6 +42,17 @@ test('a row of a cinema lists the times that started today apart, and shows at m
   assert.deepEqual(splitTimes(['14:00', ...six], TODAY, NOW).more, 0);
 });
 
+test('a start after midnight carries its own day: it has started only on the day after', () => {
+  // The page of the 28th at the end of its row: 00:30 of the 29th.
+  const days = [TODAY, TODAY, TOMORROW];
+  assert.deepEqual(splitTimes(['14:10', '18:00', '00:30'], days, NOW), { shown: [1, 2], started: ['14:10'], more: 0 });
+  assert.deepEqual(ticketStates(['14:10', '18:00', '00:30'], days, NOW), ['past', 'later', 'later']);
+  const afterMidnight = { date: TOMORROW, minutes: minutesOf('01:00') };
+  assert.deepEqual(splitTimes(['18:00', '00:30'], [TODAY, TOMORROW], afterMidnight), { shown: [0], started: ['00:30'], more: 0 });
+  // A group that marks its next showing still does, with one day per time.
+  assert.deepEqual(ticketStates(['14:10', '15:20'], [TODAY, TODAY], NOW, { markNext: true }), ['past', 'next']);
+});
+
 test('the hero turns every 6 seconds, never with reduced motion, and stops when paused, hovered, focused or hidden', () => {
   const free = { reducedMotion: false, paused: false, hovered: false, focused: false, hidden: false };
   assert.equal(ROTATION_MS, 6000);
