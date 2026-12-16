@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CinePosto.Domain.Abstractions;
+using CinePosto.Domain.Images;
 using CinePosto.Domain.Models;
 using CinePosto.Domain.Showings;
 using CinePosto.Domain.Text;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CinePosto.Infrastructure.Persistence;
 
 /// <summary>Stores and reads the catalog in the SQLite database.</summary>
-public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore
+public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, IPosterSizeStore
 {
     private const string TimeFormat = "HH:mm";
 
@@ -289,6 +290,36 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> GetPostersToMeasureAsync(IEnumerable<string> urls, DateTimeOffset unreadableBefore, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(urls);
+        List<string> wanted = [.. urls.Distinct(StringComparer.Ordinal)];
+        DateTime before = unreadableBefore.UtcDateTime;
+        HashSet<string> known = [.. await _db.PosterSizes.AsNoTracking()
+            .Where(p => wanted.Contains(p.Url) && (p.Width != null || p.CheckedAtUtc >= before))
+            .Select(p => p.Url)
+            .ToListAsync(cancellationToken).ConfigureAwait(false)];
+        return [.. wanted.Where(url => !known.Contains(url))];
+    }
+
+    /// <inheritdoc />
+    public async Task SavePosterSizeAsync(string url, ImageSize? size, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(url);
+        PosterSizeEntity? row = await _db.PosterSizes.FindAsync([url], cancellationToken).ConfigureAwait(false);
+        if (row is null)
+        {
+            row = new PosterSizeEntity { Url = url };
+            _db.PosterSizes.Add(row);
+        }
+
+        row.Width = size?.Width;
+        row.Height = size?.Height;
+        row.CheckedAtUtc = checkedAt.UtcDateTime;
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private static Film ToFilm(FilmEntity f) => new()
     {
         Id = f.Id,
@@ -401,7 +432,16 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         }
 
         entity.OriginalTitle = scraped.OriginalTitle ?? entity.OriginalTitle;
-        entity.Poster = scraped.Poster ?? entity.Poster;
+        // Of two posters of one film, the one with the shape of a poster and the taller (PosterChoice).
+        if (scraped.Poster is not null && entity.Poster is not null && scraped.Poster != entity.Poster)
+        {
+            Dictionary<string, ImageSize> sizes = await PosterSizes.ReadAsync(_db, [entity.Poster, scraped.Poster], cancellationToken).ConfigureAwait(false);
+            entity.Poster = PosterSizes.Better(entity.Poster, scraped.Poster, sizes);
+        }
+        else
+        {
+            entity.Poster = scraped.Poster ?? entity.Poster;
+        }
         if (scraped.Backdrop is not null)
         {
             // A backdrop from a cinema replaces a looked up one and does not expire.

@@ -17,6 +17,8 @@ public sealed class CinePostoDbContext : DbContext
 
     internal DbSet<ShowingEntity> Showings => Set<ShowingEntity>();
 
+    internal DbSet<PosterSizeEntity> PosterSizes => Set<PosterSizeEntity>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,6 +59,13 @@ public sealed class CinePostoDbContext : DbContext
             entity.HasIndex(s => new { s.CinemaSlug, s.Date });
             entity.HasIndex(s => s.Date);
             entity.HasIndex(s => s.FilmId);
+        });
+
+        modelBuilder.Entity<PosterSizeEntity>(entity =>
+        {
+            entity.ToTable("poster_sizes");
+            entity.HasKey(p => p.Url);
+            entity.Property(p => p.Url).HasMaxLength(2000);
         });
     }
 }

@@ -31,6 +31,7 @@ exist yet.
 - [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto, PostModernissimo in Perugia, Politeama Lucioli in Terni, Monicelli in Narni, Multisala Corso in Orvieto, Sala Pegasus in Spoleto, Ed Lewis in Montone, Astra in San Giustino
 - [x] Don Bosco in Gualdo Tadino, read from the aggregator CineMap (personal use only)
 - [x] Film backdrops from TMDB (optional: needs a token)
+- [x] Poster sizes: of two posters of one film, the one with the shape of a poster is shown
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
 - [x] API (minimal: cinemas, films, showings, health, admin dataset info)
 - [x] Local run with Docker Compose and a smoke test
@@ -266,6 +267,18 @@ lookups of that run, and no failure changes the exit code.
 The TMDB API is for non-commercial use, and the web page shows the logo and the
 notice that its terms ask for. Section 9 of
 `docs/01-analysis/requirements.md` lists the conditions.
+
+### Poster sizes
+
+When a film is listed by more than one cinema, each can send another poster.
+Before the films of a cinema are stored, the scraper asks for the first 64 KB of
+each poster it has not measured yet, reads the width and height there (JPEG,
+PNG, GIF, WebP, AVIF) and keeps them in the `poster_sizes` table, so each image
+is asked once. Of two posters of one film the store keeps the one with the
+shape of a poster (height 1.3 to 1.6 times the width), then the taller; a
+landscape image comes last. An image that cannot be read is tried again after
+30 days; a site that refuses a request is not asked again in that run. The
+scraper prints one `posters` line, and no failure changes the exit code.
 
 ### Smoke test
 

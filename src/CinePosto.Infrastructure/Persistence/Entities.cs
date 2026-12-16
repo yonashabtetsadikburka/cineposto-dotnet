@@ -93,3 +93,19 @@ internal sealed class ShowingEntity
 
     public string SessionAttributesJson { get; set; } = "[]";
 }
+
+/// <summary>
+/// Row of the <c>poster_sizes</c> table: the size of a poster image, read once. Width and height are null when the image
+/// could not be read.
+/// </summary>
+internal sealed class PosterSizeEntity
+{
+    public required string Url { get; set; }
+
+    public int? Width { get; set; }
+
+    public int? Height { get; set; }
+
+    /// <summary>When the image was read (UTC).</summary>
+    public DateTime CheckedAtUtc { get; set; }
+}
