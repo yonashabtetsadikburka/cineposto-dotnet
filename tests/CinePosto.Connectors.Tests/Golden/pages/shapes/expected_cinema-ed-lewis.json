@@ -1,6 +1,25 @@
 {
   "films": [
     {
+      "title": "A Christmas Carol",
+      "title_normalized": "A Christmas Carol",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-25",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/20/evento"
+        }
+      ]
+    },
+    {
       "title": "Cinema all'aperto",
       "title_normalized": "Cinema all'aperto",
       "poster": null,
@@ -35,8 +54,8 @@
       ]
     },
     {
-      "title": "Ed Lewis: Mappa di Vetro",
-      "title_normalized": "Ed Lewis: Mappa di Vetro",
+      "title": "Mappa di Vetro",
+      "title_normalized": "Mappa di Vetro",
       "poster": null,
       "description": null,
       "genres": [],
@@ -48,6 +67,14 @@
           "times": [],
           "language": null,
           "source_url": "https://comune.montone.pg.it/eventi/11/evento"
+        },
+        {
+          "date": "2026-09-27",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/22/evento"
         }
       ]
     },
@@ -67,6 +94,25 @@
           ],
           "language": null,
           "source_url": null
+        }
+      ]
+    },
+    {
+      "title": "Nuovo Cinema Paradiso: versione restaurata",
+      "title_normalized": "Nuovo Cinema Paradiso: versione restaurata",
+      "poster": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-09-26",
+          "times": [
+            "21:00"
+          ],
+          "language": null,
+          "source_url": "https://comune.montone.pg.it/eventi/21/evento"
         }
       ]
     },
