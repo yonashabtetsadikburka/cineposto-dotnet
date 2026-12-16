@@ -6,7 +6,7 @@ namespace CinePosto.Scraper.Tests;
 
 public sealed class BackdropEnricherTests
 {
-    private static readonly BackdropLookup Found = new(BackdropLookupStatus.Found, "https://example.test/a.jpg");
+    private static readonly BackdropLookup Found = new(BackdropLookupStatus.Found, "https://example.test/a.jpg", PosterUrl: "https://example.test/p.jpg");
     private static readonly BackdropLookup NotFound = new(BackdropLookupStatus.NotFound);
     private static readonly BackdropLookup Failed = new(BackdropLookupStatus.Failed, FailureType: "HttpRequestException");
     private static readonly BackdropLookup Refused = new(BackdropLookupStatus.Refused, FailureType: "HttpRequestException");
@@ -17,6 +17,7 @@ public sealed class BackdropEnricherTests
         (FakeStore store, FakeProvider provider, string output) = await RunAsync(Found, NotFound, Failed, Found);
 
         Assert.Equal([(1, "https://example.test/a.jpg"), (2, null), (4, "https://example.test/a.jpg")], store.Saved);
+        Assert.Equal(["https://example.test/p.jpg", null, "https://example.test/p.jpg"], store.Posters);
         Assert.Equal(4, provider.Asked.Count);
         Assert.Equal("backdrops films=4 found=2 not_found=1 failed=1 last_failure=HttpRequestException", output.Trim());
     }
@@ -78,14 +79,17 @@ public sealed class BackdropEnricherTests
     {
         public List<(int FilmId, string? Url)> Saved { get; } = [];
 
+        public List<string?> Posters { get; } = [];
+
         public Task<int> ExpireBackdropsAsync(DateTimeOffset madeBefore, CancellationToken cancellationToken) => Task.FromResult(0);
 
         public Task<IReadOnlyList<Film>> GetFilmsNeedingBackdropAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Film>>(
             Enumerable.Range(1, films).Select(id => new Film { Id = id, Title = $"Film {id}", TitleNormalized = $"Film {id}" }).ToList());
 
-        public Task SaveBackdropAsync(int filmId, string? backdropUrl, DateTimeOffset madeAt, CancellationToken cancellationToken)
+        public Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, DateTimeOffset madeAt, CancellationToken cancellationToken)
         {
             Saved.Add((filmId, backdropUrl));
+            Posters.Add(posterUrl);
             return Task.CompletedTask;
         }
     }

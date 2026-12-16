@@ -197,6 +197,28 @@ public class TmdbBackdropProviderTests
     }
 
     [Theory]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "poster_path": "/locandina.jpg"}""", "Found", "/locandina.jpg")]
+    [InlineData("""{"id": 1, "poster_path": "/locandina.jpg"}""", "NotFound", "/locandina.jpg")]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "poster_path": null}""", "Found", null)]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg"}""", "Found", null)]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "poster_path": "https://evil.example.test/x.jpg"}""", "Found", null)]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "poster_path": "/../x.jpg"}""", "Found", null)]
+    [InlineData("""{"id": 1, "backdrop_path": "/search.jpg", "poster_path": 7}""", "Found", null)]
+    public async Task FindAsync_GivesThePosterOfTheSearchResult(string result, string status, string? posterPath)
+    {
+        using HttpClient http = new(new FakeHandler(new Dictionary<string, (int, string)>
+        {
+            [PathOf(NoDelay.SearchUrl("Titolo"))] = (200, $$"""{"results": [{{result}}]}"""),
+            [PathOf(NoDelay.ImagesUrl("1"))] = (200, """{"backdrops": []}"""),
+        }));
+
+        BackdropLookup lookup = await new TmdbBackdropProvider(http, Token, NoDelay).FindAsync("Titolo", CancellationToken.None);
+
+        Assert.Equal(Enum.Parse<BackdropLookupStatus>(status), lookup.Status);
+        Assert.Equal(posterPath is null ? null : "https://image.tmdb.org/t/p/w500" + posterPath, lookup.PosterUrl);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void Constructor_RefusesAMissingToken(string token)

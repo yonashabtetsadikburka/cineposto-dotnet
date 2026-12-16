@@ -59,6 +59,13 @@ internal sealed class FilmEntity
     /// </summary>
     public DateTime? BackdropFetchedAtUtc { get; set; }
 
+    /// <summary>
+    /// The poster found by the same lookup as the backdrop (TMDB), kept apart from <see cref="Poster"/>, the poster of the
+    /// cinemas, which it never replaces (NFR-13). It is shown when the poster of the cinemas is missing, small or not
+    /// upright, and expires with the lookup.
+    /// </summary>
+    public string? CataloguePoster { get; set; }
+
     public string? Description { get; set; }
 
     public string? Director { get; set; }

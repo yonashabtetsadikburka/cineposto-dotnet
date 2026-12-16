@@ -128,7 +128,7 @@ The conditions that matter here, and how CinePosto meets them:
 | Do not conceal the identity of the application | Requests carry the User-Agent of the scraper |
 | No excessive bandwidth | One lookup at a time with a pause between requests, results are cached, and a run stops asking after a refused or limited request |
 | No use with machine learning or AI applications | None |
-| If the license ends, all TMDB content must be purged | Manual: delete the `Backdrop` and `BackdropFetchedAt` values of the `films` table, or the database |
+| If the license ends, all TMDB content must be purged | Manual: delete the `Backdrop`, `BackdropFetchedAtUtc` and `CataloguePoster` values of the `films` table, or the database |
 
 ### The Space Cinema (`thespacecinema.it`): not cleared
 
@@ -257,3 +257,5 @@ How: the public pages below were read with a web fetch tool, and the HTML of the
 - **The Space and Don Bosco:** as decided on 2026-12-15, an authorization from The Space, and from CineMap or the cinema, or their showtimes are deleted and their connectors stop.
 - **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** no clause forbids the use, and "personal use only" was a condition set by the owner on 2026-11-28. Lifting it is a decision of the owner. Showtimes are facts; descriptions and posters are protected by copyright, and Politeama Lucioli reserves all rights on its site. Each showing links back to its source.
 - **TMDB:** keep the current use and its attribution, and either accept the doubt on destination websites or ask TMDB for written confirmation before publishing.
+
+**Owner decision (2026-12-16): TMDB posters.** The owner asked to show the TMDB poster of a film when the poster of the cinemas is missing, small (lower than 600 pixels) or not upright, and so accepts the doubt on destination websites above. The poster comes from the same search as the backdrop, with no other request. It is stored apart from the poster of the cinemas, which stays and is never replaced (NFR-13), it expires with the lookup after 150 days, and it is linked on `image.tmdb.org`, not copied. The attribution does not change.

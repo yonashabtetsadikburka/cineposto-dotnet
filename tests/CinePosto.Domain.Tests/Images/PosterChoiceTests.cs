@@ -32,6 +32,23 @@ public class PosterChoiceTests
     }
 
     [Theory]
+    [InlineData(false, null, null, true)]
+    [InlineData(true, 360, 530, true)]
+    [InlineData(true, 1024, 576, true)]
+    [InlineData(true, 600, 600, true)]
+    [InlineData(true, 400, 599, true)]
+    [InlineData(true, 400, 600, false)]
+    [InlineData(true, 1000, 1500, false)]
+    [InlineData(true, 500, 1200, false)]
+    [InlineData(true, null, null, false)]
+    public void ShowsCataloguePoster_WhenThePosterOfTheCinemaIsMissingSmallOrNotUpright(bool hasPoster, int? width, int? height, bool expected)
+    {
+        ImageSize? size = width is { } w && height is { } h ? new ImageSize(w, h) : null;
+
+        Assert.Equal(expected, PosterChoice.ShowsCataloguePoster(hasPoster, size));
+    }
+
+    [Theory]
     [InlineData(1000, 1500, true)]
     [InlineData(1000, 1300, true)]
     [InlineData(1000, 1600, true)]

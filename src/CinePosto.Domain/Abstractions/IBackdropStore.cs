@@ -18,8 +18,9 @@ public interface IBackdropStore
     Task<IReadOnlyList<Film>> GetFilmsNeedingBackdropAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stores the result of a lookup: an address, or <see langword="null"/> when the film has no backdrop. A backdrop
-    /// that came from a cinema is not replaced.
+    /// Stores the result of a lookup: the address of a backdrop and of a poster, or <see langword="null"/> when the
+    /// catalogue has none. A backdrop that came from a cinema is not replaced, and the poster of the catalogue is kept
+    /// apart from the poster of the cinemas, which it never replaces (NFR-13).
     /// </summary>
-    Task SaveBackdropAsync(int filmId, string? backdropUrl, DateTimeOffset madeAt, CancellationToken cancellationToken);
+    Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, DateTimeOffset madeAt, CancellationToken cancellationToken);
 }
