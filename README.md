@@ -254,6 +254,39 @@ It takes a few minutes, because there is a pause between the requests. A cinema
 that fails is named at the end and keeps its stored showtimes. Do not run it
 more often than needed: once a day is enough.
 
+### Updating every day
+
+The scraper stays a job that runs once and exits; a scheduler of the system
+starts the update every day. On Windows, this registers a task of the Task
+Scheduler for the current user, at 06:30 by default (Docker Desktop must be
+running, so the task runs only while the user is signed in, and as soon as
+possible if the computer was off):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/register-daily-update.ps1 -At 06:30
+powershell -ExecutionPolicy Bypass -File scripts/register-daily-update.ps1 -Remove
+```
+
+The output goes to `%LOCALAPPDATA%\CinePosto\update-cinemas.log`. On Linux or
+macOS, a line of `crontab -e` does the same (write the real path of the
+repository):
+
+```text
+30 6 * * * cd /path/to/cineposto-dotnet && bash scripts/update-cinemas.sh >> "$HOME/cineposto-update.log" 2>&1
+```
+
+### Failures and alerts
+
+Every failure is kept in the `scrape_failures` table (FR-11). Each cinema also
+counts the runs in a row that failed for it without any film: from 3 on, the
+run writes a line `alert cinema=<slug> consecutive_failures=<n>` (FR-13), and the
+admin endpoint lists the cinema. The endpoint needs the admin token and lists
+the failures of the last 7 days (`days` from 1 to 90), at most 200:
+
+```bash
+curl -H "X-Admin-Token: $ADMIN_TOKEN" "http://127.0.0.1:${API_ADMIN_PORT:-8081}/api/v1/admin/failures?days=7"
+```
+
 ### Film backdrops (TMDB)
 
 In live mode the scraper can give a landscape image to the films whose cinema

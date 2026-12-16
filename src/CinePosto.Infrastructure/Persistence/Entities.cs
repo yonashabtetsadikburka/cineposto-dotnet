@@ -27,6 +27,12 @@ internal sealed class CinemaEntity
 
     /// <summary>When the showings were last replaced by a successful scrape (UTC); null until that happens.</summary>
     public DateTime? ShowingsUpdatedAtUtc { get; set; }
+
+    /// <summary>How many runs in a row failed for this cinema without any film (FR-13); 0 after a run that did not.</summary>
+    public int ConsecutiveFailures { get; set; }
+
+    /// <summary>When the last run that failed for this cinema ended (UTC); null when none did.</summary>
+    public DateTime? LastFailureAtUtc { get; set; }
 }
 
 /// <summary>Row of the <c>films</c> table. Genres are stored as a JSON array of strings.</summary>

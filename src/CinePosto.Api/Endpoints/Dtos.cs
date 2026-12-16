@@ -122,6 +122,11 @@ internal sealed record ShowingDto(
     }
 }
 
+internal sealed record FailureReportDto(int AlertThreshold, IReadOnlyList<CinemaFailureStreak> Alerts, IReadOnlyList<ScrapeFailure> Recent)
+{
+    public static FailureReportDto From(FailureReport report) => new(FailureReport.AlertThreshold, report.Alerts, report.Recent);
+}
+
 internal sealed record DatasetInfoDto(int Cinemas, int Films, int Showings)
 {
     public static DatasetInfoDto From(DatasetInfo info) => new(info.Cinemas, info.Films, info.Showings);

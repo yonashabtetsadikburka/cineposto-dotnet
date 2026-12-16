@@ -295,6 +295,76 @@ public sealed class CatalogEndpointsTests
         Assert.Equal(new DatasetInfoDto(1, 2, 3), dto);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("wrong-token-wrong-token")]
+    public async Task GetFailuresAsync_WithoutTheRightToken_Returns401(string? header)
+    {
+        DefaultHttpContext context = new();
+        if (header is not null)
+        {
+            context.Request.Headers[AdminOptions.HeaderName] = header;
+        }
+
+        IResult result = await CatalogEndpoints.GetFailuresAsync(new FakeFailureReader(), new AdminOptions(Token), TimeProvider.System, context.Request, null, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status401Unauthorized, StatusOf(result));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("91")]
+    [InlineData("-1")]
+    [InlineData("sette")]
+    [InlineData("")]
+    public async Task GetFailuresAsync_WithDaysThatCannotBeRead_Returns400(string days)
+    {
+        DefaultHttpContext context = new();
+        context.Request.Headers[AdminOptions.HeaderName] = Token;
+
+        IResult result = await CatalogEndpoints.GetFailuresAsync(new FakeFailureReader(), new AdminOptions(Token), TimeProvider.System, context.Request, days, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, StatusOf(result));
+        Assert.Equal("invalid_days", Assert.IsType<ErrorBody>(((JsonHttpResult<ErrorBody>)result).Value).Code);
+    }
+
+    [Theory]
+    [InlineData(null, 7)]
+    [InlineData("30", 30)]
+    public async Task GetFailuresAsync_WithTheRightToken_ReturnsTheReportOfTheLastDays(string? days, int expectedDays)
+    {
+        DefaultHttpContext context = new();
+        context.Request.Headers[AdminOptions.HeaderName] = Token;
+        CinemaFailureStreak streak = new("cinema-zenith", "Cinema Zenith", 3, new DateTimeOffset(2026, 12, 16, 6, 0, 0, TimeSpan.Zero), null);
+        FakeFailureReader reader = new() { Report = new FailureReport { Alerts = [streak], Recent = [] } };
+        FixedClock clock = new(new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero));
+
+        IResult result = await CatalogEndpoints.GetFailuresAsync(reader, new AdminOptions(Token), clock, context.Request, days, CancellationToken.None);
+
+        FailureReportDto dto = Assert.IsType<FailureReportDto>(((Ok<FailureReportDto>)result).Value);
+        Assert.Equal(3, dto.AlertThreshold);
+        Assert.Equal([streak], dto.Alerts);
+        Assert.Equal((clock.GetUtcNow().AddDays(-expectedDays), CatalogEndpoints.MaxFailures), reader.Asked);
+    }
+
+    private sealed class FakeFailureReader : IScrapeFailureReader
+    {
+        public FailureReport Report { get; init; } = new() { Alerts = [], Recent = [] };
+
+        public (DateTimeOffset Since, int Limit)? Asked { get; private set; }
+
+        public Task<FailureReport> GetFailureReportAsync(DateTimeOffset since, int limit, CancellationToken cancellationToken)
+        {
+            Asked = (since, limit);
+            return Task.FromResult(Report);
+        }
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     private static int StatusOf(IResult result) => ((IStatusCodeHttpResult)result).StatusCode ?? StatusCodes.Status200OK;
 
     private sealed class FakeReader : IShowtimeReader

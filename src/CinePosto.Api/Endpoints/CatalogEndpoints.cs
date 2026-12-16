@@ -19,6 +19,7 @@ internal static class CatalogEndpoints
         api.MapGet("/showings", GetShowingsAsync);
         api.MapGet("/calendar", GetCalendarAsync);
         api.MapGet("/admin/dataset-info", GetDatasetInfoAsync);
+        api.MapGet("/admin/failures", GetFailuresAsync);
         return app;
     }
 
@@ -105,6 +106,37 @@ internal static class CatalogEndpoints
 
         IReadOnlyList<Showing> showings = await reader.GetShowingsAsync(day, cinema, filmId, cancellationToken);
         return Results.Ok(showings.Select(ShowingDto.From));
+    }
+
+    /// <summary>The most failures listed by <see cref="GetFailuresAsync"/>.</summary>
+    internal const int MaxFailures = 200;
+
+    /// <summary>
+    /// The failure log of the scraper: the cinemas that failed <see cref="FailureReport.AlertThreshold"/> runs in a row or
+    /// more (FR-13), and the failures of the last <c>days</c> days, 7 by default, from 1 to 90 (FR-11), at most
+    /// <see cref="MaxFailures"/>. 401 without the admin token, 400 <c>invalid_days</c>.
+    /// </summary>
+    internal static async Task<IResult> GetFailuresAsync(
+        IScrapeFailureReader reader,
+        AdminOptions admin,
+        TimeProvider clock,
+        HttpRequest request,
+        string? days,
+        CancellationToken cancellationToken)
+    {
+        if (!admin.Matches(request.Headers[AdminOptions.HeaderName].FirstOrDefault()))
+        {
+            return Results.Json(new ErrorBody("unauthorized"), statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        int dayCount = 7;
+        if (days is not null && (!int.TryParse(days, NumberStyles.None, CultureInfo.InvariantCulture, out dayCount) || dayCount is < 1 or > 90))
+        {
+            return Results.Json(new ErrorBody("invalid_days"), statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        FailureReport report = await reader.GetFailureReportAsync(clock.GetUtcNow().AddDays(-dayCount), MaxFailures, cancellationToken);
+        return Results.Ok(FailureReportDto.From(report));
     }
 
     internal static async Task<IResult> GetDatasetInfoAsync(

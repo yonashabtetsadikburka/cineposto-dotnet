@@ -171,6 +171,27 @@ public sealed class ScraperRunnerTests
         Assert.Contains("second_pass cinemas=2 delay_seconds=300 slugs=flaky,broken", output.ToString());
         Assert.Contains("cinema=flaky pass=2 mode=live films=1", output.ToString());
         Assert.Equal([("flaky", 1), ("broken", 1), ("broken", 2)], log.Recorded);
+        Assert.Equal(new Dictionary<string, int> { ["flaky"] = 0, ["broken"] = 1, ["fine"] = 0 }, log.InARow);
+    }
+
+    [Fact]
+    public async Task RunAsync_WritesAnAlert_WhenACinemaFailsThreeRunsInARow()
+    {
+        RecordingFailureLog log = new();
+        ConnectorRegistration broken = Registration("broken", _ => throw new HttpRequestException("boom"));
+        List<string> outputs = [];
+        for (int run = 1; run <= 4; run++)
+        {
+            StringWriter output = new();
+            await new ScraperRunner(new RecordingWriter(), TimeProvider.System, output, failures: log).RunAsync(
+                [broken, Registration("fine", _ => Task.FromResult(WithOneFilm()))], Window, ScraperMode.Live, CancellationToken.None);
+            outputs.Add(output.ToString());
+        }
+
+        Assert.DoesNotContain("alert", outputs[1]);
+        Assert.Contains("alert cinema=broken consecutive_failures=3", outputs[2]);
+        Assert.Contains("alert cinema=broken consecutive_failures=4", outputs[3]);
+        Assert.DoesNotContain("alert cinema=fine", outputs[3]);
     }
 
     [Fact]
@@ -239,6 +260,14 @@ public sealed class ScraperRunnerTests
     private sealed class RecordingFailureLog : IScrapeFailureLog
     {
         public List<(string Slug, int Pass)> Recorded { get; } = [];
+
+        public Dictionary<string, int> InARow { get; } = [];
+
+        public Task<int> RecordOutcomeAsync(string cinemaSlug, bool failed, CancellationToken cancellationToken)
+        {
+            InARow[cinemaSlug] = failed ? InARow.GetValueOrDefault(cinemaSlug) + 1 : 0;
+            return Task.FromResult(InARow[cinemaSlug]);
+        }
 
         public Task RecordFailuresAsync(IReadOnlyList<ConnectorError> errors, int pass, CancellationToken cancellationToken)
         {
