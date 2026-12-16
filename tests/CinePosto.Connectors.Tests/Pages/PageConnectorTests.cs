@@ -302,6 +302,20 @@ public sealed class PageConnectorTests
         Assert.Equal("scrape", Assert.Single(result.Errors).Phase);
     }
 
+    [Theory]
+    [InlineData("Sala Cinema ED LEWIS proiezione del film: 𝐀 𝐂𝐡𝐫𝐢𝐬𝐭𝐦𝐚𝐬 𝐂𝐚𝐫𝐨𝐥", "A Christmas Carol")]
+    [InlineData("Ed Lewis: Dentro il Tetto", "Dentro il Tetto")]
+    [InlineData("Proiezione del film: «La Mappa di Vetro»", "La Mappa di Vetro")]
+    [InlineData("Nuovo Cinema Paradiso: versione restaurata", "Nuovo Cinema Paradiso: versione restaurata")]
+    [InlineData("Sala Cinema ED LEWIS proiezione del film:  ", "Sala Cinema ED LEWIS proiezione del film:")]
+    [InlineData("Cinema all'aperto", "Cinema all'aperto")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void EdLewis_TheTitleOfAFilm_IsTheEventWithoutTheNameOfTheHall(string? title, string? expected)
+    {
+        Assert.Equal(expected, EdLewisConnector.FilmTitle(title));
+    }
+
     [Fact]
     public async Task EdLewis_DoesNotAskALaterPageOffTheWebsiteOfTheCouncil()
     {

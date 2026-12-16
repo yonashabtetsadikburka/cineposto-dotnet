@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
@@ -21,6 +22,9 @@ namespace CinePosto.Connectors.EdLewis;
 /// <see cref="MaxEvents"/> events. A later page that fails is left out, as in Python. Deviations from the Python code:
 /// each address is asked once, without retries; a later page off the website of the council is not asked; and when the
 /// website refuses a later page, the run ends with that error and no film, so that the stored showings are kept.</para>
+/// <para>Changed on purpose after parity: the title of a film is the title of its event without the name of the hall
+/// ("Sala Cinema ED LEWIS proiezione del film: ..."), with the "bold" letters of Unicode made plain (see
+/// <see cref="FilmTitle"/>). Python keeps the whole title of the event.</para>
 /// </remarks>
 public sealed partial class EdLewisConnector : ICinemaConnector
 {
@@ -190,7 +194,7 @@ public sealed partial class EdLewisConnector : ICinemaConnector
         SortedDictionary<string, (string Title, SortedDictionary<DateOnly, (SortedSet<TimeOnly> Times, string? Url)> Days)> films = new(StringComparer.Ordinal);
         foreach (JsonElement e in events.Where(e => e.ValueKind == JsonValueKind.Object && MentionsTheCinema(e)))
         {
-            string? title = Clean(Text(e, "title"));
+            string? title = FilmTitle(Clean(Text(e, "title")));
             if (title is null || LocalStart(e) is not { } start || !wanted.Contains(DateOnly.FromDateTime(start)))
             {
                 continue;
@@ -287,6 +291,38 @@ public sealed partial class EdLewisConnector : ICinemaConnector
         JsonValueKind.Null => "None",
         _ => value.GetRawText(),
     };
+
+    /// <summary>
+    /// The title of the film in the title of its event. The council writes the films as "Sala Cinema ED LEWIS proiezione
+    /// del film: A Christmas Carol", often in the "bold" letters of Unicode (𝐀 𝐂𝐡𝐫𝐢𝐬𝐭𝐦𝐚𝐬): those become plain letters
+    /// (NFKC), and what comes before the first colon goes when it names the hall or a projection. Any other title, such
+    /// as "Nuovo Cinema Paradiso: versione restaurata", is kept whole.
+    /// </summary>
+    internal static string? FilmTitle(string? title)
+    {
+        if (title is null)
+        {
+            return null;
+        }
+
+        string text = Spaces().Replace(title.Normalize(NormalizationForm.FormKC), " ").Trim();
+        int colon = text.IndexOf(':', StringComparison.Ordinal);
+        if (colon > 0 && HallOrProjection().IsMatch(text[..colon]))
+        {
+            string rest = text[(colon + 1)..].Trim().Trim(TitleQuotes).Trim();
+            if (rest.Length > 0)
+            {
+                return rest;
+            }
+        }
+
+        return text.Length > 0 ? text : null;
+    }
+
+    private static readonly char[] TitleQuotes = ['"', '“', '”', '«', '»', '\''];
+
+    [GeneratedRegex(@"ed\s+lewis|proiezion", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HallOrProjection();
 
     private static string? Clean(string? text) =>
         text is null ? null : Spaces().Replace(WebUtility.HtmlDecode(text), " ").Trim() is { Length: > 0 } cleaned ? cleaned : null;
