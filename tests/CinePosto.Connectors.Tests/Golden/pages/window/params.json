@@ -165,6 +165,11 @@
       "url": "https://www.cinemap.it/gualdo-tadino/film/la-mappa-di-vetro",
       "status": 200,
       "body": "page_28.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino?date=2026-09-28",
+      "status": 200,
+      "body": "page_29.html"
     }
   ]
 }

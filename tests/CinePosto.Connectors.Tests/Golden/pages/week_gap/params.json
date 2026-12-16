@@ -1,0 +1,40 @@
+{
+  "today": "2026-09-22",
+  "dates": [
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-25",
+    "2026-09-26",
+    "2026-09-27",
+    "2026-09-28",
+    "2026-09-29"
+  ],
+  "pages": [
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino",
+      "status": 200,
+      "body": "page_0.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino?date=2026-09-23",
+      "status": 200,
+      "body": "page_1.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino?date=2026-09-28",
+      "status": 200,
+      "body": "page_2.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/nebbia-sul-lago",
+      "status": 200,
+      "body": "page_3.html"
+    },
+    {
+      "url": "https://www.cinemap.it/gualdo-tadino/film/settimana-dopo",
+      "status": 200,
+      "body": "page_4.html"
+    }
+  ]
+}
