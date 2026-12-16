@@ -21,14 +21,12 @@ public class TitleNormalizerTests
     // Legacy quirk: without the 4K marker only the year part is stripped, leaving "(RIED" behind.
     [InlineData("Il Padrino (RIED. 2022)", "Padrino (RIED", "padrinoried")]
     [InlineData("Il Padrino 4K", "Padrino 4K", "padrino4k")]
-    [InlineData("Perché non ci credo", "Perché non ci credo", "perchénoncicredo")]
     [InlineData("L’uomo che uccise Don Chisciotte", "L'uomo che uccise Don Chisciotte", "luomocheuccisedonchisciotte")]
     [InlineData("L&#39;uomo che non c&#39;era", "L'uomo che non c'era", "luomochenoncera")]
     [InlineData("Tom &amp; Jerry", "Tom e Jerry", "tomejerry")]
     [InlineData("Mission: Impossible - Dead Reckoning Parte Uno", "Mission: Impossible - Dead Reckoning Parte Uno", "missionimpossibledeadreckoningparteuno")]
     [InlineData("Dune - VOST", "Dune", "dune")]
     [InlineData("Dune - OV", "Dune", "dune")]
-    [InlineData("Dune (VO)", "Dune (VO)", "dunevo")]
     [InlineData("   Oppenheimer   ", "Oppenheimer", "oppenheimer")]
     [InlineData("Barbie - IMAX 3D", "Barbie - IMAX 3D", "barbieimax3d")]
     [InlineData("Barbie - IMAX - 3D", "Barbie", "barbie")]
@@ -38,8 +36,6 @@ public class TitleNormalizerTests
     [InlineData("Disney: Wicked", "Disney: Wicked", "disneywicked")]
     [InlineData("Cinema Paradiso (C.A.)", "Cinema Paradiso (C.A.)", "cinemaparadisoca")]
     [InlineData("Mulholland Drive 4K (RIED. 2024)", "Mulholland Drive", "mulhollanddrive")]
-    [InlineData("La Vita è Bella", "Vita è Bella", "vitaèbella")]
-    [InlineData("Più forte ragazzi!", "Più forte ragazzi", "piùforteragazzi")]
     [InlineData("!!!", "", "")]
     [InlineData("Il Re Leone - Family", "Re Leone", "releone")]
     [InlineData("Napoleon - Live", "Napoleon", "napoleon")]
@@ -96,6 +92,66 @@ public class TitleNormalizerTests
     public void Key_TellsFilmsApartByTheirNumber(string a, string b)
     {
         Assert.NotEqual(TitleNormalizer.Key(a), TitleNormalizer.Key(b));
+    }
+
+    public static IEnumerable<object?[]> TitleKeys() => TsvParityLoader.Load("title_keys.tsv");
+
+    /// <summary>
+    /// The expected values come from the legacy code with the two rules about numbers changed, and the key without
+    /// accents and without a language version at the end.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TitleKeys))]
+    public void Key_LeavesOutAccentsAndLanguageVersions(string input, string expectedNormalized, string expectedKey)
+    {
+        Assert.Equal(expectedNormalized, TitleNormalizer.Normalize(input));
+        Assert.Equal(expectedKey, TitleNormalizer.Key(input));
+    }
+
+    [Theory]
+    [InlineData("I SWEAR – È PIÙ FORTE DI ME", "iswear")]
+    [InlineData("I Swear - VOS", "iswear")]
+    [InlineData("IL RE DEI RE. LA PIÙ GRANDE STORIA MAI RACCONTATA", "redeire")]
+    [InlineData("DUNE: PART THREE (VO)", "dune")]
+    [InlineData("Spider-Man: Brand New Day", "spiderman")]
+    [InlineData("Dune", "dune")]
+    [InlineData("- Senza titolo", "senzatitolo")]
+    public void MainKey_IsTheKeyOfTheTitleBeforeTheSubtitle(string title, string expected)
+    {
+        Assert.Equal(expected, TitleNormalizer.MainKey(title));
+    }
+
+    [Theory]
+    [InlineData("I Swear - VOS", "VOS")]
+    [InlineData("I SWEAR (VOS)", "VOS")]
+    [InlineData("I Swear – vos", "vos")]
+    [InlineData("YOU CAN SEE EVERYTHING - Lingua originale", "Lingua originale")]
+    [InlineData("Il Padrino - V.O.S.", "V.O.S.")]
+    [InlineData("Dune - VOST - 3D", "VOST")]
+    [InlineData("Amélie (Sub ITA)", "Sub ITA")]
+    [InlineData("I swear", null)]
+    [InlineData("Il Vostro Film", null)]
+    [InlineData("Lingua originale", null)]
+    [InlineData("Dune - 3D", null)]
+    [InlineData("", null)]
+    public void LanguageVersion_IsTheVersionAtTheEndOfTheTitle(string title, string? expected)
+    {
+        Assert.Equal(expected, TitleNormalizer.LanguageVersion(title));
+    }
+
+    [Theory]
+    [InlineData("Succedera Questa Notte", "Succederà questa notte", "Succederà questa notte")]
+    [InlineData("Succederà questa notte", "Succedera Questa Notte", "Succederà questa notte")]
+    [InlineData("I Swear - VOS", "I swear", "I swear")]
+    [InlineData("I swear", "I Swear - VOS", "I swear")]
+    [InlineData("È andata così", "E Andata Così", "È andata così")]
+    [InlineData("SCROOGE", "Scrooge", "Scrooge")]
+    [InlineData("Scrooge", "SCROOGE", "Scrooge")]
+    [InlineData("Club kid", "Club Kid", "Club Kid")]
+    [InlineData("Sala: 𝐀 𝐂𝐚𝐫𝐨𝐥", "A Carol", "A Carol")]
+    public void PreferredTitle_KeepsTheBetterWrittenTitle(string current, string candidate, string expected)
+    {
+        Assert.Equal(expected, TitleNormalizer.PreferredTitle(current, candidate));
     }
 
     [Fact]

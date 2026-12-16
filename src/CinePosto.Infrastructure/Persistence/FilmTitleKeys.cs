@@ -1,3 +1,4 @@
+using System.Globalization;
 using CinePosto.Domain.Text;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +33,129 @@ internal static class FilmTitleKeys
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return outdated.Count;
+    }
+
+    /// <summary>
+    /// Gives each stored film the key of its normalized title, and makes one film of the films that are one
+    /// (<see cref="TitleMatcher.AreSameFilm"/>): "Succederà questa notte", "Succedera Questa Notte" and "Succederà questa
+    /// notte - VOS" were three films before the key left out accents and language versions, and "I swear" and "I SWEAR – È
+    /// PIÙ FORTE DI ME" two. The film stored first stays, with its address; it takes the showings of the others, the
+    /// details it lacks and the better written title, and the key of that title. The version in the title of a film
+    /// goes to its showings that have no language. Returns how many films were removed. Opens no transaction when there
+    /// is nothing to do.
+    /// </summary>
+    public static async Task<int> MergeDuplicatesAsync(CinePostoDbContext db, CancellationToken cancellationToken)
+    {
+        if (Outdated(await db.Films.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)).Count == 0)
+        {
+            return 0;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        List<List<FilmEntity>> outdated = Outdated(await db.Films.ToListAsync(cancellationToken).ConfigureAwait(false));
+        if (outdated.Count == 0)
+        {
+            return 0;
+        }
+
+        // The keys are unique: they are freed first, so that no film takes the key of another before it changes.
+        foreach (FilmEntity film in outdated.SelectMany(g => g))
+        {
+            film.TitleKey = "#" + film.Id.ToString(CultureInfo.InvariantCulture);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        int removed = 0;
+        foreach (List<FilmEntity> group in outdated)
+        {
+            FilmEntity kept = group[0];
+            foreach (FilmEntity film in group)
+            {
+                if (TitleNormalizer.LanguageVersion(film.Title) is { } version)
+                {
+                    await db.Showings.Where(s => s.FilmId == film.Id && s.Language == null)
+                        .ExecuteUpdateAsync(s => s.SetProperty(x => x.Language, version), cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            foreach (FilmEntity film in group.Skip(1))
+            {
+                await db.Showings.Where(s => s.FilmId == film.Id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.FilmId, kept.Id), cancellationToken).ConfigureAwait(false);
+                if (TitleNormalizer.PreferredTitle(kept.Title, film.Title) == film.Title)
+                {
+                    kept.Title = film.Title;
+                    kept.TitleNormalized = film.TitleNormalized;
+                }
+
+                kept.OriginalTitle ??= film.OriginalTitle;
+                kept.Poster ??= film.Poster;
+                if (kept.Backdrop is null && film.Backdrop is not null)
+                {
+                    kept.Backdrop = film.Backdrop;
+                    kept.BackdropFetchedAtUtc = film.BackdropFetchedAtUtc;
+                }
+
+                kept.Description ??= film.Description;
+                kept.Director ??= film.Director;
+                kept.DurationMinutes ??= film.DurationMinutes;
+                if (kept.GenresJson == "[]")
+                {
+                    kept.GenresJson = film.GenresJson;
+                }
+
+                db.Films.Remove(film);
+                removed++;
+            }
+
+            kept.TitleKey = TitleNormalizer.Key(kept.TitleNormalized);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return removed;
+    }
+
+    // The groups of films that are one film, each in the order the films were stored, that have more than one film or a
+    // key that is not the key of the title the group will show.
+    private static List<List<FilmEntity>> Outdated(List<FilmEntity> films)
+    {
+        films = [.. films.OrderBy(f => f.Id)];
+        int[] parent = [.. Enumerable.Range(0, films.Count)];
+        int Root(int i) => parent[i] == i ? i : parent[i] = Root(parent[i]);
+        void Join(int a, int b) => parent[Math.Max(Root(a), Root(b))] = Math.Min(Root(a), Root(b));
+
+        foreach (Func<FilmEntity, string> bucket in new Func<FilmEntity, string>[] { f => TitleNormalizer.Key(f.TitleNormalized), f => TitleNormalizer.MainKey(f.TitleNormalized) })
+        {
+            foreach (int[] same in Enumerable.Range(0, films.Count).GroupBy(i => bucket(films[i]), StringComparer.Ordinal).Select(g => g.ToArray()))
+            {
+                for (int a = 0; a < same.Length; a++)
+                {
+                    for (int b = a + 1; b < same.Length; b++)
+                    {
+                        FilmEntity x = films[same[a]], y = films[same[b]];
+                        if (TitleMatcher.AreSameFilm(x.TitleNormalized, x.DurationMinutes, x.Director, y.TitleNormalized, y.DurationMinutes, y.Director))
+                        {
+                            Join(same[a], same[b]);
+                        }
+                    }
+                }
+            }
+        }
+
+        List<List<FilmEntity>> outdated = [];
+        foreach (List<FilmEntity> group in Enumerable.Range(0, films.Count).GroupBy(Root).Select(g => g.Select(i => films[i]).ToList()))
+        {
+            string shown = group.Skip(1).Aggregate(group[0].Title, (current, film) => TitleNormalizer.PreferredTitle(current, film.Title));
+            string normalized = group.First(f => f.Title == shown).TitleNormalized;
+            if (group.Count > 1 || group[0].TitleKey != TitleNormalizer.Key(normalized))
+            {
+                outdated.Add(group);
+            }
+        }
+
+        return outdated;
     }
 
     // A key that another film already has is left alone: the film with that key is the one the next scrape will use.
