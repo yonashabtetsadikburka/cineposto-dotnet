@@ -21,7 +21,8 @@ namespace CinePosto.Connectors.TheSpace;
 /// the first failed or refused request ends the run, nothing else is asked, and the result has no film, so that the
 /// showings stored before are kept.
 /// </para>
-/// <para>Showings are returned as the legacy connector builds them, one per session.</para>
+/// <para>Showings are returned as the legacy connector builds them, one per session, except that a showing after midnight
+/// is on the day it starts (see <see cref="DayOfStart"/>).</para>
 /// </remarks>
 public sealed partial class TheSpaceConnector : ICinemaConnector
 {
@@ -257,7 +258,7 @@ public sealed partial class TheSpaceConnector : ICinemaConnector
                 showings.Add(new ScrapedShowing
                 {
                     CinemaSlug = CinemaSlug,
-                    Date = date,
+                    Date = DayOfStart(date, time),
                     Times = [time],
                     Screen = screen,
                     Language = language,
@@ -269,6 +270,16 @@ public sealed partial class TheSpaceConnector : ICinemaConnector
 
         return showings;
     }
+
+    /// <summary>A start before this time is in the night after the day of its group.</summary>
+    internal static readonly TimeOnly EndOfNight = new(5, 0);
+
+    /// <summary>
+    /// The day a showing really starts. The Space lists a showing after midnight under the evening before, its programme
+    /// day: a start before <see cref="EndOfNight"/> is on the day after its group. Changed on purpose after parity: the
+    /// legacy code kept the day of the group, so a film at 00:05 seemed to have started on the afternoon before.
+    /// </summary>
+    internal static DateOnly DayOfStart(DateOnly groupDay, TimeOnly start) => start < EndOfNight ? groupDay.AddDays(1) : groupDay;
 
     private TimeOnly? ReadStartTime(JsonElement session, List<ConnectorError> errors)
     {

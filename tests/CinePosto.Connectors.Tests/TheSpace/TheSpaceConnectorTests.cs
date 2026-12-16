@@ -101,6 +101,26 @@ public class TheSpaceConnectorTests
         Assert.All(actual.Errors, e => Assert.Equal(options.CinemaSlug, e.CinemaSlug));
     }
 
+    [Theory]
+    [InlineData("23:59", "2026-12-15")]
+    [InlineData("00:00", "2026-12-16")]
+    [InlineData("00:05", "2026-12-16")]
+    [InlineData("04:59", "2026-12-16")]
+    [InlineData("05:00", "2026-12-15")]
+    [InlineData("14:00", "2026-12-15")]
+    public void AShowingAfterMidnight_IsOnTheDayItStarts(string start, string day)
+    {
+        TimeOnly time = TimeOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture), TheSpaceConnector.DayOfStart(new DateOnly(2026, 12, 15), time));
+    }
+
+    [Fact]
+    public void AShowingAtTheEndOfTheYear_GoesToTheNextYear()
+    {
+        Assert.Equal(new DateOnly(2027, 1, 1), TheSpaceConnector.DayOfStart(new DateOnly(2026, 12, 31), new TimeOnly(0, 30)));
+    }
+
     [Fact]
     public void GoldenCases_HasEnoughCases()
     {
