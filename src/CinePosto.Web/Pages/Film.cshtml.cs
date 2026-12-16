@@ -1,4 +1,5 @@
 using System.Globalization;
+using CinePosto.Web.Calendar;
 using CinePosto.Web.Catalog;
 using CinePosto.Web.Film;
 using CinePosto.Web.Home;
@@ -50,6 +51,48 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
 
     /// <summary>The YouTube video id of the trailer; null hides the button.</summary>
     public string? TrailerKey => Trailer.KeyOf(Film);
+
+    /// <summary>The showings offered by "Promemoria nel calendario": the next four of the day, after the filters.</summary>
+    public IReadOnlyList<ReminderShowing> ReminderShowings => Reminder.Candidates(Showtimes, Culture);
+
+    /// <summary>"UCI Cinemas Perugia, 20:30": a choice of showing.</summary>
+    public string ReminderChoice(ReminderShowing showing) =>
+        T.Format("reminder.choice", ("cinema", showing.Cinema.Name), ("time", showing.Time));
+
+    /// <summary>"Dune, UCI Cinemas Perugia, mercoledì 16 dicembre, dalle 20:30 alle 23:01": what the event will say.</summary>
+    public string ReminderShowingText(ReminderShowing showing)
+    {
+        (DateTimeOffset _, DateTimeOffset? end) = Reminder.Times(showing, Film.DurationMinutes);
+        (string Name, object Value)[] values =
+        [
+            ("film", Film.Title),
+            ("cinema", showing.Cinema.Name),
+            ("date", RomeClock.LongDate(showing.Date, Culture)),
+            ("start", showing.Time),
+            ("end", end is DateTimeOffset e ? RomeClock.InRome(e).Time : string.Empty),
+        ];
+        return T.Format(end is null ? "reminder.at" : "reminder.span", values);
+    }
+
+    /// <summary>"1 ora prima", "1 giorno prima", "All'inizio".</summary>
+    public string AlarmName(int minutes) => T[minutes switch
+    {
+        0 => "reminder.alarmStart",
+        1440 => "reminder.alarmDay",
+        _ => "reminder.alarmHour",
+    }];
+
+    /// <summary>"un'ora prima", for the summary.</summary>
+    public string AlarmText(int minutes) => T[minutes switch
+    {
+        0 => "reminder.alarmTextStart",
+        1440 => "reminder.alarmTextDay",
+        _ => "reminder.alarmTextHour",
+    }];
+
+    /// <summary>The summary of the first showing with the first alarm; the script rewrites it on every choice.</summary>
+    public string ReminderSummary(ReminderShowing showing) =>
+        T.Format("reminder.summary", ("showing", ReminderShowingText(showing)), ("alarm", AlarmText(Reminder.Alarms[0])));
 
     /// <summary>"Trailer in italiano, da YouTube" or "Trailer in inglese, da YouTube".</summary>
     public string TrailerCaption => T[Film.TrailerLanguage == "it" ? "film.trailerItalian" : "film.trailerEnglish"];

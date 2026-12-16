@@ -73,6 +73,11 @@
       <button type="button" class="film-action" data-trailer-toggle aria-expanded="false" aria-controls="trailer" hidden><svg class="icon icon-small" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>@t["film.watchTrailer"]</button>
       }
       <!-- Shown by the script, which can share or copy the address. -->
+      @if (shows.Date is not null)
+      {
+      <!-- Shown by the script, which opens the panel of the reminder. -->
+      <button type="button" class="film-action film-action-quiet" data-reminder-toggle aria-expanded="false" aria-controls="reminder" hidden><svg class="icon icon-small" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>@t["reminder.open"]</button>
+      }
       <button type="button" class="film-action film-action-quiet" data-share hidden>@t["film.share"]</button>
       <p class="share-status" role="status"></p>
     </aside>
@@ -102,6 +107,50 @@
           <span>@Model.TrailerCaption</span>
           <button type="button" class="btn trailer-close" data-trailer-close>@t["film.close"]</button>
         </div>
+      </section>
+      }
+      @if (shows.Date is not null)
+      {
+          IReadOnlyList<CinePosto.Web.Calendar.ReminderShowing> reminders = Model.ReminderShowings;
+      <!-- The choices are a form: the file and the address of Google Calendar are made by the server from them. -->
+      <section class="reminder" id="reminder" aria-labelledby="reminderTitle" tabindex="-1" hidden>
+        <div class="reminder-head">
+          <div>
+            <h2 class="reminder-title" id="reminderTitle">@t["reminder.open"]</h2>
+            <p class="reminder-lead">@t["reminder.lead"]</p>
+          </div>
+          <button type="button" class="btn reminder-close" data-reminder-close>@t["film.close"]</button>
+        </div>
+        @if (reminders.Count == 0)
+        {
+        <p class="reminder-none">@t["reminder.none"]</p>
+        }
+        else
+        {
+        <form class="reminder-form" method="get" action="/promemoria/ics" data-reminder-form>
+          <input type="hidden" name="film" value="@film.Slug" />
+          <fieldset class="reminder-choices">
+            <legend class="sr-only">@t["reminder.showing"]</legend>
+            @for (int i = 0; i < reminders.Count; i++)
+            {
+            <label class="reminder-choice"><input type="radio" name="spettacolo" value="@reminders[i].Value" data-text="@Model.ReminderShowingText(reminders[i])" checked="@(i == 0)" /><span>@Model.ReminderChoice(reminders[i])</span></label>
+            }
+          </fieldset>
+          <fieldset class="reminder-choices">
+            <legend class="reminder-legend">@t["reminder.alarm"]</legend>
+            @foreach (int minutes in CinePosto.Web.Calendar.Reminder.Alarms)
+            {
+            <label class="reminder-choice"><input type="radio" name="avviso" value="@minutes" data-text="@Model.AlarmText(minutes)" checked="@(minutes == CinePosto.Web.Calendar.Reminder.Alarms[0])" /><span>@Model.AlarmName(minutes)</span></label>
+            }
+          </fieldset>
+          <p class="reminder-summary" aria-live="polite" data-reminder-summary>@Model.ReminderSummary(reminders[0])</p>
+          <div class="reminder-actions">
+            <button type="submit" class="btn primary" formaction="/promemoria/google" formtarget="_blank">@t["reminder.google"]<span class="sr-only">, @t["home.opensNewTab"]</span></button>
+            <button type="submit" class="btn">@t["reminder.ics"]</button>
+          </div>
+          <p class="reminder-note">@t["reminder.note"] @t["reminder.googleNote"]</p>
+        </form>
+        }
       </section>
       }
       @if (film.Description is not null)

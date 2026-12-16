@@ -12,7 +12,8 @@ public static class RomeClock
     /// <summary>Today and the next seven days (NFR-02).</summary>
     public const int WindowDays = 8;
 
-    private static readonly TimeZoneInfo Rome = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
+    /// <summary>The time zone of Rome.</summary>
+    public static readonly TimeZoneInfo Rome = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
 
     /// <summary>The day and the minutes since midnight in Rome at the moment the clock gives.</summary>
     public static RomeNow Now(TimeProvider clock)

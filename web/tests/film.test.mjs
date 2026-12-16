@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLanguage } from '../js/i18n.js';
-import { pageStates, durationText, trailerSrc } from '../js/film.js';
+import { pageStates, durationText, trailerSrc, reminderSummary } from '../js/film.js';
 import { minutesOf } from '../js/home.js';
 
 const loader = async (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -43,4 +43,11 @@ test('the trailer plays in the privacy-enhanced player, and only a YouTube video
   for (const key of ['', 'short', 'dQw4w9WgXcQ1', 'dQw4w9WgX/Q', 'dQw4w9WgXc"', null, undefined, 12345678901]) {
     assert.equal(trailerSrc(key), null);
   }
+});
+
+test('the summary of the reminder says the showing and the alarm chosen, as the server does', async () => {
+  await loadLanguage('it', loader);
+  assert.equal(
+    reminderSummary('Dune, UCI Cinemas Perugia, mercoledì 16 dicembre, dalle 20:30 alle 23:01', 'un giorno prima'),
+    'Dune, UCI Cinemas Perugia, mercoledì 16 dicembre, dalle 20:30 alle 23:01. Avviso un giorno prima.');
 });
