@@ -157,6 +157,9 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     // How many cinemas of the region show each film on the day shown, as the page of the film counts them.
     private Dictionary<int, int> _regionCinemas = [];
 
+    /// <summary>How many of the nearby cinemas the visitor follows.</summary>
+    public int FollowedNearbyCount => NearbyCinemas.Count(c => c.Followed);
+
     /// <summary>How many films the whole region has on the day shown.</summary>
     public int RegionFilmCount { get; private set; }
 

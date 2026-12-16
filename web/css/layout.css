@@ -379,8 +379,9 @@ svg.menu-icon-close,
 
 .footer-credits p { margin: 0; }
 
-/* The English notice of TMDB starts on its own line. */
-.footer-credits [lang="en"] { display: block; }
+/* The English notice of TMDB, and the time of the last update, each start on their own line. */
+.footer-credits [lang="en"],
+.footer-updated { display: block; }
 
 .tmdb-link {
   display: inline-flex;

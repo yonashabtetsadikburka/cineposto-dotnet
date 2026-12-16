@@ -147,5 +147,17 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
 
         Cities = [.. Cinemas.Select(c => c.City).Where(c => !string.IsNullOrEmpty(c)).Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Create(Culture, ignoreCase: false))];
+
+        if (Cinemas.Select(c => c.ShowingsUpdatedAt).OfType<DateTimeOffset>().Cast<DateTimeOffset?>().Max() is DateTimeOffset latest)
+        {
+            TimeProvider clock = HttpContext.RequestServices.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+            (DateOnly day, string time) = RomeClock.InRome(latest);
+            FooterUpdated = day == RomeClock.Now(clock).Date
+                ? T.Format("footer.updatedToday", ("time", time))
+                : T.Format("footer.updatedOn", ("date", RomeClock.DayMonth(day, Culture)), ("time", time));
+        }
     }
+
+    /// <summary>"Orari aggiornati oggi alle 03:00.": the last update of the showtimes, for the footer of every page.</summary>
+    public string? FooterUpdated { get; private set; }
 }
