@@ -221,10 +221,12 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     [Fact]
-    public void Registry_InLiveMode_LeavesNoShowtimesOfTheCinemasThatMustNotRun()
+    public void Registry_LeavesNoShowtimesOfTheCinemasThatAreOnlyListed()
     {
-        Assert.Equal(["uci-perugia"], ConnectorRegistry.WithoutShowtimes(ScraperMode.Live).Order(StringComparer.Ordinal));
-        Assert.Empty(ConnectorRegistry.WithoutShowtimes(ScraperMode.Fixtures));
+        Assert.Equal(
+            CinemaCatalog.ListedOnly.Select(c => c.Slug).Order(StringComparer.Ordinal),
+            ConnectorRegistry.WithoutShowtimes.Order(StringComparer.Ordinal));
+        Assert.DoesNotContain("uci-perugia", ConnectorRegistry.WithoutShowtimes);
     }
 
     [Fact]
@@ -269,7 +271,6 @@ public sealed class ScraperAppTests : IDisposable
 
     [Theory]
     [InlineData(null, "SCRAPER_CINEMAS is required")]
-    [InlineData("uci-perugia", "must not run in live mode")]
     [InlineData("clarici-foligno,cinema-melies", "'cinema-melies', which has no connector")]
     public async Task Run_LiveWithoutAllowedCinemas_RefusesToStart(string? cinemas, string message)
     {

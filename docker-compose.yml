@@ -47,7 +47,7 @@ services:
     environment:
       # The pages read the catalog from the Api, inside the network of this project.
       CINEPOSTO_API_BASE_URL: http://api:8080
-      # Off by default: the data of The Space and UCI must not be republished (requirements, section 9).
+      # Off by default: some sources do not clear the use (requirements, section 9).
       CINEPOSTO_ALLOW_INDEXING: ${CINEPOSTO_ALLOW_INDEXING:-false}
       CINEPOSTO_PUBLIC_BASE_URL: ${CINEPOSTO_PUBLIC_BASE_URL:-}
       # Where the images of the map come from. Empty: the public server of OpenStreetMap.

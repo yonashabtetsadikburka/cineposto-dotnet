@@ -290,7 +290,7 @@ public static class CinemaCatalog
     };
 
     /// <summary>
-    /// Cinema Teatro Don Bosco, in Gualdo Tadino. Its showtimes are read from CineMap, an aggregator: personal use only.
+    /// Cinema Teatro Don Bosco, in Gualdo Tadino. Its showtimes are read from CineMap, an aggregator: facts only.
     /// </summary>
     public static Cinema DonBosco { get; } = new()
     {

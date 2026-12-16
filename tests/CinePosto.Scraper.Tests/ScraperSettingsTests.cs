@@ -227,15 +227,14 @@ public sealed class ScraperSettingsTests
     }
 
     [Theory]
-    [InlineData("uci-perugia", "uci-perugia")]
-    [InlineData("clarici-foligno,uci-perugia", "uci-perugia")]
-    public void TryParse_LiveWithACinemaThatIsOnlyListed_IsRejected(string cinemas, string refused)
+    [InlineData("uci-perugia")]
+    [InlineData("clarici-foligno,uci-perugia")]
+    public void TryParse_LiveWithUci_IsAccepted(string cinemas)
     {
         bool ok = ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", cinemas)), out ScraperSettings? settings, out string? error);
 
-        Assert.False(ok);
-        Assert.Null(settings);
-        Assert.Contains($"'{refused}', which must not run in live mode", error);
+        Assert.True(ok, error);
+        Assert.Contains("uci-perugia", settings!.Cinemas!);
     }
 
     [Theory]
@@ -271,13 +270,13 @@ public sealed class ScraperSettingsTests
     }
 
     [Fact]
-    public void TryParse_LiveWithAll_TakesEveryConnectorExceptTheRefusedOnes()
+    public void TryParse_LiveWithAll_TakesEveryConnector()
     {
         bool ok = ScraperSettings.TryParse(CinemasEnv("live", " all "), out ScraperSettings? settings, out _);
 
         Assert.True(ok);
         Assert.Equal(
-            CinemaCatalog.WithConnector.Select(c => c.Slug).Where(slug => slug != "uci-perugia").Order(StringComparer.Ordinal),
+            CinemaCatalog.WithConnector.Select(c => c.Slug).Order(StringComparer.Ordinal),
             settings!.Cinemas!.Order(StringComparer.Ordinal));
     }
 

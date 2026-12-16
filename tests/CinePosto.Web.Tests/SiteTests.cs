@@ -81,6 +81,16 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Fact]
+    public async Task TheSourcesPage_SaysWhichCinemasHaveFactsOnly_AndOffersRemoval()
+    {
+        (_, string body, _) = await Site.GetAsync("/informazioni-sui-dati");
+
+        Assert.Contains("<p>Per The Space Corciano, The Space Terni, UCI Cinemas Perugia e il Cinema Don Bosco", body);
+        Assert.Contains("Trame e locandine di questi cinema non vengono pubblicate.</p>", body);
+        Assert.Contains("non vuoi che i tuoi orari compaiano qui, scrivici: li togliamo.</p>", body);
+    }
+
+    [Fact]
     public async Task EveryPage_LinksThePagesOfTheFooter()
     {
         (_, string body, _) = await Site.GetAsync("/");

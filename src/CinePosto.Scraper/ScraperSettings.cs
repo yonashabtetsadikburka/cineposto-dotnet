@@ -183,7 +183,7 @@ internal sealed record ScraperSettings
         if (slugs is [AllCinemas])
         {
             cinemas = mode == ScraperMode.Live
-                ? CinemaCatalog.WithConnector.Select(c => c.Slug).Except(ConnectorRegistry.FixturesOnly, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal)
+                ? CinemaCatalog.WithConnector.Select(c => c.Slug).ToHashSet(StringComparer.Ordinal)
                 : null;
             return true;
         }
@@ -199,13 +199,6 @@ internal sealed record ScraperSettings
         if (listedOnly is not null)
         {
             error = $"SCRAPER_CINEMAS has '{listedOnly}', which has no connector: the site only lists it (docs/01-analysis/requirements.md, section 9).";
-            return false;
-        }
-
-        string? refused = mode == ScraperMode.Live ? slugs.FirstOrDefault(ConnectorRegistry.FixturesOnly.Contains) : null;
-        if (refused is not null)
-        {
-            error = $"SCRAPER_CINEMAS has '{refused}', which must not run in live mode (docs/01-analysis/requirements.md, section 9).";
             return false;
         }
 

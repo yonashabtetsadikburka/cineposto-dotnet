@@ -275,6 +275,8 @@
   "sources.showtimesTitle": "Showtimes",
   "sources.showtimesText": "Films and showtimes are read automatically from the cinemas’ websites, or from the pages the cinemas use to publish them. When a cinema gives language, format and screen, we show them; otherwise they do not appear.",
   "sources.missingText": "There may be delays or reading errors: the valid time is always the cinema’s.",
+  "sources.factsOnlyText": "For The Space Corciano, The Space Terni, UCI Cinemas Perugia and Cinema Don Bosco (whose showtimes come from CineMap) we show only the title, day, time and screen, with a link to the page of the source. The descriptions and posters of these cinemas are not published.",
+  "sources.removalText": "If you run a cinema and do not want its showtimes to appear here, write to us: we will remove them.",
   "sources.filmsTitle": "Films",
   "sources.filmsText": "Posters, images and plots come from TMDB, when the film is in its catalogue.",
   "sources.mapTitle": "Map",

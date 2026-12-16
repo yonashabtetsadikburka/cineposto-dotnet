@@ -25,11 +25,11 @@ exist yet.
 - [x] Repository structure
 - [x] Domain model (scraped models, title normalization, persistence abstractions)
 - [x] First cinema connector (Clarici: Politeama and Supercinema in Foligno)
-- [x] Second cinema connector (UCI)
-- [x] Third cinema connector (The Space, Corciano and Terni; personal use only)
+- [x] Second cinema connector (UCI; facts only)
+- [x] Third cinema connector (The Space, Corciano and Terni; facts only)
 - [x] Fourth cinema connector (websites that mark up their showtimes with schema.org: Zenith, Esperia, Concordia, Castello, Nido dell'Aquila, Ridotto)
 - [x] Connectors for single websites: Metropolis in Umbertide, Astra in Gubbio, Sala Frau in Spoleto, PostModernissimo in Perugia, Politeama Lucioli in Terni, Monicelli in Narni, Multisala Corso in Orvieto, Sala Pegasus in Spoleto, Ed Lewis in Montone, Astra in San Giustino
-- [x] Don Bosco in Gualdo Tadino, read from the aggregator CineMap (personal use only)
+- [x] Don Bosco in Gualdo Tadino, read from the aggregator CineMap (facts only)
 - [x] Film backdrops from TMDB (optional: needs a token)
 - [x] Poster sizes: of two posters of one film, the one with the shape of a poster is shown
 - [x] Scraper (minimal: runs the connectors and stores the result in SQLite)
@@ -205,27 +205,23 @@ Notes:
   commas. The data of the others stays as it is. In fixtures mode it can stay
   empty, which means all of them.
 - **`SCRAPER_MODE=live` calls the real websites.** It starts only when
-  `SCRAPER_CINEMAS` names the cinemas, for example `clarici-foligno`, or is `all`, and it
-  always refuses `uci-perugia`. The site lists it with a link to its own
-  website, and a live run deletes the showings that saved responses left for
-  it. UCI is not cleared: no terms of use were read,
-  and the legacy project used its undocumented backend API because the website
-  is protected and the backend is not. That API can also change without notice.
+  `SCRAPER_CINEMAS` names the cinemas, for example `clarici-foligno`, or is `all`.
   Section 9 of `docs/01-analysis/requirements.md` records the checks and
   the owner's decisions. Before any live run, check the terms of use and
   `robots.txt` of each source, and set `SCRAPER_USER_AGENT` to a value that
   identifies you, never one that imitates a browser. The mode has no default on
   purpose.
-- **Don Bosco is for personal use only.** The cinema publishes no showtimes of
-  its own, so they are read from its page on CineMap, an aggregator that reserves
-  all rights. A site that shows them must not be reachable by other people.
-  Section 9 of `docs/01-analysis/requirements.md` records the decision.
-- **The Space is for personal use only.** Its terms do not allow copying or
-  republishing the site's data without authorization, so a site that shows its
-  showtimes must not be reachable by other people. Section 9 of
-  `docs/01-analysis/requirements.md` records the check and the owner's
-  decisions. The connector reads the public API of the website, stops at the
-  first refused request, and has never been run against the real site before.
+- **The Space, UCI and Don Bosco: facts only.** Their terms do not clear the
+  use: The Space forbids republishing its data without authorization, UCI was
+  not cleared and is read from an undocumented backend that the legacy project
+  used because the website is protected (it can change without notice), and the
+  showtimes of Don Bosco come from CineMap, an aggregator that reserves all
+  rights. The owner decided to publish them anyway, at the owner's risk: the
+  scraper stores titles, days, times, screens and the links to the source, never
+  their descriptions, posters or backdrops (`ConnectorRegistry.FactsOnly`).
+  A cinema that asks to be removed loses its connector and joins the listed
+  cinemas, and the next run deletes its showtimes. Section 9 of
+  `docs/01-analysis/requirements.md` records the checks and the decision.
 - **Every cinema of the catalog is listed after a run**, also those that were
   not scraped. A cinema whose showtimes were never collected says "Orari sul
   sito del cinema" instead of "nothing today". A public database must start
@@ -236,7 +232,7 @@ Notes:
 ### Updating every cinema from the real websites
 
 One command builds the images, starts the site and collects the showtimes of
-all the cinemas, except UCI, which never runs live:
+all the cinemas with a connector:
 
 ```bash
 bash scripts/update-cinemas.sh
