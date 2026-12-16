@@ -86,9 +86,9 @@
   text-decoration: none;
 }
 
-/* A smaller button, for the rows of the header. Still 40px high: a target that a finger and a mouse can hit. */
+/* A smaller button: smaller text and sides, but still 44px high, the smallest target for a finger. */
 .btn.btn-small {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   font-size: 14px;
 }

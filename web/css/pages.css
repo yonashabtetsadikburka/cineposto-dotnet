@@ -406,6 +406,14 @@
 }
 
 .soon-title a { text-decoration: none; }
+
+/* A name that is a link keeps its line, but a finger has 44px of height to hit it. */
+.soon-title a,
+.film-cinema-name a {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
 .soon-title a:hover { text-decoration: underline; }
 
 /* ===== HOME: cinemas near you ===== */
@@ -667,7 +675,7 @@
 /* --- SEARCH --- */
 .search-page { padding-top: 8px; }
 
-.search-page .searchbar .btn { min-height: 40px; }
+.search-page .searchbar .btn { min-height: 44px; }
 
 .results {
   margin: 0;
@@ -734,10 +742,13 @@
   font-size: 15px;
 }
 
+/* A short word ("Film") is still 44px wide to a finger; the sides it gains are given back, so the row does not move. */
 .crumbs a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding-inline: 8px;
+  margin-inline: -8px;
 }
 
 .crumbs [aria-current] { color: var(--ink); }
@@ -1610,6 +1621,13 @@ span.film-ticket { cursor: default; }
 }
 
 #map .leaflet-control-attribution a { color: var(--map-ink); }
+
+/* The credit stays a thin line; its link is 44px high to a finger. */
+#map .leaflet-control-attribution a {
+  display: inline-block;
+  padding-block: 15px;
+  margin-block: -15px;
+}
 
 /* The circle of several near cinemas, and the pin of one. The same in both themes, like the map. */
 #map .map-cluster {
