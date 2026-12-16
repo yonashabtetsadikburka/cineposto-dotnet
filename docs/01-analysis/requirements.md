@@ -223,3 +223,37 @@ Meaning of the results:
 **Owner decision (2026-12-15): The Space runs live again.** The owner asked to collect the showtimes of The Space Corciano and The Space Terni. This replaces the decision of 2026-12-14 for The Space, and the decision of 2026-11-27 applies again, with its conditions: personal use only, so a site that shows these showtimes must not be reachable by other people, and the result of the check does not change. Before the site is published, either The Space authorizes the use or its showtimes are deleted and its connector stops. UCI stays refused: its connector reads a backend because the website is protected against automated clients, which NFR-07 does not allow.
 
 **Owner decision (2026-12-15): Cinegatti (Méliès, Sant'Angelo, Carpine) and Caporali are only listed.** The site shows them on the list and on the map with a link to their own website, without showtimes. They have no connector: NFR-07 does not allow circumventing anti-bot protections, and their terms were not read. This replaces "no decision" above for Cinegatti. A connector can be built if the operators authorize it.
+
+### Review for the public site (2026-12-16)
+
+The owner asked to check again, before the site is published, the sources used for personal use only and the TMDB terms. This is a reading by a non-lawyer, not legal advice.
+
+How: the public pages below were read with a web fetch tool, and the HTML of the terms page of The Space once with curl, to read the text of its "Condizioni di utilizzo", which the page shows in a collapsed block. Only `robots.txt` files, sitemaps, legal pages and the home page of Politeama Lucioli (for its legal links) were requested. No API, programme or showtime page was requested, and no form was sent.
+
+**TMDB.** Read: the API Terms of Use (<https://www.themoviedb.org/api-terms-of-use>, last updated on 2023-10-20, unchanged), the Terms of Use of the website (<https://www.themoviedb.org/terms-of-use>, last updated on 2024-05-10, read for the first time), the logos and attribution page, and the developer FAQ and "image basics" pages (2025-10).
+
+- **Commercial use.** The API terms do not allow any commercial use without a written agreement, and among the commercial uses they list using TMDB content "on or in connection with a "destination" website", with no mention of revenue. TMDB decides alone whether a use is commercial. The FAQ defines a project as commercial "if the primary purpose is to create revenue for the benefit of the owner", and says the API is free for non-commercial use with attribution. A free public site without advertising and without revenue fits the FAQ, but the clause on destination websites can be read against it. Written confirmation from TMDB (sales@themoviedb.org, named in the FAQ) would settle it.
+- **The website terms** make the site and its services available "only for personal, non-commercial use", and repeat the clause on destination websites for the materials of the site. They are about the website; the use of the API is governed by the API terms.
+- **Caching:** at most 6 months for any information from TMDB, and everything must be purged if the license ends. Unchanged: CinePosto keeps a lookup for 150 days.
+- **Attribution:** the TMDB logo, less prominent than the logo of the application, and the notice. The FAQ asks for it in an "About" or "Credits" section and gives shorter wording ("This product uses the TMDB API but is not endorsed or certified by TMDB."). CinePosto shows the logo and the notice of the terms in the footer of every page, and the sources page names TMDB: this meets both texts.
+- **Images:** the terms forbid using TMDB as an image host for advertising and making derivatives of TMDB content. The FAQ says that TMDB does not claim ownership of the images. Nothing is said on hotlinking or on the rights of the studios that own posters and backdrops. CinePosto links the images on `image.tmdb.org` and does not copy them. Posters from TMDB would follow the same conditions as backdrops.
+- **Also found:** CineMap says in its privacy and cookie policies that its posters come from TMDB, so the posters of Don Bosco can be TMDB images.
+
+**Result for TMDB:** cleared for non-commercial use, as before. For a public site the use is non-commercial by the definition of the FAQ, but the clause on destination websites leaves a doubt that only TMDB can remove. Showing TMDB posters does not change this.
+
+**Cinema websites.** The results of 2026-11-28 do not change.
+
+| Source | Checked on 2026-12-16 | Result |
+|---|---|---|
+| The Space (`thespacecinema.it`) | `robots.txt` unchanged. The "Condizioni di utilizzo" have the same clause as on 2026-11-27: content "non può essere copiato, riprodotto, ripubblicato, trasmesso o distribuito [...] senza l'autorizzazione di The Space Cinema 1 S.p.A." No clause on bots or automated access | Not cleared |
+| CineMap (`cinemap.it`, Don Bosco) | `robots.txt` unchanged: `/api/`, `/admin/` and app paths disallowed. No terms page (`/termini-e-condizioni` and `/terms` answer 404). Privacy policy (updated 2026-11-15): hosting and "protezione anti-bot" by Vercel. Footer: "Tutti i diritti riservati" | No terms of use found; anti-bot protection declared |
+| Zenith (`cinemazenith.it`) | `robots.txt` allows everything. Terms updated 2026-01-01, unchanged: booking and payment only | No restriction found |
+| PostModernissimo (`postmodernissimo.com`) | `robots.txt` has no rule. Terms updated 2025-01-13, unchanged. The only rule on recording is about filming during the screenings | No restriction found |
+| Politeama Lucioli (`cinemapoliteamaterni.it`) | `robots.txt` answers 404. The home page links only a privacy policy and a cookie policy (iubenda), with "© 2022 - Lucioli Fernando s.r.l. \| Tutti i diritti riservati." The open point of 2026-11-28 is closed: the home page links no other legal page | No terms of use found |
+| Cinema Esperia (`cinemaesperiabastia.it`) | `robots.txt` allows everything. The page sitemap (2026-11-11) lists no terms page; it still lists `chiusura-cinema`, not opened (the venue was open on 2026-12-14) | No terms of use found |
+
+**What remains before the site is published.** These are decisions of the owner.
+
+- **The Space and Don Bosco:** as decided on 2026-12-15, an authorization from The Space, and from CineMap or the cinema, or their showtimes are deleted and their connectors stop.
+- **Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia:** no clause forbids the use, and "personal use only" was a condition set by the owner on 2026-11-28. Lifting it is a decision of the owner. Showtimes are facts; descriptions and posters are protected by copyright, and Politeama Lucioli reserves all rights on its site. Each showing links back to its source.
+- **TMDB:** keep the current use and its attribution, and either accept the doubt on destination websites or ask TMDB for written confirmation before publishing.
