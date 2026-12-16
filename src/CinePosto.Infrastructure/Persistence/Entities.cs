@@ -116,3 +116,25 @@ internal sealed class PosterSizeEntity
     /// <summary>When the image was read (UTC).</summary>
     public DateTime CheckedAtUtc { get; set; }
 }
+
+/// <summary>Row of the <c>scrape_failures</c> table: one failure of a cinema in a run of the scraper (FR-11).</summary>
+internal sealed class ScrapeFailureEntity
+{
+    public int Id { get; set; }
+
+    public required string CinemaSlug { get; set; }
+
+    /// <summary>When the failure happened (UTC).</summary>
+    public DateTime OccurredAtUtc { get; set; }
+
+    /// <summary>1 for the first pass of the run, 2 for the second.</summary>
+    public int Pass { get; set; }
+
+    public required string Phase { get; set; }
+
+    public required string ExceptionType { get; set; }
+
+    public string? Url { get; set; }
+
+    public string? Detail { get; set; }
+}

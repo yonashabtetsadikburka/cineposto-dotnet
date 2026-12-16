@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CinePosto.Infrastructure.Persistence;
 
 /// <summary>Stores and reads the catalog in the SQLite database.</summary>
-public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, IPosterSizeStore
+public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, IPosterSizeStore, IScrapeFailureLog
 {
     private const string TimeFormat = "HH:mm";
 
@@ -297,6 +297,14 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         film.CataloguePoster = posterUrl;
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public Task RecordFailuresAsync(IReadOnlyList<ConnectorError> errors, int pass, CancellationToken cancellationToken) =>
+        ScrapeFailures.RecordAsync(_db, errors, pass, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<int> PruneFailuresAsync(DateTimeOffset recordedBefore, CancellationToken cancellationToken) =>
+        ScrapeFailures.PruneAsync(_db, recordedBefore, cancellationToken);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> GetPostersToMeasureAsync(IEnumerable<string> urls, DateTimeOffset unreadableBefore, CancellationToken cancellationToken)

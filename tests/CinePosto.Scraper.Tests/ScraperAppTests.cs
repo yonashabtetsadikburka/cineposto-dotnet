@@ -25,9 +25,11 @@ public sealed class ScraperAppTests : IDisposable
     private string DatabasePath => Path.Combine(_directory, "scraper.db");
 
     /// <summary>The summary line the scraper prints for one cinema.</summary>
-    private static string LineOf(string output, string slug)
+    // The line of the first pass: a cinema that failed has one more, with "pass=2".
+    private static string LineOf(string output, string slug, int pass = 1)
     {
-        return output.Split('\n').Single(line => line.StartsWith($"cinema={slug} ", StringComparison.Ordinal));
+        string prefix = pass == 1 ? $"cinema={slug} mode=" : $"cinema={slug} pass={pass} ";
+        return output.Split('\n').Single(line => line.StartsWith(prefix, StringComparison.Ordinal));
     }
 
     /// <summary>The cinemas that the scraper printed a summary line for.</summary>
@@ -167,8 +169,26 @@ public sealed class ScraperAppTests : IDisposable
             SchemaOrgOptions.All.Select(o => o.CinemaSlug).Concat(["cinema-metropolis", "cinema-astra-gubbio", "cinema-sala-frau", "postmodernissimo", "politeama-lucioli", "cinema-monicelli", "multisala-corso", "cinema-sala-pegasus", "cinema-ed-lewis", "cinema-teatro-astra-san-giustino", "cinema-don-bosco"]),
             slug => Assert.Contains("films=0", LineOf(output, slug)));
         Assert.Contains("showings=2 errors=1 showings_replaced=false", LineOf(output, "cinema-zenith"));
+        Assert.Contains("showings=2 errors=1 showings_replaced=false", LineOf(output, "cinema-zenith", pass: 2));
         Assert.Contains("showings_replaced=true", LineOf(output, "clarici-foligno"));
+        Assert.Contains("second_pass cinemas=17 delay_seconds=0 ", output);
         Assert.Equal(AllCinemas, await ReadInfoAsync());
+
+        // Every failure is in the failure log, with its pass (FR-11).
+        await using SqliteConnection connection = new($"Data Source={DatabasePath};Pooling=False");
+        await connection.OpenAsync();
+        await using SqliteCommand query = connection.CreateCommand();
+        query.CommandText = "SELECT Pass, ExceptionType FROM scrape_failures WHERE CinemaSlug = 'cinema-zenith' ORDER BY Pass";
+        List<(long Pass, string Type)> failures = [];
+        await using (SqliteDataReader reader = await query.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                failures.Add((reader.GetInt64(0), reader.GetString(1)));
+            }
+        }
+
+        Assert.Equal([(1L, "HttpRequestException"), (2L, "HttpRequestException")], failures);
     }
 
     [Fact]

@@ -40,6 +40,17 @@ internal static class ConnectorRegistry
         };
 
     /// <summary>
+    /// Cinemas whose requests are never retried and that have no second pass: the owner's decision of 2026-11-27 on The
+    /// Space allows no retries (requirements, section 9).
+    /// </summary>
+    public static IReadOnlySet<string> NoRetry { get; } =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            CinemaCatalog.TheSpaceCorciano.Slug,
+            CinemaCatalog.TheSpaceTerni.Slug,
+        };
+
+    /// <summary>
     /// The cinemas that must have no stored showtimes after a run: those only listed. A cinema that asks to be removed
     /// loses its connector and joins them, and the next run deletes what was stored for it.
     /// </summary>
