@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLanguage } from '../js/i18n.js';
-import { pageStates, durationText } from '../js/film.js';
+import { pageStates, durationText, trailerSrc } from '../js/film.js';
 import { minutesOf } from '../js/home.js';
 
 const loader = async (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -36,4 +36,11 @@ test('the time to the next showing is written in hours and minutes', async () =>
   await loadLanguage('en', loader);
   assert.equal(durationText(61), '1 hour and 1 minute');
   await loadLanguage('it', loader);
+});
+
+test('the trailer plays in the privacy-enhanced player, and only a YouTube video id gets there', () => {
+  assert.equal(trailerSrc('dQw4w9WgXcQ'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1');
+  for (const key of ['', 'short', 'dQw4w9WgXcQ1', 'dQw4w9WgX/Q', 'dQw4w9WgXc"', null, undefined, 12345678901]) {
+    assert.equal(trailerSrc(key), null);
+  }
 });

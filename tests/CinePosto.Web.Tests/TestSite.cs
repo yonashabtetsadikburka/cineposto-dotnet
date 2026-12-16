@@ -45,16 +45,21 @@ public sealed class TestSite : IAsyncDisposable
     /// "Now" for the site, unless a test gives another: 14:37 in Rome on <see cref="Day"/> (12:37 UTC, summer time), as
     /// in the mockup.
     /// </summary>
+    /// <summary>The YouTube video id of the trailer of "Nebbia sul Lago".</summary>
+    public const string KnownTrailer = "dQw4w9WgXcQ";
+
     public static readonly DateTimeOffset DefaultNow = new(2026, 9, 22, 12, 37, 0, TimeSpan.Zero);
 
     /// <summary>
     /// Starts the fake Api and the site. With <paramref name="apiDown"/> the Api drops every connection without an
     /// answer, which the site sees as a network failure. (A closed port is not used: tests running in parallel could
-    /// take it.) With <paramref name="listedOnly"/> there is a third cinema, whose showtimes are not collected.
+    /// take it.) With <paramref name="listedOnly"/> there is a third cinema, whose showtimes are not collected. "Nebbia sul
+    /// Lago" has the trailer <see cref="KnownTrailer"/> in Italian, or <paramref name="trailerKey"/> when one is given
+    /// ("" for none).
     /// </summary>
-    public static async Task<TestSite> StartAsync(bool apiDown = false, bool listedOnly = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null)
+    public static async Task<TestSite> StartAsync(bool apiDown = false, bool listedOnly = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null, string? trailerKey = null)
     {
-        WebApplication api = await StartFakeApiAsync(apiDown, listedOnly);
+        WebApplication api = await StartFakeApiAsync(apiDown, listedOnly, trailerKey ?? KnownTrailer);
         string apiUrl = AddressOf(api);
 
         Dictionary<string, string?> all = new()
@@ -127,7 +132,7 @@ public sealed class TestSite : IAsyncDisposable
         public string CitySlug => Domain.Text.Slug.From(City);
     }
 
-    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? Poster = null, string? Backdrop = null);
+    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? Poster = null, string? Backdrop = null, string? TrailerKey = null, string? TrailerLanguage = null);
 
     private sealed record FakeShowing(int FilmId, string CinemaSlug, string Date, string[] Times, string? LanguageCode, string? Format, string? Room, string? Query = null, string? SourceUrl = null);
 
@@ -219,7 +224,7 @@ public sealed class TestSite : IAsyncDisposable
         app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
 
     // The Api as the site sees it: camelCase JSON, a code in every error body.
-    private static async Task<WebApplication> StartFakeApiAsync(bool dropEveryConnection, bool listedOnly)
+    private static async Task<WebApplication> StartFakeApiAsync(bool dropEveryConnection, bool listedOnly, string trailerKey)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -240,7 +245,11 @@ public sealed class TestSite : IAsyncDisposable
         FakeCinema uci = new("uci-perugia", "UCI Cinemas Perugia", "Perugia", "Viale Centova, 1/D", 43.1, 12.36, "https://ucicinemas.it", "uci", new DateTimeOffset(2026, 9, 22, 1, 0, 0, TimeSpan.Zero));
         FakeCinema listed = new("the-space-corciano", "The Space Cinema Corciano", "Corciano", "Via 2", 43.09, 12.31, "https://www.thespacecinema.it", "the-space", null);
         FakeCinema[] cinemas = listedOnly ? [castello, listed, uci] : [castello, uci];
-        FakeFilm film = new(1, KnownFilm, "Nebbia sul Lago", "Una trama <inventata> per i test.", ["Giallo"], 100);
+        FakeFilm film = new(1, KnownFilm, "Nebbia sul Lago", "Una trama <inventata> per i test.", ["Giallo"], 100)
+        {
+            TrailerKey = trailerKey.Length == 0 ? null : trailerKey,
+            TrailerLanguage = trailerKey.Length == 0 ? null : "it",
+        };
         FakeFilm other = new(2, "il-gatto-del-faro", "IL GATTO DEL FARO", null, [], 90);
         const string day = "2026-09-22";
         FakeShowing[] showings =

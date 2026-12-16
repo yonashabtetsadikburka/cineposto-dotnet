@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CinePosto.Infrastructure.Persistence;
 
 /// <summary>Stores and reads the catalog in the SQLite database.</summary>
-public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, IPosterSizeStore, IScrapeFailureLog, IScrapeFailureReader
+public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, ITrailerStore, IPosterSizeStore, IScrapeFailureLog, IScrapeFailureReader
 {
     private const string TimeFormat = "HH:mm";
 
@@ -301,6 +301,45 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     }
 
     /// <inheritdoc />
+    public async Task<int> ExpireTrailersAsync(DateTimeOffset confirmedBefore, CancellationToken cancellationToken)
+    {
+        DateTime limit = confirmedBefore.UtcDateTime;
+        return await _db.Films
+            .Where(f => f.TrailerKey != null && (f.TrailerCheckedAtUtc == null || f.TrailerCheckedAtUtc < limit))
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(f => f.TrailerKey, (string?)null)
+                    .SetProperty(f => f.TrailerLanguage, (string?)null),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Film>> GetFilmsToCheckTrailerAsync(DateTimeOffset checkedBefore, CancellationToken cancellationToken)
+    {
+        DateTime limit = checkedBefore.UtcDateTime;
+        List<FilmEntity> rows = await _db.Films.AsNoTracking()
+            .Where(f => (f.TrailerCheckedAtUtc == null || f.TrailerCheckedAtUtc < limit) && _db.Showings.Any(s => s.FilmId == f.Id))
+            .OrderBy(f => f.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Select(f => ToFilm(f, new Dictionary<string, ImageSize>())).ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task SaveTrailerAsync(int filmId, string? key, string? language, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+    {
+        FilmEntity film = await _db.Films.FindAsync([filmId], cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"There is no film {filmId}.");
+
+        bool valid = TrailerKey.IsValid(key) && language is not null && TrailerKey.Languages.Contains(language);
+        film.TrailerKey = valid ? key : null;
+        film.TrailerLanguage = valid ? language : null;
+        film.TrailerCheckedAtUtc = checkedAt.UtcDateTime;
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public Task RecordFailuresAsync(IReadOnlyList<ConnectorError> errors, int pass, CancellationToken cancellationToken) =>
         ScrapeFailures.RecordAsync(_db, errors, pass, cancellationToken);
 
@@ -364,6 +403,8 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         Director = f.Director,
         DurationMinutes = f.DurationMinutes,
         Genres = ReadStrings(f.GenresJson),
+        TrailerKey = f.TrailerKey,
+        TrailerLanguage = f.TrailerKey is null ? null : f.TrailerLanguage,
     };
 
     private static List<TimeOnly> ReadTimes(string json) =>

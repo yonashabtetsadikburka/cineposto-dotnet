@@ -23,6 +23,10 @@ public sealed record TmdbOptions(
     public string ImagesUrl(string movieId) =>
         $"{ApiBaseUrl}/movie/{Uri.EscapeDataString(movieId)}/images?include_image_language=en,null";
 
+    /// <summary>Address of the videos of a film in Italian and in English (trailers). Not in the legacy code.</summary>
+    public string VideosUrl(string movieId) =>
+        $"{ApiBaseUrl}/movie/{Uri.EscapeDataString(movieId)}/videos?language={Language}&include_video_language=it,en";
+
     /// <summary>Address of an image, from the path that the API gives.</summary>
     public string ImageUrl(string filePath) => $"{ImageBaseUrl}/{BackdropSize}{filePath}";
 

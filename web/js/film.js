@@ -123,12 +123,71 @@ function bindShare(root) {
   });
 }
 
+/**
+ * The address of the privacy-enhanced player for a YouTube video id, or null when it is not one. It starts playing:
+ * it is only loaded after the visitor pressed "Riproduci".
+ */
+export function trailerSrc(key) {
+  if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(key)) return null;
+  return `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0&playsinline=1`;
+}
+
+// "Guarda il trailer" opens the panel; "Riproduci" puts the player in it; "Chiudi" takes the player away (the video
+// stops) and gives the focus back. A link to #trailer (the "Trailer" of the home) opens the panel.
+function bindTrailer(root) {
+  const toggle = root.querySelector('[data-trailer-toggle]');
+  const panel = root.querySelector('[data-trailer]');
+  if (!toggle || !panel) return;
+  const src = trailerSrc(panel.dataset.trailer);
+  if (!src) return;
+  const start = panel.querySelector('[data-trailer-start]');
+  const screen = panel.querySelector('.trailer-screen');
+  toggle.hidden = false;
+
+  const stop = () => {
+    panel.querySelector('iframe')?.remove();
+    start.hidden = false;
+  };
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (!open) stop();
+  };
+
+  toggle.addEventListener('click', () => {
+    const open = panel.hidden;
+    setOpen(open);
+    if (open) panel.querySelector('[data-trailer-play]').focus();
+  });
+  panel.querySelector('[data-trailer-play]').addEventListener('click', () => {
+    const frame = document.createElement('iframe');
+    frame.src = src;
+    frame.title = panel.dataset.frameTitle;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.className = 'trailer-player';
+    start.hidden = true;
+    screen.append(frame);
+    frame.focus();
+  });
+  panel.querySelector('[data-trailer-close]').addEventListener('click', () => {
+    setOpen(false);
+    toggle.focus();
+  });
+  if (location.hash === '#trailer') {
+    setOpen(true);
+    panel.focus();
+  }
+}
+
 /** Starts the film page drawn by the server. `root` is its element (#view), which carries the day in data-date. */
 export function enhanceFilm(root) {
   const date = root.dataset.date;
   bindPosterFit(root);
   bindReadMore(root);
   bindShare(root);
+  bindTrailer(root);
 
   let stamp = '';
   const tick = () => {

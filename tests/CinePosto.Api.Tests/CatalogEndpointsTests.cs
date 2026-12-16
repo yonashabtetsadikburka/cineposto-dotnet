@@ -245,6 +245,25 @@ public sealed class CatalogEndpointsTests
     }
 
     [Fact]
+    public async Task GetFilmAsync_SendsTheTrailer_AndNothingWithoutOne()
+    {
+        FakeReader reader = new()
+        {
+            Films =
+            [
+                new Film { Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago", TrailerKey = "dQw4w9WgXcQ", TrailerLanguage = "it" },
+                new Film { Id = 4, Slug = "senza-trailer", Title = "Senza trailer", TitleNormalized = "Senza trailer" },
+            ],
+        };
+
+        FilmDto with = (FilmDto)((Ok<FilmDto>)await CatalogEndpoints.GetFilmAsync(reader, "nebbia-sul-lago", CancellationToken.None)).Value!;
+        FilmDto without = (FilmDto)((Ok<FilmDto>)await CatalogEndpoints.GetFilmAsync(reader, "senza-trailer", CancellationToken.None)).Value!;
+
+        Assert.Equal(("dQw4w9WgXcQ", "it"), (with.TrailerKey, with.TrailerLanguage));
+        Assert.Equal((null, null), (without.TrailerKey, without.TrailerLanguage));
+    }
+
+    [Fact]
     public async Task GetFilmAsync_ReturnsTheFilmWithThatSlug()
     {
         FakeReader reader = new() { Films = [new Film { Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago" }] };

@@ -131,6 +131,15 @@ namespace CinePosto.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("TrailerCheckedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TrailerKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TrailerLanguage")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")

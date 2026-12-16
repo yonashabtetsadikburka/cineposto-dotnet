@@ -743,6 +743,112 @@
 
 .share-status:empty { display: none; }
 
+/* The trailer: a dark screen in both themes, as the hero. Before "Riproduci" it shows the poster, dimmed, and says
+   that the video comes from YouTube; then the player of youtube-nocookie.com fills it. */
+.trailer {
+  max-width: 760px;
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+}
+
+.trailer[hidden] { display: none; }
+
+.trailer-screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--hero-bg);
+}
+
+.trailer-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+}
+
+.trailer-start {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.trailer-start[hidden] { display: none; }
+
+.trailer-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hero-red);
+  color: var(--hero-bg);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.trailer-note,
+.trailer-terms {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--hero-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.trailer-terms a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--hero-ink);
+}
+
+.trailer-player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.trailer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  color: var(--hero-meta);
+  font-size: 15px;
+}
+
+.trailer-close {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--hero-outline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hero-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.trailer :focus-visible { outline-color: var(--hero-ink); }
+
 .film-main {
   flex: 999 1 520px;
   min-width: 0;
