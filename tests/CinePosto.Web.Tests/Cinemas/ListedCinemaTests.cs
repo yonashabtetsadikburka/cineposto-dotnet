@@ -44,7 +44,10 @@ public sealed class ListedCinemaTests(ListedCinemaTests.ListedSite fixture) : IC
         string body = await PageAsync("/");
         string card = Between(body, "The Space Cinema Corciano</a></h3>", "</article>");
 
-        Assert.Contains($"{Site}>Orari sul sito del cinema", card);
+        Assert.Contains("<p class=\"cinema-tile-elsewhere\">Gli orari di questo cinema non sono disponibili qui. Li trovi sul suo sito.</p>", card);
+        Assert.Contains($"{Site}>Sito del cinema<svg", card);
+        Assert.Contains("<span class=\"sr-only\">: The Space Cinema Corciano, si apre in una nuova scheda</span>", card);
+        Assert.DoesNotContain("Programmazione", card);
         Assert.DoesNotContain("Nessuna proiezione", card);
         Assert.DoesNotContain("Oggi", card);
     }

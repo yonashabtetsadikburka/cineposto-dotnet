@@ -221,7 +221,7 @@
           }
         </div>
         <div>
-          <h3 class="film-title"><a href="@IndexModel.FilmUrl(card.Film)">@card.Film.Title</a></h3>
+          <h3 class="film-title"><a href="@IndexModel.FilmUrl(card.Film)" title="@card.Film.Title">@card.Film.Title</a></h3>
           <p class="film-meta">@Model.CardMeta(card)</p>
         </div>
         @if (card.Finished)
@@ -258,6 +258,11 @@
       <h2 id="nearbyTitle">@t["home.nearbyTitle"]</h2>
       <a class="text-link" href="/cinema">@t["home.allCinemas"]</a>
     </div>
+    <p class="section-sub">@t.Format("home.nearbyLead", ("city", Model.City))</p>
+    @if (Model.FollowedNearbyCount > 0)
+    {
+    <p class="follow-note">@t.Format("home.followingNote", ("count", Model.FollowedNearbyCount))</p>
+    }
     <div class="nearby-cards">
       @foreach (NearbyCinema card in Model.NearbyCinemas)
       {
@@ -272,18 +277,27 @@
                 {<text>, @Model.Distance(km)</text>}</p>
           </div>
         </div>
-        @if (card.FilmCount == 0 && cinema.ShowtimesElsewhere is string elsewhere)
+        @{ string? elsewhere = card.FilmCount == 0 ? cinema.ShowtimesElsewhere : null; }
+        @if (elsewhere is not null)
         {
-        <p class="cinema-tile-today"><a class="text-link" href="@elsewhere" target="_blank" rel="noopener">@t["cinemas.showtimesOnSite"]<span class="sr-only">: @cinema.Name</span></a></p>
+        <p class="cinema-tile-elsewhere">@t["home.showtimesElsewhere"]</p>
         }
         else
         {
         <p class="cinema-tile-today">@Model.NearbyText(card)</p>
         }
         <!-- A form, so following works without the script; the cookie keeps only the slugs. -->
-        <form class="follow-form" method="post" action="/preferenze">
+        <form class="nearby-actions follow-form" method="post" action="/preferenze">
+          @if (elsewhere is not null)
+          {
+          <a class="btn nearby-action" href="@elsewhere" target="_blank" rel="noopener">@t["home.cinemaSite"]<svg class="icon icon-small" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="sr-only">: @cinema.Name, @t["home.opensNewTab"]</span></a>
+          }
+          else
+          {
+          <a class="btn nearby-action" href="/cinema/@slug">@t["home.programme"]<span class="sr-only">: @cinema.Name</span></a>
+          }
           <input type="hidden" name="ritorno" value="@(Model.ReturnUrl)#cinema-vicini" />
-          <button type="submit" class="btn btn-small follow-button" name="@(card.Followed ? "nonseguire" : "segui")" value="@cinema.Slug" aria-pressed="@(card.Followed ? "true" : "false")">@(card.Followed ? t["home.following"] : t["home.follow"])<span class="sr-only">: @cinema.Name</span></button>
+          <button type="submit" class="btn follow-button" name="@(card.Followed ? "nonseguire" : "segui")" value="@cinema.Slug" aria-pressed="@(card.Followed ? "true" : "false")" aria-label="@t.Format("home.followLabel", ("cinema", cinema.Name))"><svg class="icon icon-small" fill="@(card.Followed ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>@(card.Followed ? t["home.following"] : t["home.follow"])</button>
         </form>
       </article>
       }

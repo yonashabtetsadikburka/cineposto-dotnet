@@ -333,10 +333,14 @@
   line-height: 1.2;
 }
 
+/* Always two lines, cut with an ellipsis (the whole title is in the title attribute): the cards of a row line up. */
 .film-title a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: max(44px, 2.4em);
   text-decoration: none;
 }
 
@@ -415,18 +419,26 @@
   gap: 16px;
 }
 
-.follow-form { margin-top: auto; }
+.follow-note { margin: -8px 0 18px; color: var(--gold); font-weight: 700; }
 
+.cinema-tile-elsewhere { margin: 0; color: var(--muted); line-height: 1.45; }
+
+.nearby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.nearby-action,
 .follow-button { border-color: var(--ink); }
 
-/* Followed: filled, with a tick; the pressed state is also in aria-pressed and in the text. */
+/* Followed: filled, with a filled bookmark; the state is also in aria-pressed and in the text. */
 .follow-button[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
 }
-
-.follow-button[aria-pressed="true"]::before { content: "✓"; }
 
 /* ===== Programme of a cinema: blocks with a row per film ===== */
 
@@ -1125,6 +1137,7 @@
 }
 
 .cinema-page-actions .follow-form { margin: 0; }
+.cinema-page-actions .follow-button[aria-pressed="true"]::before { content: "✓"; }
 
 .cinema-days { margin-bottom: 16px; }
 

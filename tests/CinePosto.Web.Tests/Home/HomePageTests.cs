@@ -43,7 +43,9 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("name=\"fascia\" value=\"pomeriggio\" aria-pressed=\"false\">Pomeriggio</button>", films);
         Assert.Contains("name=\"fascia\" value=\"sera\" aria-pressed=\"false\">Sera</button>", films);
         Assert.Contains("name=\"fascia\" value=\"originale\" aria-pressed=\"false\">Lingua originale</button>", films);
-        Assert.Contains("<a href=\"/film/nebbia-sul-lago\">Nebbia sul Lago</a>", films);
+        // The title of a card keeps two lines, cut by the style: the whole title is in the title attribute.
+        Assert.Contains("<h3 class=\"film-title\"><a href=\"/film/nebbia-sul-lago\" title=\"Nebbia sul Lago\">Nebbia sul Lago</a></h3>", films);
+        Assert.Contains("<span class=\"footer-updated\">Orari aggiornati oggi alle 03:00.</span>", body);
         Assert.Contains("class=\"ticket is-next\" href=\"/film/nebbia-sul-lago#orari\"", films);
         // A time that has started is not in the grid, nor is the showing of Cinema Castello, out of the zone.
         Assert.DoesNotContain("data-time=\"14:10\"", films);
@@ -119,7 +121,10 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 42 km</p>", nearby);
         Assert.Contains("<p class=\"cinema-tile-today\">Oggi 2 film, il prossimo alle 15:20</p>", nearby);
         Assert.Contains("<input type=\"hidden\" name=\"ritorno\" value=\"/#cinema-vicini\" />", nearby);
-        Assert.Contains("name=\"segui\" value=\"uci-perugia\" aria-pressed=\"false\">Segui<span class=\"sr-only\">: UCI Cinemas Perugia</span></button>", nearby);
+        Assert.Contains("<p class=\"section-sub\">I più vicini a Perugia. Con Segui un cinema resta in cima a questa lista, senza bisogno di un account.</p>", nearby);
+        Assert.DoesNotContain("follow-note", nearby);
+        Assert.Contains("<a class=\"btn nearby-action\" href=\"/cinema/uci-perugia\">Programmazione<span class=\"sr-only\">: UCI Cinemas Perugia</span></a>", nearby);
+        Assert.Matches(new Regex("name=\"segui\" value=\"uci-perugia\" aria-pressed=\"false\" aria-label=\"Segui UCI Cinemas Perugia\"><svg [^>]*fill=\"none\"[^>]*>.*?</svg>Segui</button>"), nearby);
     }
 
     [Fact]
@@ -128,8 +133,9 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         string nearby = Section(await HomeAsync("/", "cp_follow=cinema-castello"), "section-nearby");
 
         Assert.True(nearby.IndexOf("Cinema Castello</a></h3>", StringComparison.Ordinal) < nearby.IndexOf("UCI Cinemas Perugia</a></h3>", StringComparison.Ordinal));
-        Assert.Contains("name=\"nonseguire\" value=\"cinema-castello\" aria-pressed=\"true\">Seguito<span class=\"sr-only\">: Cinema Castello</span></button>", nearby);
-        Assert.Contains("name=\"segui\" value=\"uci-perugia\" aria-pressed=\"false\">", nearby);
+        Assert.Matches(new Regex("name=\"nonseguire\" value=\"cinema-castello\" aria-pressed=\"true\" aria-label=\"Segui Cinema Castello\"><svg [^>]*fill=\"currentColor\"[^>]*>.*?</svg>Seguito</button>"), nearby);
+        Assert.Contains("<p class=\"follow-note\">Stai seguendo 1 cinema. Lo trovi sempre per primo in questa lista.</p>", nearby);
+        Assert.Contains("name=\"segui\" value=\"uci-perugia\" aria-pressed=\"false\" aria-label=\"Segui UCI Cinemas Perugia\">", nearby);
     }
 
     [Fact]
@@ -233,7 +239,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("aria-label=\"15:20, Italian, 3D, Sala 1, next showing\"", body);
         Assert.Contains("<p class=\"section-sub\">In and around Perugia, within 30 km</p>", body);
         Assert.Contains("<p class=\"soon-countdown\" data-soon=\"15:20\">In 43 minutes</p>", body);
-        Assert.Contains(">Follow<span class=\"sr-only\">", body);
+        Assert.Contains("aria-label=\"Follow UCI Cinemas Perugia\">", body);
     }
 
     private static string Section(string body, string className)
