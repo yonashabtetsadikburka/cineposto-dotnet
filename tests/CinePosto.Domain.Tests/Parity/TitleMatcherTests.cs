@@ -16,6 +16,34 @@ public class TitleMatcherTests
         Assert.Equal(expected, TitleMatcher.IsFuzzyMatch(a!, b!));
     }
 
+    [Theory]
+    [InlineData("I swear", 121, null, "I SWEAR – È PIÙ FORTE DI ME", 120, "Kirk Jones")]
+    [InlineData("I Swear - VOS", 121, null, "I SWEAR – È PIÙ FORTE DI ME", 120, "Kirk Jones")]
+    [InlineData("Il re dei re", 104, "Seong-ho Jang", "IL RE DEI RE – LA PIÙ GRANDE...", 103, "Seongho Jang")]
+    [InlineData("IL RE DEI RE – LA PIÙ GRANDE...", 103, "Seongho Jang", "IL RE DEI RE. LA PIÙ GRANDE STORIA MAI RACCONTATA", 104, "Seong-ho Jang")]
+    [InlineData("Dune - Parte tre", 151, "Denis Villeneuve", "DUNE: PART THREE (VO)", 150, "Denis Villeneuve")]
+    [InlineData("Avengers: Doomsday", 150, "Anthony Russo, Joe Russo", "Avengers", 148, "Joe Russo")]
+    [InlineData("Succederà questa notte", null, null, "Succedera Questa Notte", null, null)]
+    public void AreSameFilm_TheSameFilmWithASubtitle(string a, int? durationA, string? directorA, string b, int? durationB, string? directorB)
+    {
+        Assert.True(TitleMatcher.AreSameFilm(a, durationA, directorA, b, durationB, directorB));
+        Assert.True(TitleMatcher.AreSameFilm(b, durationB, directorB, a, durationA, directorA));
+    }
+
+    [Theory]
+    [InlineData("Dune", 155, "Denis Villeneuve", "Dune - Parte due", 166, "Denis Villeneuve")]
+    [InlineData("Dune", 155, null, "Dune - Parte due", 166, null)]
+    [InlineData("Avatar", 162, "James Cameron", "Avatar - La via dell'acqua", 162, "Altro Regista")]
+    [InlineData("I swear", null, null, "I SWEAR – È PIÙ FORTE DI ME", 120, "Kirk Jones")]
+    [InlineData("I swear", 121, null, "I SWEAR – È PIÙ FORTE DI ME", null, null)]
+    [InlineData("Up: Altro", 96, null, "Up", 96, null)]
+    [InlineData("Dune", 155, null, "Barbie", 155, null)]
+    public void AreSameFilm_OtherFilms(string a, int? durationA, string? directorA, string b, int? durationB, string? directorB)
+    {
+        Assert.False(TitleMatcher.AreSameFilm(a, durationA, directorA, b, durationB, directorB));
+        Assert.False(TitleMatcher.AreSameFilm(b, durationB, directorB, a, durationA, directorA));
+    }
+
     [Fact]
     public void AreEqual_IdenticalStrings_Match()
     {

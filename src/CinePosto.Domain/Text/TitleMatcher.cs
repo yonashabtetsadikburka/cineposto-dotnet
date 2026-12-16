@@ -1,8 +1,56 @@
+using System.Text.RegularExpressions;
+
 namespace CinePosto.Domain.Text;
 
 /// <summary>Faithful port of the legacy Python title matching (parity first, see ADR 0002).</summary>
-public static class TitleMatcher
+/// <remarks><see cref="AreSameFilm"/> is not in the legacy code.</remarks>
+public static partial class TitleMatcher
 {
+    /// <summary>The most minutes two durations of one film can differ by, from one cinema to another.</summary>
+    public const int DurationTolerance = 3;
+
+    private const int MinMainKeyLength = 4;
+
+    /// <summary>
+    /// Returns true when two films are one: the same key, or the same first part of the title with a subtitle on one or
+    /// both ("I swear" and "I SWEAR – È PIÙ FORTE DI ME"). With a subtitle both durations must be known and differ by at
+    /// most <see cref="DurationTolerance"/> minutes, and the directors, when both are known, must share a name, so that a
+    /// sequel ("Dune" and "Dune - Parte due") stays another film.
+    /// </summary>
+    public static bool AreSameFilm(string titleA, int? durationA, string? directorA, string titleB, int? durationB, string? directorB)
+    {
+        ArgumentNullException.ThrowIfNull(titleA);
+        ArgumentNullException.ThrowIfNull(titleB);
+        if (TitleNormalizer.Key(titleA) == TitleNormalizer.Key(titleB))
+        {
+            return true;
+        }
+
+        string main = TitleNormalizer.MainKey(titleA);
+        if (main.Length < MinMainKeyLength || main != TitleNormalizer.MainKey(titleB))
+        {
+            return false;
+        }
+
+        if (durationA is not { } a || durationB is not { } b || Math.Abs(a - b) > DurationTolerance)
+        {
+            return false;
+        }
+
+        HashSet<string> namesA = DirectorNames(directorA);
+        HashSet<string> namesB = DirectorNames(directorB);
+        return namesA.Count == 0 || namesB.Count == 0 || namesA.Overlaps(namesB);
+    }
+
+    // "Seong-ho Jang" and "Seongho Jang" are one name; "Anthony Russo, Joe Russo" are two.
+    private static HashSet<string> DirectorNames(string? directors) =>
+        string.IsNullOrWhiteSpace(directors)
+            ? []
+            : [.. DirectorSeparator().Split(directors).Select(TitleNormalizer.Key).Where(name => name.Length > 0)];
+
+    [GeneratedRegex(@"\s*[,;&/]\s*|\s+(?:e|and)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DirectorSeparator();
+
     /// <summary>Returns true when both titles share the same comparison key.</summary>
     public static bool AreEqual(string a, string b)
     {

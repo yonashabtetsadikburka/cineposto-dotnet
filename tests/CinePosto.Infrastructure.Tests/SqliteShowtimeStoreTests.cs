@@ -260,18 +260,18 @@ public sealed class SqliteShowtimeStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
 
-        // Three different films for the catalog (keys "fastefurious", "fastfurious" and "fästfurious") with one slug.
+        // Three different films for the catalog (keys "fastefurious", "fastfurious" and "fast_furious") with one slug.
         await db.Store.SaveAsync(
             Clarici,
             ResultOf(MakeFilm("Fast & Furious", ["18:00"]), MakeFilm("Fast Furious", ["20:00"])),
             CancellationToken.None);
-        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Fäst Furious", ["21:00"], Other.Slug)), CancellationToken.None);
+        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Fast_Furious", ["21:00"], Other.Slug)), CancellationToken.None);
 
         Dictionary<string, string> slugs = (await db.Store.GetFilmsAsync(null, CancellationToken.None)).ToDictionary(f => f.Title, f => f.Slug);
         Assert.Equal(3, slugs.Count);
         Assert.Equal("fast-furious", slugs["Fast & Furious"]);
         Assert.Equal("fast-furious-2", slugs["Fast Furious"]);
-        Assert.Equal("fast-furious-3", slugs["Fäst Furious"]);
+        Assert.Equal("fast-furious-3", slugs["Fast_Furious"]);
     }
 
     [Fact]
@@ -522,6 +522,139 @@ public sealed class SqliteShowtimeStoreTests
             Assert.Equal(
                 [("storia-sintetica-2", "storiasintetica2"), ("nebbia-sul-lago", "nebbiasullago"), ("storia-sintetica", "storiasintetica")],
                 (await context.Films.OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Slug!, f.TitleKey)));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SaveAsync_TitlesWithOtherAccentsOrALanguageVersion_AreOneFilm_WithTheBetterTitle()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        SqliteShowtimeStore store = new(db.Context);
+        ScrapedFilm vos = MakeFilm("I Swear - VOS", ["22:00"], Other.Slug) with
+        {
+            Showings = [MakeShowing(Other.Slug, ["22:00"]) with { Language = null }],
+        };
+
+        await store.SaveAsync(Clarici, ResultOf(MakeFilm("Succedera Questa Notte", ["20:00"]), MakeFilm("I swear", ["18:00"])), CancellationToken.None);
+        await store.SaveAsync(Other, ResultOf(MakeFilm("Succederà questa notte", ["21:00"], Other.Slug), vos), CancellationToken.None);
+        await store.SaveAsync(Clarici, ResultOf(MakeFilm("Succedera Questa Notte", ["20:00"]), MakeFilm("I swear", ["18:00"])), CancellationToken.None);
+
+        db.Context.ChangeTracker.Clear();
+        Assert.Equal(
+            [("succedera-questa-notte", "Succederà questa notte", "succederaquestanotte"), ("i-swear", "I swear", "iswear")],
+            (await db.Context.Films.OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Slug!, f.Title, f.TitleKey)));
+        Assert.Equal(
+            [("Succederà questa notte", "ITA"), ("Succederà questa notte", "ITA"), ("I swear", "ITA"), ("I swear", "VOS")],
+            (await db.Context.Showings.Include(s => s.Film).OrderBy(s => s.FilmId).ThenBy(s => s.Language).ToListAsync())
+                .Select(s => (s.Film!.Title, s.Language!)));
+    }
+
+    [Fact]
+    public async Task SaveAsync_ATitleWithASubtitle_IsTheStoredFilm_WhenDurationAndDirectorAgree_AndASequelIsNot()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        SqliteShowtimeStore store = new(db.Context);
+        ScrapedFilm Film(string title, int? duration, string? director, string slug) =>
+            MakeFilm(title, ["20:00"], slug) with { DurationMinutes = duration, Director = director };
+
+        await store.SaveAsync(Clarici, ResultOf(Film("I swear", 121, null, Clarici.Slug), Film("Dune", 155, "Denis Villeneuve", Clarici.Slug)), CancellationToken.None);
+        await store.SaveAsync(
+            Other,
+            ResultOf(Film("I SWEAR – È PIÙ FORTE DI ME", 120, "Kirk Jones", Other.Slug), Film("Dune - Parte due", 166, "Denis Villeneuve", Other.Slug)),
+            CancellationToken.None);
+        await store.SaveAsync(Clarici, ResultOf(Film("I swear", 121, null, Clarici.Slug), Film("Dune", 155, "Denis Villeneuve", Clarici.Slug)), CancellationToken.None);
+
+        db.Context.ChangeTracker.Clear();
+        Assert.Equal(
+            [
+                ("i-swear", "I SWEAR – È PIÙ FORTE DI ME", "iswearepiufortedime", "Kirk Jones"),
+                ("dune", "Dune", "dune", "Denis Villeneuve"),
+                ("dune-parte-due", "Dune - Parte due", "dunepartedue", "Denis Villeneuve"),
+            ],
+            (await db.Context.Films.OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Slug!, f.Title, f.TitleKey, f.Director!)));
+        Assert.Equal(2, await db.Context.Showings.CountAsync(s => s.Film!.Slug == "i-swear"));
+    }
+
+    [Fact]
+    public async Task MigrateAsync_MakesOneFilmOfAStoredFilmAndItsTitleWithASubtitle()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        db.Context.Films.AddRange(
+            new FilmEntity { Title = "Il re dei re", TitleNormalized = "re dei re", TitleKey = "redeire", Slug = "il-re-dei-re", DurationMinutes = 104, Director = "Seong-ho Jang" },
+            new FilmEntity { Title = "Dune", TitleNormalized = "Dune", TitleKey = "dune", Slug = "dune", DurationMinutes = 155 },
+            new FilmEntity
+            {
+                Title = "IL RE DEI RE – LA PIÙ GRANDE...", TitleNormalized = "RE DEI RE - LA PIÙ GRANDE", TitleKey = "redeirelapiùgrande",
+                Slug = "il-re-dei-re-la-piu-grande", DurationMinutes = 103, Director = "Seongho Jang", Description = "Trama",
+            },
+            new FilmEntity { Title = "Dune - Parte due", TitleNormalized = "Dune - Parte due", TitleKey = "dunepartedue", Slug = "dune-parte-due", DurationMinutes = 166 });
+        await db.Context.SaveChangesAsync();
+        db.Context.ChangeTracker.Clear();
+
+        Assert.Equal(1, await FilmTitleKeys.MergeDuplicatesAsync(db.Context, CancellationToken.None));
+        Assert.Equal(0, await FilmTitleKeys.MergeDuplicatesAsync(db.Context, CancellationToken.None));
+
+        db.Context.ChangeTracker.Clear();
+        Assert.Equal(
+            [
+                ("il-re-dei-re", "IL RE DEI RE – LA PIÙ GRANDE...", "redeirelapiugrande", "Trama"),
+                ("dune", "Dune", "dune", null),
+                ("dune-parte-due", "Dune - Parte due", "dunepartedue", null),
+            ],
+            (await db.Context.Films.OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Slug!, f.Title, f.TitleKey, f.Description)));
+    }
+
+    [Fact]
+    public async Task MigrateAsync_MakesOneFilmOfTheFilmsStoredTwiceBecauseOfAccentsOrALanguageVersion()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "cineposto-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            await using CinePostoDbContext context = CinePostoDatabase.CreateContext(Path.Combine(directory, "duplicates.db"));
+            await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+            await new SqliteShowtimeStore(context).SaveAsync(
+                Clarici, ResultOf(MakeFilm("Succedera Questa Notte", ["20:00"]), MakeFilm("I swear", ["18:00"]), MakeFilm("Nebbia sul Lago", ["19:00"])),
+                CancellationToken.None);
+
+            // As the older key stored them: one film per spelling, each with its showings.
+            FilmEntity accented = new()
+            {
+                Title = "Succederà questa notte", TitleNormalized = "Succederà questa notte", TitleKey = "succederàquestanotte",
+                Slug = "succedera-questa-notte-2", Director = "Regia Inventata", Description = "Trama",
+            };
+            FilmEntity version = new() { Title = "I Swear - VOS", TitleNormalized = "I Swear - VOS", TitleKey = "iswearvos", Slug = "i-swear-vos" };
+            context.Films.AddRange(accented, version);
+            await context.SaveChangesAsync();
+            context.Showings.AddRange(
+                new ShowingEntity { FilmId = accented.Id, CinemaSlug = Clarici.Slug, Date = Day, TimesJson = "[\"21:00\"]", Language = "ITA" },
+                new ShowingEntity { FilmId = version.Id, CinemaSlug = Clarici.Slug, Date = Day, TimesJson = "[\"22:00\"]" });
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+
+            await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+            await DatabaseInitializer.MigrateAsync(context, CancellationToken.None);
+
+            context.ChangeTracker.Clear();
+            List<FilmEntity> films = await context.Films.OrderBy(f => f.Id).ToListAsync();
+            Assert.Equal(
+                [
+                    ("succedera-questa-notte", "Succederà questa notte", "succederaquestanotte"),
+                    ("i-swear", "I swear", "iswear"),
+                    ("nebbia-sul-lago", "Nebbia sul Lago", "nebbiasullago"),
+                ],
+                films.Select(f => (f.Slug!, f.Title, f.TitleKey)));
+            Assert.Equal(("Regia Inventata", "Trama", 100), (films[0].Director, films[0].Description, films[0].DurationMinutes));
+            Assert.Equal(
+                [("succedera-questa-notte", "[\"20:00\"]", "ITA"), ("succedera-questa-notte", "[\"21:00\"]", "ITA"),
+                 ("i-swear", "[\"18:00\"]", "ITA"), ("i-swear", "[\"22:00\"]", "VOS"), ("nebbia-sul-lago", "[\"19:00\"]", "ITA")],
+                (await context.Showings.Include(s => s.Film).OrderBy(s => s.FilmId).ThenBy(s => s.TimesJson).ToListAsync())
+                    .Select(s => (s.Film!.Slug!, s.TimesJson, s.Language!)));
         }
         finally
         {

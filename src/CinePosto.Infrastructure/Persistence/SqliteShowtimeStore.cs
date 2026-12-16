@@ -60,6 +60,8 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
                 filmOrder.Add(film);
             }
 
+            // "I Swear - VOS" is stored as "I swear": the version in the title goes to the showings that have no language.
+            string? version = TitleNormalizer.LanguageVersion(scraped.Title);
             foreach (ScrapedShowing showing in scraped.Showings)
             {
                 if (!string.Equals(showing.CinemaSlug, cinema.Slug, StringComparison.Ordinal))
@@ -68,7 +70,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
                         $"Showing of cinema '{showing.CinemaSlug}' cannot be stored for cinema '{cinema.Slug}'.");
                 }
 
-                gathered.Add(showing);
+                gathered.Add(version is not null && showing.Language is null ? showing with { Language = version } : showing);
             }
         }
 
@@ -345,12 +347,29 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         return entity;
     }
 
+    // "I SWEAR – È PIÙ FORTE DI ME" is the film stored as "I swear" when the durations and the directors agree
+    // (TitleMatcher.AreSameFilm). The candidates are the films whose key starts with the key of the first part of the title.
+    private async Task<FilmEntity?> FindWithSubtitleAsync(ScrapedFilm scraped, Dictionary<string, FilmEntity> seen, CancellationToken cancellationToken)
+    {
+        string main = TitleNormalizer.MainKey(scraped.TitleNormalized);
+        if (main.Length == 0)
+        {
+            return null;
+        }
+
+        List<FilmEntity> stored = await _db.Films.Where(f => f.TitleKey.StartsWith(main)).OrderBy(f => f.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return stored.Concat(seen.Values.Where(f => f.Id == 0)).FirstOrDefault(f => TitleMatcher.AreSameFilm(
+            f.TitleNormalized, f.DurationMinutes, f.Director, scraped.TitleNormalized, scraped.DurationMinutes, scraped.Director));
+    }
+
     private async Task<FilmEntity> UpsertFilmAsync(ScrapedFilm scraped, Dictionary<string, FilmEntity> seen, CancellationToken cancellationToken)
     {
         string key = TitleNormalizer.Key(scraped.TitleNormalized);
         if (!seen.TryGetValue(key, out FilmEntity? entity))
         {
-            entity = await _db.Films.FirstOrDefaultAsync(f => f.TitleKey == key, cancellationToken).ConfigureAwait(false);
+            entity = await _db.Films.FirstOrDefaultAsync(f => f.TitleKey == key, cancellationToken).ConfigureAwait(false)
+                ?? await FindWithSubtitleAsync(scraped, seen, cancellationToken).ConfigureAwait(false);
             if (entity is null)
             {
                 entity = new FilmEntity
@@ -366,9 +385,21 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             seen[key] = entity;
         }
 
-        // Newer scrapes refine the stored values but never blank them out.
-        entity.Title = scraped.Title;
-        entity.TitleNormalized = scraped.TitleNormalized;
+        // Newer scrapes refine the stored values but never blank them out. Of two titles of the same film, the better
+        // written one is kept ("Succederà questa notte" rather than "Succedera Questa Notte" or "… - VOS").
+        if (TitleNormalizer.PreferredTitle(entity.Title, scraped.Title) == scraped.Title)
+        {
+            entity.Title = scraped.Title;
+            entity.TitleNormalized = scraped.TitleNormalized;
+
+            // The key follows the title shown when no other film has it, so that the films stored are found by it.
+            if (entity.TitleKey != key && !seen.Any(s => s.Key == key && s.Value != entity)
+                && !await _db.Films.AnyAsync(f => f.TitleKey == key && f.Id != entity.Id, cancellationToken).ConfigureAwait(false))
+            {
+                entity.TitleKey = key;
+            }
+        }
+
         entity.OriginalTitle = scraped.OriginalTitle ?? entity.OriginalTitle;
         entity.Poster = scraped.Poster ?? entity.Poster;
         if (scraped.Backdrop is not null)
