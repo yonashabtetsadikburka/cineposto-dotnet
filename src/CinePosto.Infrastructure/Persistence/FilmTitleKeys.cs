@@ -66,6 +66,8 @@ internal static class FilmTitleKeys
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        Dictionary<string, Domain.Images.ImageSize> sizes = await PosterSizes.ReadAsync(
+            db, outdated.SelectMany(g => g).Select(f => f.Poster), cancellationToken).ConfigureAwait(false);
         int removed = 0;
         foreach (List<FilmEntity> group in outdated)
         {
@@ -90,7 +92,8 @@ internal static class FilmTitleKeys
                 }
 
                 kept.OriginalTitle ??= film.OriginalTitle;
-                kept.Poster ??= film.Poster;
+                // When the sizes say nothing, the poster of the film kept stays, as before.
+                kept.Poster = PosterSizes.Better(film.Poster, kept.Poster, sizes);
                 if (kept.Backdrop is null && film.Backdrop is not null)
                 {
                     kept.Backdrop = film.Backdrop;

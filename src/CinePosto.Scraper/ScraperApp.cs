@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using CinePosto.Connectors.Clarici;
+using CinePosto.Connectors.Images;
 using CinePosto.Connectors.SchemaOrg;
 using CinePosto.Connectors.TheSpace;
 using CinePosto.Connectors.Tmdb;
@@ -143,10 +144,13 @@ internal static class ScraperApp
             int removed = await store.ListCinemasAsync(CinemaCatalog.All, ConnectorRegistry.WithoutShowtimes(settings.Mode), cancellationToken).ConfigureAwait(false);
             await output.WriteLineAsync($"listed cinemas={CinemaCatalog.All.Count} showings_removed={removed}").ConfigureAwait(false);
 
-            ScraperRunner runner = new(store, clock, output);
+            PosterSizeEnricher posters = new(
+                store, new ImageSizeReader(httpClient, settings.Mode == ScraperMode.Fixtures ? TimeSpan.Zero : null, clock), clock);
+            ScraperRunner runner = new(store, clock, output, posters);
             IReadOnlyList<ConnectorRegistration> registrations = ConnectorRegistry.Create(
                 httpClient, clock, clariciOptions, uciOptions, theSpaceCorciano, theSpaceTerni, schemaOrgCinemas, pageDelay, settings.Cinemas);
             int exitCode = await runner.RunAsync(registrations, window, settings.Mode, cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(posters.Summary).ConfigureAwait(false);
 
             if (tmdbToken is null)
             {

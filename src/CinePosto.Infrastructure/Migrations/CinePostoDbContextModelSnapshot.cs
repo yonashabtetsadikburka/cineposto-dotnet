@@ -130,6 +130,26 @@ namespace CinePosto.Infrastructure.Migrations
                     b.ToTable("films", (string)null);
                 });
 
+            modelBuilder.Entity("CinePosto.Infrastructure.Persistence.PosterSizeEntity", b =>
+                {
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CheckedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Url");
+
+                    b.ToTable("poster_sizes", (string)null);
+                });
+
             modelBuilder.Entity("CinePosto.Infrastructure.Persistence.ShowingEntity", b =>
                 {
                     b.Property<int>("Id")

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CinePosto.Domain.Images;
 using CinePosto.Domain.Models;
 using CinePosto.Infrastructure.Catalog;
 using CinePosto.Infrastructure.Persistence;
@@ -661,6 +662,74 @@ public sealed class SqliteShowtimeStoreTests
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task SaveAsync_OfTwoPostersOfOneFilm_KeepsTheTallerPosterShapedOne()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        DateTimeOffset checkedAt = new(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
+        await db.Store.SavePosterSizeAsync("https://example.test/small.jpg", new ImageSize(360, 530), checkedAt, CancellationToken.None);
+        await db.Store.SavePosterSizeAsync("https://example.test/large.jpg", new ImageSize(1000, 1500), checkedAt, CancellationToken.None);
+        await db.Store.SavePosterSizeAsync("https://example.test/scene.jpg", new ImageSize(1024, 576), checkedAt, CancellationToken.None);
+        ScrapedFilm Film(string poster, Cinema cinema) => MakeFilm("Nebbia sul Lago", ["20:00"], cinema.Slug) with { Poster = poster };
+
+        await db.Store.SaveAsync(Clarici, ResultOf(Film("https://example.test/small.jpg", Clarici)), CancellationToken.None);
+        await db.Store.SaveAsync(Other, ResultOf(Film("https://example.test/large.jpg", Other)), CancellationToken.None);
+        await db.Store.SaveAsync(Clarici, ResultOf(Film("https://example.test/small.jpg", Clarici)), CancellationToken.None);
+        await db.Store.SaveAsync(Clarici, ResultOf(Film("https://example.test/scene.jpg", Clarici)), CancellationToken.None);
+        Assert.Equal("https://example.test/large.jpg", (await db.Context.Films.AsNoTracking().SingleAsync()).Poster);
+
+        // An image of unknown size is better than a landscape one, and replaces another of unknown size, as before.
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Mappa di Vetro", ["20:00"]) with { Poster = "https://example.test/scene.jpg" }), CancellationToken.None);
+        await db.Store.SaveAsync(Other, ResultOf(MakeFilm("Mappa di Vetro", ["20:00"], Other.Slug) with { Poster = "https://example.test/unknown.jpg" }), CancellationToken.None);
+        await db.Store.SaveAsync(Clarici, ResultOf(MakeFilm("Mappa di Vetro", ["20:00"]) with { Poster = "https://example.test/other.jpg" }), CancellationToken.None);
+        Assert.Equal("https://example.test/other.jpg", (await db.Context.Films.AsNoTracking().SingleAsync(f => f.Title == "Mappa di Vetro")).Poster);
+    }
+
+    [Fact]
+    public async Task GetPostersToMeasureAsync_GivesTheNewImages_AndTheUnreadableOnesCheckedLongAgo()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        DateTimeOffset now = new(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
+        await db.Store.SavePosterSizeAsync("https://example.test/sized.jpg", new ImageSize(300, 450), now.AddDays(-400), CancellationToken.None);
+        await db.Store.SavePosterSizeAsync("https://example.test/unreadable-new.jpg", null, now.AddDays(-2), CancellationToken.None);
+        await db.Store.SavePosterSizeAsync("https://example.test/unreadable-old.jpg", null, now.AddDays(-40), CancellationToken.None);
+
+        IReadOnlyList<string> todo = await db.Store.GetPostersToMeasureAsync(
+            ["https://example.test/new.jpg", "https://example.test/sized.jpg", "https://example.test/unreadable-new.jpg",
+             "https://example.test/unreadable-old.jpg", "https://example.test/new.jpg"],
+            now.AddDays(-30), CancellationToken.None);
+
+        Assert.Equal(["https://example.test/new.jpg", "https://example.test/unreadable-old.jpg"], todo);
+
+        // Measured again: the row is replaced, not added.
+        await db.Store.SavePosterSizeAsync("https://example.test/unreadable-old.jpg", new ImageSize(500, 750), now, CancellationToken.None);
+        PosterSizeEntity row = await db.Context.PosterSizes.AsNoTracking().SingleAsync(p => p.Url == "https://example.test/unreadable-old.jpg");
+        Assert.Equal((500, 750, now.UtcDateTime), (row.Width!.Value, row.Height!.Value, row.CheckedAtUtc));
+    }
+
+    [Fact]
+    public async Task MigrateAsync_TheFilmKeptOfTwoDuplicates_TakesTheBetterPoster()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        DateTimeOffset checkedAt = new(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
+        await db.Store.SavePosterSizeAsync("https://example.test/small.jpg", new ImageSize(360, 530), checkedAt, CancellationToken.None);
+        await db.Store.SavePosterSizeAsync("https://example.test/large.jpg", new ImageSize(1000, 1500), checkedAt, CancellationToken.None);
+        db.Context.Films.AddRange(
+            new FilmEntity { Title = "Succedera Questa Notte", TitleNormalized = "Succedera Questa Notte", TitleKey = "succederaquestanotte", Slug = "succedera-questa-notte", Poster = "https://example.test/small.jpg" },
+            new FilmEntity { Title = "Succederà questa notte", TitleNormalized = "Succederà questa notte", TitleKey = "succederàquestanotte", Slug = "succedera-questa-notte-2", Poster = "https://example.test/large.jpg" },
+            new FilmEntity { Title = "Nebbia", TitleNormalized = "Nebbia", TitleKey = "nebbia", Slug = "nebbia", Poster = "https://example.test/a.jpg" },
+            new FilmEntity { Title = "Nebbià", TitleNormalized = "Nebbià", TitleKey = "nebbià", Slug = "nebbia-2", Poster = "https://example.test/b.jpg" });
+        await db.Context.SaveChangesAsync();
+        db.Context.ChangeTracker.Clear();
+
+        Assert.Equal(2, await FilmTitleKeys.MergeDuplicatesAsync(db.Context, CancellationToken.None));
+
+        // Without sizes, the poster of the film kept stays.
+        Assert.Equal(
+            [("succedera-questa-notte", "https://example.test/large.jpg"), ("nebbia", "https://example.test/a.jpg")],
+            (await db.Context.Films.AsNoTracking().OrderBy(f => f.Id).ToListAsync()).Select(f => (f.Slug!, f.Poster!)));
     }
 
     private static ScrapeResult ResultOf(params ScrapedFilm[] films) => new() { Films = films };

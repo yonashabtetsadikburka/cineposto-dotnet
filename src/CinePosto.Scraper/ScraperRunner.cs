@@ -9,12 +9,14 @@ internal sealed class ScraperRunner
     private readonly IScrapeResultWriter _writer;
     private readonly TimeProvider _clock;
     private readonly TextWriter _output;
+    private readonly PosterSizeEnricher? _posters;
 
-    public ScraperRunner(IScrapeResultWriter writer, TimeProvider clock, TextWriter output)
+    public ScraperRunner(IScrapeResultWriter writer, TimeProvider clock, TextWriter output, PosterSizeEnricher? posters = null)
     {
         _writer = writer;
         _clock = clock;
         _output = output;
+        _posters = posters;
     }
 
     /// <summary>
@@ -27,6 +29,13 @@ internal sealed class ScraperRunner
         foreach (ConnectorRegistration registration in registrations)
         {
             ScrapeResult result = await ScrapeSafelyAsync(registration, window, cancellationToken).ConfigureAwait(false);
+
+            // The sizes are needed when the films are stored: of two posters of one film the better one is kept.
+            if (_posters is not null)
+            {
+                await _posters.MeasureAsync(result, cancellationToken).ConfigureAwait(false);
+            }
+
             SaveOutcome outcome = await _writer.SaveAsync(registration.Cinema, result, cancellationToken).ConfigureAwait(false);
 
             string modeName = mode.ToString().ToLowerInvariant();
