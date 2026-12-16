@@ -14,11 +14,10 @@
     };
 
     // A filter: a group of real buttons, in a form that keeps the other choices. A pressed button sends an empty value,
-    // which removes the filter.
-    void FilterRow(string name, string label, string groupLabel, IReadOnlyList<string> values, string? current, bool canClear)
+    // which removes the filter. The group has its name for screen readers; on screen the groups are apart by a line.
+    void FilterRow(string name, string groupLabel, IReadOnlyList<string> values, string? current, bool canClear)
     {
         <form class="filter-row" method="get" action="@(Model.FilmPath)#orari" role="group" aria-label="@groupLabel">
-          <span class="filter-label" aria-hidden="true">@label</span>
           @foreach (var (field, value) in Model.KeptFields(name))
           {
           <input type="hidden" name="@field" value="@value" />
@@ -29,6 +28,28 @@
           <button type="submit" class="chip" name="@name" value="@(pressed && canClear ? "" : value)" aria-pressed="@(pressed ? "true" : "false")">@Model.OptionName(value)</button>
           }
         </form>
+    }
+
+    // A start time. To come, it is a link: to the page of the cinema's website where it is sold, else to the programme of
+    // the cinema. Started, it is not a link any more: grey, and its state is said in words.
+    void TicketTime(FilmCinemaCard card, Ticket ticket)
+    {
+        string marks = Model.TicketMarks(ticket);
+        if (ticket.State == TicketState.Past)
+        {
+            <span class="ticket film-ticket is-past" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)"><span class="ticket-face" aria-hidden="true">@ticket.Time@if (marks.Length > 0)
+                {<small class="ticket-sub">@marks</small>}</span><span class="sr-only">@Model.TicketLabel(ticket)</span></span>
+        }
+        else if (ticket.Url is string buy)
+        {
+            <a class="ticket film-ticket @StateClass(ticket)" href="@buy" target="_blank" rel="noopener" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" data-buy="@t["ticket.buyOnSite"]" aria-label="@Model.TicketLabel(ticket), @t["ticket.buyOnSite"]">@ticket.Time@if (marks.Length > 0)
+                {<small class="ticket-sub" aria-hidden="true">@marks</small>}</a>
+        }
+        else
+        {
+            <a class="ticket film-ticket @StateClass(ticket)" href="@Model.CinemaTimeUrl(card.Cinema)" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" aria-label="@Model.TicketLabel(ticket)">@ticket.Time@if (marks.Length > 0)
+                {<small class="ticket-sub" aria-hidden="true">@marks</small>}</a>
+        }
     }
 }
 @section Head {
@@ -79,20 +100,27 @@
           }
         </nav>
 
-        <div class="filters">
+        <div class="filters film-filters" role="toolbar" aria-label="@t["film.filtersLabel"]">
           @if (shows.Languages.Count > 0)
           {
-              FilterRow("lingua", t["film.filterLanguage"], t["film.filterLanguage"], shows.Languages, Model.Query.Language, canClear: true);
+              FilterRow("lingua", t["film.filterLanguage"], shows.Languages, Model.Query.Language, canClear: true);
           }
           @if (shows.Formats.Count > 0)
           {
-              FilterRow("formato", t["film.filterFormat"], t["film.filterFormat"], shows.Formats, Model.Query.Format, canClear: true);
+              FilterRow("formato", t["film.filterFormat"], shows.Formats, Model.Query.Format, canClear: true);
           }
           @if (shows.PartsOfDay.Count > 0)
           {
-              FilterRow("quando", t["film.filterWhen"], t["film.filterWhenLabel"], shows.PartsOfDay, Model.Query.PartOfDay, canClear: true);
+              FilterRow("quando", t["film.filterWhenLabel"], shows.PartsOfDay, Model.Query.PartOfDay, canClear: true);
           }
-          @{ FilterRow("ordina", t["film.filterSort"], t["film.filterSortLabel"], Model.Sorts, shows.Sort, canClear: false); }
+          <!-- One button that moves to the next order; the address keeps the other choices. -->
+          <form class="sort-form" method="get" action="@(Model.FilmPath)#orari">
+            @foreach (var (field, value) in Model.KeptFields("ordina"))
+            {
+            <input type="hidden" name="@field" value="@value" />
+            }
+            <button type="submit" class="chip sort-button" name="ordina" value="@Model.NextSort" aria-label="@Model.SortButtonLabel"><svg class="icon icon-small" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>@Model.SortButtonText</button>
+          </form>
         </div>
 
         <div class="showtimes-summary">
@@ -122,7 +150,7 @@
           {
               FilmCinemaCard card = shows.Cards[i];
               var cinema = card.Cinema;
-          <article class="film-cinema">
+          <article class="film-cinema" data-km="@(cinema.DistanceKm?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))">
             <div class="film-cinema-head">
               <div class="cinema-block-id">
                 @await Html.PartialAsync("_CinemaAvatar", cinema)
@@ -134,24 +162,34 @@
               </div>
               <a class="text-link small-link" href="/cinema?vista=mappa&amp;cinema=@Uri.EscapeDataString(cinema.Slug)">@t["film.onMap"]<span class="sr-only">: @cinema.Name</span></a>
             </div>
+            @foreach (TicketBand band in FilmShowtimes.Bands(card.Tickets))
+            {
+                if (band.Band.Length == 0)
+                {
             <div class="tickets film-tickets">
-              @foreach (Ticket ticket in card.Tickets)
+              @foreach (Ticket ticket in band.Tickets)
               {
-                  string sub = string.Join(' ', new[] { ticket.Language, ticket.Format }.OfType<string>());
-                  // With the page of the cinema's website where it is sold, the time is the ticket; without, it leads to
-                  // the programme of the cinema and is not presented as a purchase.
-                  if (ticket.Url is string buy)
-                  {
-              <a class="ticket film-ticket @StateClass(ticket)" href="@buy" target="_blank" rel="noopener" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" data-buy="@t["ticket.buyOnSite"]" aria-label="@Model.TicketLabel(ticket), @t["ticket.buyOnSite"]">@ticket.Time@if (sub.Length > 0)
-                  {<small class="ticket-sub" aria-hidden="true">@sub</small>}</a>
-                  }
-                  else
-                  {
-              <a class="ticket film-ticket @StateClass(ticket)" href="@Model.CinemaTimeUrl(cinema)" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" aria-label="@Model.TicketLabel(ticket)">@ticket.Time@if (sub.Length > 0)
-                  {<small class="ticket-sub" aria-hidden="true">@sub</small>}</a>
-                  }
+                  TicketTime(card, ticket);
               }
             </div>
+                }
+                else
+                {
+            <div class="ticket-band" role="group" aria-label="@Model.BandName(band.Band)">
+              <span class="ticket-band-name" aria-hidden="true">@Model.BandName(band.Band)</span>
+              <div class="tickets film-tickets">
+                @foreach (Ticket ticket in band.Tickets)
+                {
+                    TicketTime(card, ticket);
+                }
+              </div>
+            </div>
+                }
+            }
+            @if (Model.HasMarks(card) && Model.UsualNote is string note)
+            {
+            <p class="usual-note">@note</p>
+            }
             @if (card.TicketsUrl is not null)
             {
             <a class="text-link small-link film-cinema-site" href="@card.TicketsUrl" target="_blank" rel="noopener">@t["home.ticketsOnSite"]<span class="sr-only">: @cinema.Name</span></a>

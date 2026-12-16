@@ -10,17 +10,39 @@ const CLOCK_CHECK_MS = 15 * 1000;
 
 /**
  * The states of all the start times of the page, given in the order of the page: 'past' today once gone by, else
- * 'later'; the earliest one still to come is 'next' (today only). Ties go to the first one in the page.
+ * 'later'; the earliest one still to come is 'next' (today only). On a tie it goes to the nearest cinema, as the
+ * server chooses (`distances`, in km, in the order of the times; unknown counts as 0), then to the first in the page.
  */
-export function pageStates(times, date, now) {
+export function pageStates(times, date, now, distances = []) {
   const states = times.map((time) => (date === now.date && minutesOf(time) < now.minutes ? 'past' : 'later'));
   if (date !== now.date) return states;
+  const km = (i) => distances[i] ?? 0;
   let best = -1;
   states.forEach((state, i) => {
-    if (state === 'later' && (best < 0 || minutesOf(times[i]) < minutesOf(times[best]))) best = i;
+    if (state !== 'later') return;
+    const earlier = best < 0 || minutesOf(times[i]) < minutesOf(times[best]);
+    const nearer = best >= 0 && minutesOf(times[i]) === minutesOf(times[best]) && km(i) < km(best);
+    if (earlier || nearer) best = i;
   });
   if (best >= 0) states[best] = 'next';
   return states;
+}
+
+// A time that has started is not a link any more (as the server draws it): the same face, grey, and its state in words.
+function retire(ticket, label) {
+  const done = document.createElement('span');
+  done.className = ticket.className;
+  for (const key of ['time', 'base']) done.dataset[key] = ticket.dataset[key];
+  const face = document.createElement('span');
+  face.className = 'ticket-face';
+  face.setAttribute('aria-hidden', 'true');
+  for (const node of ticket.childNodes) face.append(node.cloneNode(true));
+  const words = document.createElement('span');
+  words.className = 'sr-only';
+  words.textContent = label;
+  done.append(face, words);
+  ticket.replaceWith(done);
+  return done;
 }
 
 /** "1 ora e 23 minuti", "45 minuti", "2 ore", with the texts of the page (as FilmModel.Duration). */
@@ -35,13 +57,18 @@ export function durationText(minutes, translate = t) {
 const STATE_LABEL_KEYS = { next: 'ticket.next', past: 'ticket.past' };
 
 function paintTickets(root, date, now) {
-  const tickets = [...root.querySelectorAll('[data-film-tickets] a.ticket[data-time]')];
-  const states = pageStates(tickets.map((a) => a.dataset.time), date, now);
+  const tickets = [...root.querySelectorAll('[data-film-tickets] .ticket[data-time]')];
+  const distances = tickets.map((ticket) => Number(ticket.closest('[data-km]')?.dataset.km ?? 0));
+  const states = pageStates(tickets.map((a) => a.dataset.time), date, now, distances);
   tickets.forEach((ticket, i) => {
     ticket.classList.remove('is-next', 'is-later', 'is-past');
     ticket.classList.add(`is-${states[i]}`);
     const state = STATE_LABEL_KEYS[states[i]];
     const label = state ? `${ticket.dataset.base}, ${t(state)}` : ticket.dataset.base;
+    if (states[i] === 'past') {
+      if (ticket.tagName === 'A') tickets[i] = retire(ticket, label);
+      return;
+    }
     ticket.setAttribute('aria-label', ticket.dataset.buy ? `${label}, ${ticket.dataset.buy}` : label);
   });
 

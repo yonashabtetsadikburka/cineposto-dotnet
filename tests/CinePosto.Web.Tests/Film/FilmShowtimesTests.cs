@@ -197,6 +197,67 @@ public sealed class FilmShowtimesTests
         Assert.Equal(part, FilmShowtimes.PartOfDay(time));
     }
 
+    [Theory]
+    [InlineData("00:30", "notte")]
+    [InlineData("04:59", "notte")]
+    [InlineData("05:00", "mattina")]
+    [InlineData("12:59", "mattina")]
+    [InlineData("13:00", "pomeriggio")]
+    [InlineData("17:59", "pomeriggio")]
+    [InlineData("18:00", "sera")]
+    [InlineData("22:59", "sera")]
+    [InlineData("23:00", "notte")]
+    public void ATime_IsInItsBandOfTheDay(string time, string band)
+    {
+        Assert.Equal(band, FilmShowtimes.BandOf(time));
+    }
+
+    [Fact]
+    public void UpToSixTimes_AreOneGroup_MoreAreGroupedByBand_InTheOrderOfTheDay()
+    {
+        Ticket[] six = [.. new[] { "10:00", "13:00", "15:00", "18:00", "20:00", "22:00" }.Select(t => new Ticket(t, TicketState.Later))];
+        TicketBand single = Assert.Single(FilmShowtimes.Bands(six));
+        Assert.Equal((string.Empty, 6), (single.Band, single.Tickets.Count));
+
+        Ticket[] seven = [.. new[] { "11:00", "15:00", "17:30", "20:00", "22:30", "23:15", "00:20" }.Select(t => new Ticket(t, TicketState.Later))];
+        Assert.Equal(
+            ["mattina:11:00", "pomeriggio:15:00 17:30", "sera:20:00 22:30", "notte:23:15 00:20"],
+            FilmShowtimes.Bands(seven).Select(b => $"{b.Band}:{string.Join(' ', b.Tickets.Select(t => t.Time))}"));
+    }
+
+    [Fact]
+    public void TheOrderButton_CyclesThroughTheOrdersOffered()
+    {
+        string[] all = [ShowtimeQuery.ByDistance, ShowtimeQuery.ByTime, ShowtimeQuery.ByName];
+        Assert.Equal(ShowtimeQuery.ByTime, FilmShowtimes.NextSort(ShowtimeQuery.ByDistance, all));
+        Assert.Equal(ShowtimeQuery.ByName, FilmShowtimes.NextSort(ShowtimeQuery.ByTime, all));
+        Assert.Equal(ShowtimeQuery.ByDistance, FilmShowtimes.NextSort(ShowtimeQuery.ByName, all));
+        Assert.Equal(ShowtimeQuery.ByTime, FilmShowtimes.NextSort(ShowtimeQuery.ByName, [ShowtimeQuery.ByTime, ShowtimeQuery.ByName]));
+        Assert.Equal(ShowtimeQuery.ByTime, FilmShowtimes.NextSort(ShowtimeQuery.ByDistance, [ShowtimeQuery.ByTime, ShowtimeQuery.ByName]));
+    }
+
+    [Fact]
+    public void TheUsualLanguageAndFormat_AreThoseOfMostTimesOfTheDay_WhateverTheFilters()
+    {
+        // Today: ITA 5 times, VO once; 2D 4 times, 3D twice.
+        FilmShowtimesView view = Build(new ShowtimeQuery(Format: "3D"));
+        Assert.Equal(("ITA", "2D"), (view.UsualLanguage, view.UsualFormat));
+    }
+
+    [Fact]
+    public void OnATie_TheNextTime_IsAtTheNearestCinema()
+    {
+        CinemaInfo far = new("far", "Cinema Lontano", "Terni", DistanceKm: 60);
+        CinemaInfo near = new("near", "Cinema Vicino", "Perugia", DistanceKm: 2);
+        FilmShowtimesView view = FilmShowtimes.Build(
+            [Show("far", Today, ["16:00"], "ITA", "2D", null), Show("near", Today, ["16:00"], "ITA", "2D", null)],
+            [far, near], null, new ShowtimeQuery(Sort: ShowtimeQuery.ByName), Now, Italian);
+
+        FilmCinemaCard next = Assert.Single(view.Cards, c => c.Tickets.Any(t => t.State == TicketState.Next));
+        Assert.Equal("near", next.Cinema.Slug);
+        Assert.Equal("Cinema Vicino", view.Lead!.Cinema);
+    }
+
     private static FilmShowtimesView Build(ShowtimeQuery? query = null, DateOnly? day = null, RomeNow? now = null) =>
         FilmShowtimes.Build(Showings, Cinemas, day, query ?? new ShowtimeQuery(), now ?? Now, Italian);
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using CinePosto.Web.Catalog;
 using CinePosto.Web.Film;
+using CinePosto.Web.Home;
 using CinePosto.Web.Texts;
 using Microsoft.AspNetCore.Mvc;
 
@@ -192,6 +193,45 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
         ShowtimeQuery.ByName => T["film.sortName"],
         _ => value,
     };
+
+    /// <summary>The order the button "Ordina" moves to.</summary>
+    public string NextSort => FilmShowtimes.NextSort(Showtimes.Sort, Sorts);
+
+    /// <summary>"Ordina: vicino a te".</summary>
+    public string SortButtonText => T.Format("film.sortButton", ("sort", OptionName(Showtimes.Sort).ToLower(Culture)));
+
+    /// <summary>"Cambia ordinamento, ora: vicino a te".</summary>
+    public string SortButtonLabel => T.Format("film.sortButtonLabel", ("sort", OptionName(Showtimes.Sort).ToLower(Culture)));
+
+    /// <summary>
+    /// What the time shows under it: only the language and the format that differ from those of most times of the day
+    /// ("VO", "3D"). The label of the ticket always says everything.
+    /// </summary>
+    public string TicketMarks(Ticket ticket) => string.Join(' ', new[]
+    {
+        ticket.Language is string language && language != Showtimes.UsualLanguage ? (language == "VO" ? T["home.voShort"] : language) : null,
+        ticket.Format is string format && format != Showtimes.UsualFormat ? format : null,
+    }.OfType<string>());
+
+    /// <summary>True when a time of the cinema has a mark, so its card says what the others are.</summary>
+    public bool HasMarks(FilmCinemaCard card) => card.Tickets.Any(t => TicketMarks(t).Length > 0);
+
+    /// <summary>"Se non indicato altrimenti: italiano, 2D.", or null when the times say neither.</summary>
+    public string? UsualNote
+    {
+        get
+        {
+            string[] parts = [.. new[]
+            {
+                Showtimes.UsualLanguage switch { "ITA" => T["ticket.italian"], "VO" => T["ticket.vo"], _ => null },
+                Showtimes.UsualFormat,
+            }.OfType<string>()];
+            return parts.Length == 0 ? null : T.Format("film.usualNote", ("usual", string.Join(", ", parts)));
+        }
+    }
+
+    /// <summary>The name of a band of the day.</summary>
+    public string BandName(string band) => band == ShowtimeQuery.Night ? T["film.night"] : OptionName(band);
 
     /// <summary>The orders offered: by distance only when the distances are known.</summary>
     public IReadOnlyList<string> Sorts =>

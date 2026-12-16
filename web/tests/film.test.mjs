@@ -21,6 +21,12 @@ test('the earliest time still to come of the whole page is the only next one', (
   assert.deepEqual(pageStates(['10:30', '16:00'], '2026-11-29', NOW), ['later', 'later']);
 });
 
+test('on a tie the next time is the one of the nearest cinema, as the server chooses', () => {
+  assert.deepEqual(pageStates(['16:00', '16:00'], TODAY, NOW, [7.4, 2.1]), ['later', 'next']);
+  assert.deepEqual(pageStates(['16:00', '15:00'], TODAY, NOW, [1, 30]), ['later', 'next']);
+  assert.deepEqual(pageStates(['16:00', '16:00'], TODAY, NOW, [3, 3]), ['next', 'later']);
+});
+
 test('the time to the next showing is written in hours and minutes', async () => {
   await loadLanguage('it', loader);
   assert.equal(durationText(83), '1 ora e 23 minuti');
