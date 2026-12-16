@@ -4,7 +4,7 @@
 // The library (Leaflet with its cluster plugin) is served by the app: web/vendor/README.md. The images come from the
 // address in data-tiles; nothing is loaded ahead of what is on screen, as the policy of OpenStreetMap asks.
 import { t } from './i18n.js';
-import { ICONS, scrollBehavior } from './util.js';
+import { ICONS, esc, scrollBehavior } from './util.js';
 
 const ATTRIBUTION_URL = 'https://www.openstreetmap.org/copyright';
 const ITALY = [[36.6, 6.6], [47.1, 18.6]];
@@ -13,7 +13,27 @@ const CINEMA_ZOOM = 14;
 const MAX_ZOOM = 19;
 // The choices that a search of another area keeps. A text, a place and a radius would work against the area.
 const KEPT_IN_AREA = ['catena', 'oggi', 'ordina'];
-const PIN = '<svg width="44" height="52" viewBox="0 0 44 52" aria-hidden="true"><path d="M22 50C22 50 4 31 4 20A18 18 0 0 1 40 20C40 31 22 50 22 50Z"/><circle cx="22" cy="20" r="7"/></svg>';
+// A round of 44px and a tail of 10px under it, whose tip is the place of the cinema.
+const PIN_SIZE = [44, 54];
+const PIN_TIP = [22, 54];
+const CHAINS = new Set(['uci', 'the-space']);
+
+/**
+ * The inside of the pin of a cinema: the logo of its chain, else its initials, in a round with a tail. A chain keeps its
+ * color; the others stay neutral. The name is said by the pin itself (aria-label), so all of this is hidden.
+ */
+export function pinHtml({ chain, logo, monogram }) {
+  const kind = CHAINS.has(chain) ? chain : 'independent';
+  const face = logo ? `<img src="${esc(logo)}" alt="" width="44" height="44" />` : esc(monogram || '');
+  return `<span class="map-pin-body" aria-hidden="true"><span class="map-pin-disc chain-${kind}">${face}</span><span class="map-pin-tail"></span></span>`;
+}
+
+/** What the pin shows, read from the round of the row that the server drew. */
+function pinFace(row) {
+  const avatar = row.querySelector('.cinema-avatar');
+  const chain = [...(avatar?.classList || [])].find((name) => name.startsWith('chain-'))?.slice('chain-'.length);
+  return { chain, logo: avatar?.querySelector('img')?.getAttribute('src'), monogram: avatar?.textContent.trim() };
+}
 
 /** The numbers of a list such as "12.1,42.9,12.7,43.3", or null when there are not exactly `count` of them. */
 export function readNumbers(text, count) {
@@ -103,7 +123,7 @@ export function enhanceMap(view) {
     cinemas.clear();
     for (const row of list.querySelectorAll('[data-cinema]')) {
       const marker = leaflet.marker([Number(row.dataset.lat), Number(row.dataset.lon)], {
-        icon: leaflet.divIcon({ className: 'map-pin', html: PIN, iconSize: [44, 52], iconAnchor: [22, 50] }),
+        icon: leaflet.divIcon({ className: 'map-pin', html: pinHtml(pinFace(row)), iconSize: PIN_SIZE, iconAnchor: PIN_TIP }),
       });
       const cinema = { slug: row.dataset.cinema, name: row.dataset.name, row, marker, card: row.parentElement.querySelector('.map-card') };
       cinemas.set(cinema.slug, cinema);

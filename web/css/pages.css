@@ -1624,16 +1624,62 @@ span.film-ticket { cursor: default; }
   box-shadow: var(--map-shadow);
 }
 
-.map-pin svg {
-  display: block;
-  overflow: visible;
+/* The pin: the logo or the initials in a round with a white edge, and a tail that points at the cinema. The chosen one
+   grows and its edge and tail turn dark, so the choice is not told by color alone. The map has the same colors in both
+   themes. */
+/* Leaflet places the pin with a transform of its own: the one that grows is the body inside. */
+.map-pin-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   transform-origin: 50% 100%;
+  transition: transform 0.15s ease;
 }
 
-.map-pin path { fill: var(--map-pin); stroke: var(--map-paper); stroke-width: 2.5; }
-.map-pin circle { fill: var(--map-paper); }
-.map-pin[aria-pressed="true"] svg { transform: scale(1.2); }
-.map-pin[aria-pressed="true"] path { stroke: var(--map-ink); stroke-width: 3; }
+.map-pin-disc {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 3px solid var(--map-paper);
+  border-radius: 50%;
+  background: var(--map-ink-inverse);
+  color: var(--map-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--map-shadow);
+}
+
+/* Stronger than the rule of Leaflet that gives the images of the markers their own size. */
+#map .map-pin-disc img {
+  width: 100%;
+  height: 100%;
+  /* Whole: a logo cut by the round is not readable. */
+  object-fit: contain;
+}
+
+.map-pin-disc.chain-uci { background: var(--chain-uci); color: var(--onchain); }
+.map-pin-disc.chain-the-space { background: var(--chain-thespace); color: var(--onchain); }
+
+.map-pin-tail {
+  width: 0;
+  height: 0;
+  margin-top: -1px;
+  border-top: 11px solid var(--map-paper);
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+}
+
+.map-pin[aria-pressed="true"] .map-pin-body { transform: scale(1.2); }
+.map-pin[aria-pressed="true"] .map-pin-disc { border-color: var(--map-ink); }
+.map-pin[aria-pressed="true"] .map-pin-tail { border-top-color: var(--map-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-body { transition: none; }
+}
 
 .map-stage .map-pin:focus-visible,
 .map-stage .map-cluster:focus-visible,
