@@ -1,0 +1,71 @@
+{
+  "films": [
+    {
+      "title": "Mezzanotte",
+      "title_normalized": "Mezzanotte",
+      "poster": null,
+      "backdrop": null,
+      "description": null,
+      "genres": [],
+      "duration": null,
+      "director": null,
+      "showings": [
+        {
+          "date": "2026-06-12",
+          "times": [
+            "05:00",
+            "18:00",
+            "23:30"
+          ],
+          "screen": "2D",
+          "language": "ITA",
+          "session_attributes": [],
+          "source_url": "https://ucicinemas.it/film/mezzanotte/"
+        },
+        {
+          "date": "2026-06-13",
+          "times": [
+            "00:05",
+            "04:59"
+          ],
+          "screen": "2D",
+          "language": "ITA",
+          "session_attributes": [],
+          "source_url": "https://ucicinemas.it/film/mezzanotte/"
+        },
+        {
+          "date": "2026-06-12",
+          "times": [],
+          "screen": "2D",
+          "language": "VO",
+          "session_attributes": [],
+          "source_url": "https://ucicinemas.it/film/mezzanotte/"
+        },
+        {
+          "date": "2026-06-13",
+          "times": [
+            "00:20",
+            "01:10"
+          ],
+          "screen": "2D",
+          "language": "VO",
+          "session_attributes": [],
+          "source_url": "https://ucicinemas.it/film/mezzanotte/"
+        },
+        {
+          "date": "2026-06-12",
+          "times": [
+            "21:00"
+          ],
+          "screen": "3D",
+          "language": "ITA",
+          "session_attributes": [
+            "2D"
+          ],
+          "source_url": "https://ucicinemas.it/film/mezzanotte/"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -259,7 +259,7 @@ public sealed partial class UciConnector : ICinemaConnector
                 {
                     if (variant.ValueKind == JsonValueKind.Object)
                     {
-                        showings.Add(BuildShowing(variant, format.Name, date, dateText, detailUrl, errors));
+                        showings.AddRange(BuildShowing(variant, format.Name, date, dateText, detailUrl, errors));
                     }
                 }
             }
@@ -268,7 +268,30 @@ public sealed partial class UciConnector : ICinemaConnector
         return showings;
     }
 
-    private ScrapedShowing BuildShowing(JsonElement variant, string format, DateOnly date, string dateText, string detailUrl, List<ConnectorError> errors)
+    /// <summary>A start before this time is in the night after the programming day.</summary>
+    internal static readonly TimeOnly EndOfNight = new(5, 0);
+
+    // The showing of a variant on the programming day. UCI lists a showing after midnight under the evening before, its
+    // programming day: the starts before EndOfNight go in a second showing on the day after, the day they really start.
+    // Changed on purpose after parity, as for The Space (legacy-parity-notes.md): the legacy code kept the programming
+    // day, so a film at 00:20 seemed to have started on the morning before.
+    private IEnumerable<ScrapedShowing> BuildShowing(JsonElement variant, string format, DateOnly date, string dateText, string detailUrl, List<ConnectorError> errors)
+    {
+        ScrapedShowing showing = BuildProgrammedShowing(variant, format, date, dateText, detailUrl, errors);
+        List<TimeOnly> night = [.. showing.Times.Where(t => t < EndOfNight)];
+        if (night.Count == 0)
+        {
+            return [showing];
+        }
+
+        return
+        [
+            showing with { Times = [.. showing.Times.Where(t => t >= EndOfNight)] },
+            showing with { Date = date.AddDays(1), Times = night },
+        ];
+    }
+
+    private ScrapedShowing BuildProgrammedShowing(JsonElement variant, string format, DateOnly date, string dateText, string detailUrl, List<ConnectorError> errors)
     {
         string? language = null;
         if (Property(variant, "language") is { ValueKind: JsonValueKind.Object } languageObject)
