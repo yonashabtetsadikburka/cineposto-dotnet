@@ -33,7 +33,9 @@ internal sealed class ScraperRunner
     /// Returns 0 when every cinema produced data and 1 when at least one failed without producing any film.
     /// A failing connector never stops the others. The cinemas that failed without producing any film are run once
     /// more, after the delay of the second pass (NFR-04), except those of <see cref="ConnectorRegistry.NoRetry"/>.
-    /// Every failure is recorded in the failure log (FR-11). Cancelling the token stops the run.
+    /// Every failure is recorded in the failure log (FR-11), and so is the final outcome of each cinema: a line
+    /// <c>alert</c> is written for a cinema that failed <see cref="FailureReport.AlertThreshold"/> runs in a row or more
+    /// (FR-13). Cancelling the token stops the run.
     /// </summary>
     public async Task<int> RunAsync(IReadOnlyList<ConnectorRegistration> registrations, ScrapeWindow window, ScraperMode mode, CancellationToken cancellationToken)
     {
@@ -51,6 +53,19 @@ internal sealed class ScraperRunner
 
             List<ConnectorRegistration> stillFailed = await RunPassAsync(again, window, mode, 2, cancellationToken).ConfigureAwait(false);
             failed = [.. failed.Except(again), .. stillFailed];
+        }
+
+        if (_failures is not null)
+        {
+            foreach (ConnectorRegistration registration in registrations)
+            {
+                bool cinemaFailed = failed.Contains(registration);
+                int inARow = await _failures.RecordOutcomeAsync(registration.Cinema.Slug, cinemaFailed, cancellationToken).ConfigureAwait(false);
+                if (inARow >= FailureReport.AlertThreshold)
+                {
+                    _output.WriteLine($"alert cinema={registration.Cinema.Slug} consecutive_failures={inARow}");
+                }
+            }
         }
 
         return failed.Count > 0 ? 1 : 0;

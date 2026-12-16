@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CinePosto.Infrastructure.Persistence;
 
 /// <summary>Stores and reads the catalog in the SQLite database.</summary>
-public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, IPosterSizeStore, IScrapeFailureLog
+public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, IPosterSizeStore, IScrapeFailureLog, IScrapeFailureReader
 {
     private const string TimeFormat = "HH:mm";
 
@@ -301,6 +301,14 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     /// <inheritdoc />
     public Task RecordFailuresAsync(IReadOnlyList<ConnectorError> errors, int pass, CancellationToken cancellationToken) =>
         ScrapeFailures.RecordAsync(_db, errors, pass, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<int> RecordOutcomeAsync(string cinemaSlug, bool failed, CancellationToken cancellationToken) =>
+        ScrapeFailures.RecordOutcomeAsync(_db, cinemaSlug, failed, _clock.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<FailureReport> GetFailureReportAsync(DateTimeOffset since, int limit, CancellationToken cancellationToken) =>
+        ScrapeFailures.ReportAsync(_db, since, limit, cancellationToken);
 
     /// <inheritdoc />
     public Task<int> PruneFailuresAsync(DateTimeOffset recordedBefore, CancellationToken cancellationToken) =>
