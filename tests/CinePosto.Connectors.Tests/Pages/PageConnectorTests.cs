@@ -229,6 +229,29 @@ public sealed class PageConnectorTests
     }
 
     [Fact]
+    public async Task DonBosco_AsksEachWeekOnce_AndGoesOnAfterADayWithoutShowings()
+    {
+        const string Cinema = "https://www.cinemap.it/gualdo-tadino/cinema/don-bosco-gualdo-tadino";
+        static string Page(params string[] starts) => string.Concat(starts.Select(start =>
+            $$"""<script type="application/ld+json">{"@type":"ScreeningEvent","name":"Nebbia sul Lago","startDate":"{{start}}"}</script>"""));
+        PageHandler handler = new(new()
+        {
+            [Cinema] = (HttpStatusCode.OK, Page("2026-09-22T19:00:00Z")),
+            // The week of 21-27 September has nothing on the 23rd, the 25th and the 27th.
+            [$"{Cinema}?date=2026-09-23"] = (HttpStatusCode.OK, Page("2026-09-22T19:00:00Z", "2026-09-24T19:00:00Z", "2026-09-26T19:00:00Z")),
+            [$"{Cinema}?date=2026-09-28"] = (HttpStatusCode.OK, Page("2026-09-28T19:00:00Z")),
+        });
+
+        ScrapeResult result = await ScrapeAsync(handler, "cinema-don-bosco", new DateOnly(2026, 9, 22), null);
+
+        Assert.Equal([Cinema, $"{Cinema}?date=2026-09-23", $"{Cinema}?date=2026-09-28"], handler.Asked);
+        Assert.Empty(result.Errors);
+        Assert.Equal(
+            [new DateOnly(2026, 9, 22), new DateOnly(2026, 9, 24), new DateOnly(2026, 9, 26), new DateOnly(2026, 9, 28)],
+            result.Films.Single().Showings.Select(s => s.Date).Order());
+    }
+
+    [Fact]
     public async Task DonBosco_WhenCineMapRefusesTheProgramme_AsksNothingElse_AndGivesNoFilm()
     {
         PageHandler handler = new(new()

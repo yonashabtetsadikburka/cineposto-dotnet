@@ -16,12 +16,14 @@ namespace CinePosto.Connectors.DonBosco;
 /// </summary>
 /// <remarks>
 /// <para>The page without a query has today; a page with <c>?date=</c> has the Monday-to-Sunday week of that day. The
-/// first day of the run still missing is asked, at most three times. The poster, synopsis, director, genres and duration
+/// first day of the run still missing in a week not asked yet is asked, at most three times. The poster, synopsis, director, genres and duration
 /// come from the page of each film on CineMap.</para>
 /// <para>Deviations from the Python code: each address is asked once, without retries, and only on the website of CineMap;
 /// after a refusal (401, 403, 429) nothing else is asked: a refused programme page ends the run with that error and no
 /// film, so that the stored showings are kept, and a refused film page ends the search for details with a "detail"
 /// error.</para>
+/// <para>Changed on purpose after parity: each week page is asked once, and a day without showings no longer stops the
+/// search, so the later weeks of the run are still read. Python asked the same week again and stopped there.</para>
 /// </remarks>
 public sealed partial class DonBoscoConnector : ICinemaConnector
 {
@@ -54,15 +56,19 @@ public sealed partial class DonBoscoConnector : ICinemaConnector
         List<ConnectorError> errors = [];
 
         // A page that fails leaves out its days, as in Python: the others are still read.
+        // Each week page is asked once: a day without showings stays missing, and the search goes on with the first
+        // missing day of a week not asked yet. Python stopped at such a day and so never asked the later weeks.
         (List<JsonElement> events, bool refused) = await ReadEventsAsync(site, CinemaUrl, errors, cancellationToken).ConfigureAwait(false);
+        HashSet<DateOnly> askedWeeks = [];
         for (int i = 0; i < MaxWeekPages && !refused; i++)
         {
             HashSet<DateOnly> covered = Covered(events);
-            if (days.Where(day => !covered.Contains(day)).Cast<DateOnly?>().FirstOrDefault() is not { } missing)
+            if (days.Where(day => !covered.Contains(day) && !askedWeeks.Contains(MondayOf(day))).Cast<DateOnly?>().FirstOrDefault() is not { } missing)
             {
                 break;
             }
 
+            askedWeeks.Add(MondayOf(missing));
             (List<JsonElement> week, refused) = await ReadEventsAsync(site, string.Create(CultureInfo.InvariantCulture, $"{CinemaUrl}?date={missing:yyyy-MM-dd}"), errors, cancellationToken).ConfigureAwait(false);
             if (week.Count == 0)
             {
@@ -70,10 +76,6 @@ public sealed partial class DonBoscoConnector : ICinemaConnector
             }
 
             events.AddRange(week);
-            if (Covered(events).SetEquals(covered))
-            {
-                break;
-            }
         }
 
         if (refused)
@@ -85,6 +87,9 @@ public sealed partial class DonBoscoConnector : ICinemaConnector
         await CompleteAsync(site, films, errors, cancellationToken).ConfigureAwait(false);
         return new ScrapeResult { Films = FilmList.WithLinks(films, CinemaUrl), Errors = errors };
     }
+
+    // A page with ?date= has the Monday-to-Sunday week of that day.
+    private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
     private static async Task<(List<JsonElement> Events, bool Refused)> ReadEventsAsync(WebsiteReader site, string url, List<ConnectorError> errors, CancellationToken cancellationToken)
     {
