@@ -12,7 +12,7 @@ namespace CinePosto.Connectors.DonBosco;
 /// <summary>
 /// Connector of Cinema Teatro Don Bosco, in Gualdo Tadino. Port of the connector of the Python project. The cinema
 /// publishes no showtimes of its own: they are read from its page on CineMap, an aggregator, where each showing is a
-/// schema.org <c>ScreeningEvent</c> in JSON-LD. Personal use only (requirements, section 9).
+/// schema.org <c>ScreeningEvent</c> in JSON-LD. Facts only (requirements, section 9).
 /// </summary>
 /// <remarks>
 /// <para>The page without a query has today; a page with <c>?date=</c> has the Monday-to-Sunday week of that day. The

@@ -26,22 +26,25 @@ internal sealed record ConnectorRegistration(Cinema Cinema, ICinemaConnector Con
 internal static class ConnectorRegistry
 {
     /// <summary>
-    /// Cinemas that never run in live mode, whatever the configuration says. UCI is not cleared: its website is protected
-    /// against automated clients, and the connector reads a backend that the website does not protect (NFR-07,
-    /// requirements, section 9). The site lists it with a link to its own website.
+    /// Cinemas whose terms do not clear the use (requirements, section 9). The owner decided on 2026-12-16 to publish
+    /// their showings anyway, with facts only: their descriptions, posters and backdrops are not stored (see
+    /// <see cref="SourceContent.FactsOnly"/>), and the posters and backdrops shown come from TMDB.
     /// </summary>
-    public static IReadOnlySet<string> FixturesOnly { get; } =
+    public static IReadOnlySet<string> FactsOnly { get; } =
         new HashSet<string>(StringComparer.Ordinal)
         {
             CinemaCatalog.UciPerugia.Slug,
+            CinemaCatalog.TheSpaceCorciano.Slug,
+            CinemaCatalog.TheSpaceTerni.Slug,
+            CinemaCatalog.DonBosco.Slug,
         };
 
     /// <summary>
-    /// The cinemas that must have no stored showtimes after a run. In live mode what is stored for a cinema of
-    /// <see cref="FixturesOnly"/> can only be left from saved responses, so it goes.
+    /// The cinemas that must have no stored showtimes after a run: those only listed. A cinema that asks to be removed
+    /// loses its connector and joins them, and the next run deletes what was stored for it.
     /// </summary>
-    public static IReadOnlySet<string> WithoutShowtimes(ScraperMode mode) =>
-        mode == ScraperMode.Live ? FixturesOnly : new HashSet<string>(StringComparer.Ordinal);
+    public static IReadOnlySet<string> WithoutShowtimes { get; } =
+        CinemaCatalog.ListedOnly.Select(c => c.Slug).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>The connectors of the chosen cinemas, in the order of the list below. Null means all of them.</summary>
     public static IReadOnlyList<ConnectorRegistration> Create(

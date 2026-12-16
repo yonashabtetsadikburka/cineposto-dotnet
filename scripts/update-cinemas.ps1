@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Builds the images from the current code, starts the api and the web app, and runs the scraper once in live mode for
-    all the cinemas that may run live. UCI never does: the site only lists it (requirements, section 9).
+    every cinema with a connector.
     A cinema that fails keeps its stored showtimes. The database of the local run is updated, not emptied.
 
     Needs docker with the compose plugin, and a .env with ADMIN_TOKEN (see README.md).

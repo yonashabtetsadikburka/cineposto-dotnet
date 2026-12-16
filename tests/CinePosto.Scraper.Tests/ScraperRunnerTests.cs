@@ -106,6 +106,43 @@ public sealed class ScraperRunnerTests
         Assert.Equal(8, seenDates!.Count);
     }
 
+    [Theory]
+    [InlineData("the-space-corciano", true)]
+    [InlineData("the-space-terni", true)]
+    [InlineData("uci-perugia", true)]
+    [InlineData("cinema-don-bosco", true)]
+    [InlineData("clarici-foligno", false)]
+    public async Task RunAsync_OfACinemaNotCleared_StoresTheFactsOnly(string slug, bool factsOnly)
+    {
+        ScrapedShowing showing = new()
+        {
+            CinemaSlug = slug, Date = new DateOnly(2026, 9, 22), Times = [new TimeOnly(21, 0)], Screen = "Sala 1", Language = "VOS",
+            SourceUrl = "https://example.test/film/nebbia",
+        };
+        ScrapedFilm film = new()
+        {
+            Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago", OriginalTitle = "Fog on the Lake", Director = "Anna Rossi",
+            DurationMinutes = 104, Genres = ["Giallo"], Description = "Una trama.", Poster = "https://example.test/poster.jpg",
+            Backdrop = "https://example.test/backdrop.jpg", Showings = [showing],
+        };
+        RecordingWriter writer = new();
+
+        await new ScraperRunner(writer, TimeProvider.System, new StringWriter()).RunAsync(
+            [Registration(slug, _ => Task.FromResult(new ScrapeResult { Films = [film] }))], Window, ScraperMode.Live, CancellationToken.None);
+
+        ScrapedFilm saved = Assert.Single(Assert.Single(writer.Saved).Result.Films);
+        Assert.Equal(factsOnly ? film with { Description = null, Poster = null, Backdrop = null } : film, saved);
+        Assert.Same(showing, Assert.Single(saved.Showings));
+    }
+
+    [Fact]
+    public void FactsOnly_HasTheCinemasWhoseTermsDoNotClearTheUse()
+    {
+        Assert.Equal(
+            ["cinema-don-bosco", "the-space-corciano", "the-space-terni", "uci-perugia"],
+            ConnectorRegistry.FactsOnly.Order(StringComparer.Ordinal));
+    }
+
     private static ScrapeResult WithOneFilm() => new() { Films = [new ScrapedFilm { Title = "Film", TitleNormalized = "Film" }] };
 
     private static ConnectorRegistration Registration(string slug, Func<CancellationToken, Task<ScrapeResult>> scrape) =>

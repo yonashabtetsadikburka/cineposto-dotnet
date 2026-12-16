@@ -275,6 +275,8 @@
   "sources.showtimesTitle": "Orari",
   "sources.showtimesText": "Film e orari vengono letti automaticamente dai siti dei cinema, oppure dalle pagine che i cinema usano per pubblicarli. Quando un cinema lo indica, riportiamo lingua, formato e sala; altrimenti queste informazioni non compaiono.",
   "sources.missingText": "Possono esserci ritardi o errori di lettura: l’orario valido è sempre quello del cinema.",
+  "sources.factsOnlyText": "Per The Space Corciano, The Space Terni, UCI Cinemas Perugia e il Cinema Don Bosco (i cui orari vengono da CineMap) riportiamo solo titolo, giorno, ora e sala, con il link alla pagina della fonte. Trame e locandine di questi cinema non vengono pubblicate.",
+  "sources.removalText": "Se gestisci un cinema e non vuoi che i tuoi orari compaiano qui, scrivici: li togliamo.",
   "sources.filmsTitle": "Film",
   "sources.filmsText": "Locandine, immagini e trame vengono da TMDB, quando il film è presente nel suo catalogo.",
   "sources.mapTitle": "Mappa",

@@ -29,6 +29,10 @@ internal sealed class ScraperRunner
         foreach (ConnectorRegistration registration in registrations)
         {
             ScrapeResult result = await ScrapeSafelyAsync(registration, window, cancellationToken).ConfigureAwait(false);
+            if (ConnectorRegistry.FactsOnly.Contains(registration.Cinema.Slug))
+            {
+                result = SourceContent.FactsOnly(result);
+            }
 
             // The sizes are needed when the films are stored: of two posters of one film the better one is kept.
             if (_posters is not null)

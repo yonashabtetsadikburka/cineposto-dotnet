@@ -141,7 +141,7 @@ internal static class ScraperApp
             }
 
             // Every cinema of the catalog is listed, also those that are not part of this run.
-            int removed = await store.ListCinemasAsync(CinemaCatalog.All, ConnectorRegistry.WithoutShowtimes(settings.Mode), cancellationToken).ConfigureAwait(false);
+            int removed = await store.ListCinemasAsync(CinemaCatalog.All, ConnectorRegistry.WithoutShowtimes, cancellationToken).ConfigureAwait(false);
             await output.WriteLineAsync($"listed cinemas={CinemaCatalog.All.Count} showings_removed={removed}").ConfigureAwait(false);
 
             PosterSizeEnricher posters = new(
