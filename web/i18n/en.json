@@ -356,6 +356,9 @@
   "privacy.followPurpose": "The cinemas you follow, so they come first.",
 
   "cinema.scheduleTitle": "Showing {day}",
+  "cinema.startedCount_one": "{count} already started",
+  "cinema.startedCount_other": "{count} already started",
+  "cinema.afterMidnight": "after midnight, {day}",
   "ticket.buyOnSite": "tickets on the cinema’s website, opens in a new tab",
 
   "films.heading": "Films showing {day}",

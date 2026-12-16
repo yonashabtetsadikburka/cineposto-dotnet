@@ -179,26 +179,29 @@
 }
 
 /* ===== From 1100px: the films of a cinema on two columns, with a thin line between them =====
+   The films run down the first column, then down the second, in the order of their next time; a row is never cut.
    Up to 1299px a column is too narrow for title and tickets side by side: the tickets go under the title, next to the
    poster. From 1300px they are beside a title column of 210px. */
 @media (min-width: 1100px) {
   .screenings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    columns: 2;
+    column-gap: 0;
+    column-rule: 1px solid var(--line);
   }
 
   .screening {
     grid-template-columns: 56px minmax(0, 1fr);
     gap: 8px 16px;
     padding: 16px 20px;
+    break-inside: avoid;
   }
 
   .screening .row-times { grid-column: 2; }
 
-  .screening:nth-child(even) { border-left: 1px solid var(--line); }
-
-  /* Two rows of tickets whatever their number, so the rows of the grid keep one height. */
+  /* Two rows of tickets whatever their number, so the rows of the grid keep one height; a row whose times have all
+     started has no tickets, and "N già iniziati" goes up to their place. */
   .ticket-grid { min-height: 96px; }
+  .ticket-grid:not(:has(.ticket:not([hidden]))) { min-height: 0; }
 }
 
 @media (min-width: 1300px) {

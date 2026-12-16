@@ -130,6 +130,65 @@ public sealed class HomeModelTests
     }
 
     [Fact]
+    public void CinemaBlocks_PutTheFilmThatStartsFirstOnTop_AndThoseWithNothingLeftLast()
+    {
+        // In Cinema Uno at 14:37: Brezza at 16:00, Alba from 15:20; at 12:00 Alba starts first (14:10).
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(Showings, Films, [Uno], Today);
+
+        Assert.Equal(["Alba", "Brezza"], HomeModel.CinemaBlocks([Uno], programme, Calendar, Today, Now, Italian)[0].Films.Select(f => f.Film.Title));
+
+        IReadOnlyList<ShowingInfo> later = [Show(1, "uno", Today, ["14:10"]), Show(2, "uno", Today, ["16:00"]), Show(3, "uno", Today, ["15:00"])];
+        IReadOnlyList<ProgrammeEntry> evening = HomeModel.DayProgramme(later, Films, [Uno], Today);
+        // Alba has started: it comes after the others, which go by their next time.
+        Assert.Equal(["Cielo", "Brezza", "Alba"], HomeModel.CinemaBlocks([Uno], evening, Calendar, Today, Now, Italian)[0].Films.Select(f => f.Film.Title));
+    }
+
+    [Fact]
+    public void WithNight_MovesTheStartsAfterMidnightToTheEndOfTheEveningBefore()
+    {
+        // Showings of the 29th: Duna at 00:30 (the night after the 28th) and 15:10; Cielo only at 01:00.
+        IReadOnlyList<ShowingInfo> next = [Show(4, "uno", Tomorrow, ["00:30", "15:10"]), Show(3, "uno", Tomorrow, ["01:00"])];
+        IReadOnlyList<ShowingInfo> day = [Show(4, "uno", Today, ["02:00", "22:00"])];
+        RomeNow morning = new(Today, 9 * 60);
+
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.WithNight(
+            HomeModel.DayProgramme(day, Films, [Uno], Today), HomeModel.DayProgramme(next, Films, [Uno], Tomorrow), Today, morning);
+
+        // 02:00 of the 28th belongs to the night of the 27th; 15:10 of the 29th stays on the 29th.
+        IReadOnlyList<Ticket> duna = programme.Single(e => e.Film.Id == 4).Rows.Single().Times;
+        Assert.Equal([("22:00", false), ("00:30", true)], duna.Select(t => (t.Time, t.NextDay)));
+        Assert.Equal([("01:00", true)], programme.Single(e => e.Film.Id == 3).Rows.Single().Times.Select(t => (t.Time, t.NextDay)));
+
+        // In the row the night comes after the evening, and counts for the order of the films after it.
+        CinemaBlock block = HomeModel.CinemaBlocks([Uno], programme, Calendar, Today, morning, Italian)[0];
+        Assert.Equal(["Duna", "Cielo"], block.Films.Select(f => f.Film.Title));
+        Assert.Equal(["22:00", "00:30"], block.Films[0].Times.Valid.Select(t => t.Time));
+    }
+
+    [Fact]
+    public void WithNight_Today_KeepsAStartOfTheNightThatHasNotStartedYet()
+    {
+        IReadOnlyList<ShowingInfo> day = [Show(4, "uno", Today, ["00:30", "02:00", "22:00"])];
+        RomeNow oneAm = new(Today, 60);
+
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.WithNight(HomeModel.DayProgramme(day, Films, [Uno], Today), [], Today, oneAm);
+
+        Assert.Equal(["02:00", "22:00"], programme.Single().Rows.Single().Times.Select(t => t.Time));
+        // Once it has gone by it leaves: at 14:37 only the evening is left.
+        Assert.Equal(["22:00"], HomeModel.WithNight(HomeModel.DayProgramme(day, Films, [Uno], Today), [], Today, Now).Single().Rows.Single().Times.Select(t => t.Time));
+    }
+
+    [Fact]
+    public void SplitTimes_AStartAfterMidnight_HasStartedOnlyOnTheDayAfter()
+    {
+        Ticket[] times = [new("00:30", TicketState.Later, NextDay: true), new("15:00", TicketState.Later)];
+
+        Assert.Equal(["15:00", "00:30"], HomeModel.SplitTimes(times, Today, Now).Valid.Select(t => t.Time));
+        TimeSplit afterMidnight = HomeModel.SplitTimes(times, Today, new RomeNow(Tomorrow, 60));
+        Assert.Equal(["00:30"], afterMidnight.Started);
+    }
+
+    [Fact]
     public void SplitTimes_OnAnotherDay_HasNoStartedLine_AndShowsEveryTime()
     {
         TimeSplit split = HomeModel.SplitTimes(Times("09:00", "10:00", "11:00"), Tomorrow, Now);

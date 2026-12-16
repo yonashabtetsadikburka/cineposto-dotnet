@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CinePosto.Web.Pages;
 
 /// <summary>
-/// One cinema and its programme of a day, drawn here: a row per film, at most six tickets each, the times of today that
-/// started listed apart. The rules are those of <see cref="HomeModel.SplitTimes"/>; /js/home.js only moves the times
+/// One cinema and its programme of a day, drawn here: a row per film, the film that starts first at the top, at most six
+/// tickets each, the times of today that started listed apart, and the starts after midnight of the night after the
+/// day at the end of their rows (see <see cref="HomeModel.WithNight"/>). The rules are those of <see cref="HomeModel.SplitTimes"/>; /js/home.js only moves the times
 /// that start while the page stays open. An unknown slug is a real 404.
 /// </summary>
 public sealed class CinemaModel(CatalogClient catalog, Translations translations, WebSettings settings, TimeProvider clock)
@@ -95,7 +96,15 @@ public sealed class CinemaModel(CatalogClient catalog, Translations translations
             IReadOnlyList<FilmInfo> films = [.. (await Catalog.GetFilmsAsync(date, cancellationToken)).Select(f => f with { Title = DisplayTitle.Of(f.Title, Culture) })];
             IReadOnlyList<ShowingInfo> showings = await Catalog.GetShowingsAsync(date, cancellationToken);
             IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(showings, films, [cinema], date);
-            Block = HomeModel.CinemaBlocks([cinema], programme, calendar, date, Now, Culture)[0];
+            IReadOnlyList<ProgrammeEntry> night = [];
+            DateOnly after = date.AddDays(1);
+            if (days.Contains(after))
+            {
+                IReadOnlyList<FilmInfo> nextFilms = [.. (await Catalog.GetFilmsAsync(after, cancellationToken)).Select(f => f with { Title = DisplayTitle.Of(f.Title, Culture) })];
+                night = HomeModel.DayProgramme(await Catalog.GetShowingsAsync(after, cancellationToken), nextFilms, [cinema], after);
+            }
+
+            Block = HomeModel.CinemaBlocks([cinema], HomeModel.WithNight(programme, night, date, Now), calendar, date, Now, Culture)[0];
             StructuredData = CinemaStructuredData.Build(cinema, CinemaPath, date, programme, _settings.PublicBaseUrl?.ToString());
         }
         catch (CatalogUnavailableException)
@@ -134,12 +143,21 @@ public sealed class CinemaModel(CatalogClient catalog, Translations translations
         : RomeClock.LongDate(date, Culture)));
 
     /// <summary>The name of a ticket that opens the page of the cinema's website where it is sold.</summary>
-    public string BuyLabel(Ticket ticket) => $"{TicketLabel(ticket)}, {T["ticket.buyOnSite"]}";
+    public string BuyLabel(Ticket ticket) => $"{RowTicketBase(ticket)}, {T["ticket.buyOnSite"]}";
 
-    /// <summary>"Già iniziato: 14:10" or "Già iniziati: 14:10, 14:15"; empty when nothing started.</summary>
-    public string StartedText(IReadOnlyList<string> started) => started.Count == 0
-        ? string.Empty
-        : T.Format("home.started", ("count", started.Count), ("times", string.Join(", ", started)));
+    /// <summary>"1 già iniziato" or "3 già iniziati".</summary>
+    public string StartedCount(int count) => T.Format("cinema.startedCount", ("count", count));
+
+    /// <summary>What a ticket says without its state; a start after midnight names its day ("dopo mezzanotte, venerdì 18 dicembre").</summary>
+    public string RowTicketBase(Ticket ticket) => ticket.NextDay && Date is DateOnly date
+        ? $"{TicketBase(ticket)}, {T.Format("cinema.afterMidnight", ("day", RomeClock.LongDate(date.AddDays(1), Culture)))}"
+        : TicketBase(ticket);
+
+    /// <summary>The short day written on a start after midnight ("ven").</summary>
+    public string NextDayShort => Date is DateOnly date ? RomeClock.ShortWeekday(date.AddDays(1), Culture) : string.Empty;
+
+    /// <summary>The real day of a start, for the script that marks the times that started: the day after for the night.</summary>
+    public string TicketDate(Ticket ticket) => Date is DateOnly date ? Iso(ticket.NextDay ? date.AddDays(1) : date) : string.Empty;
 
     /// <summary>The day of the bar: "Oggi" or the short weekday.</summary>
     public string DayName(DateOnly day) => day == Now.Date ? T["date.today"] : RomeClock.ShortWeekday(day, Culture);

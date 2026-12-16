@@ -585,12 +585,55 @@
 
 .ticket-grid .ticket-mark { font-size: 11px; }
 
-/* Times of today that have started: no longer tickets, only listed. */
-.started-times {
-  margin: 6px 0 0;
+/* Times of today that have started: closed behind "N già iniziati"; open, they are dashed and grey, not links. */
+.started-times { margin-top: 6px; }
+
+.started-times summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
 }
+
+.started-times summary::-webkit-details-marker { display: none; }
+
+.started-chevron { transition: transform 0.15s ease; }
+.started-times[open] .started-chevron { transform: rotate(180deg); }
+
+.started-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ticket.is-started {
+  width: 84px;
+  min-width: 0;
+  padding: 0 6px;
+  color: var(--past);
+  cursor: default;
+}
+
+.ticket.is-started::before { border-color: var(--past-line); border-style: dashed; }
+.ticket.is-started:hover::before { filter: none; }
+
+/* The short day of a start after midnight, under the time. */
+.ticket-grid .ticket-day { flex-basis: 100%; text-align: center; font-weight: 600; }
+
+/* "Biglietti sul sito del cinema", once, under the films. */
+.cinema-schedule-foot {
+  margin: 0;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.cinema-schedule-foot .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 
 .cinema-block-empty {
   margin: 0;

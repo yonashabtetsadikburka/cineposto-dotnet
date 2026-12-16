@@ -7,20 +7,24 @@
     string StateClass(Ticket ticket) => ticket.State == TicketState.Past ? "is-past" : "is-later";
 
     // A start time. With the ticket page of the cinema's website it is the link to it; without, it is only a time,
-    // never presented as a purchase. The marks (VO, 3D) go under the time when they do not fit.
+    // never presented as a purchase. The marks (VO, 3D, and the short day of a start after midnight) go under the time
+    // when they do not fit. data-date is the day it really starts, for the script that moves the times that start.
     void TimeTicket(Ticket ticket, bool markOriginal, bool hidden)
     {
         string marks = string.Join(' ', new[] { markOriginal && ticket.IsOriginal ? t["home.voShort"] : null, ticket.Format == "3D" ? "3D" : null }.OfType<string>());
+        string nightClass = ticket.NextDay ? " is-next-day" : string.Empty;
         if (ticket.Url is string url)
         {
-        <a class="ticket @StateClass(ticket)" href="@url" target="_blank" rel="noopener" data-time="@ticket.Time" data-base="@Model.TicketBase(ticket)" data-buy="@t["ticket.buyOnSite"]" aria-label="@Model.BuyLabel(ticket)" hidden="@hidden">@ticket.Time@if (marks.Length > 0)
-            {<span class="ticket-mark" aria-hidden="true">@marks</span>}</a>
+        <a class="ticket @StateClass(ticket)@nightClass" href="@url" target="_blank" rel="noopener" data-time="@ticket.Time" data-date="@Model.TicketDate(ticket)" data-base="@Model.RowTicketBase(ticket)" data-buy="@t["ticket.buyOnSite"]" aria-label="@Model.BuyLabel(ticket)" hidden="@hidden">@ticket.Time@if (marks.Length > 0)
+            {<span class="ticket-mark" aria-hidden="true">@marks</span>}@if (ticket.NextDay)
+            {<span class="ticket-mark ticket-day" aria-hidden="true">@Model.NextDayShort</span>}</a>
         }
         else
         {
         <!-- Not a control: what it says is read from its hidden text, the full name of the time. -->
-        <span class="ticket is-plain @StateClass(ticket)" data-time="@ticket.Time" hidden="@hidden"><span aria-hidden="true">@ticket.Time</span>@if (marks.Length > 0)
-            {<span class="ticket-mark" aria-hidden="true">@marks</span>}<span class="sr-only">@Model.TicketLabel(ticket)</span></span>
+        <span class="ticket is-plain @StateClass(ticket)@nightClass" data-time="@ticket.Time" data-date="@Model.TicketDate(ticket)" hidden="@hidden"><span aria-hidden="true">@ticket.Time</span>@if (marks.Length > 0)
+            {<span class="ticket-mark" aria-hidden="true">@marks</span>}@if (ticket.NextDay)
+            {<span class="ticket-mark ticket-day" aria-hidden="true">@Model.NextDayShort</span>}<span class="sr-only">@Model.RowTicketBase(ticket)</span></span>
         }
     }
 }
@@ -59,10 +63,6 @@
       }
     </div>
     <div class="cinema-page-actions">
-      @if (Model.Website is string website && Model.Elsewhere is null)
-      {
-      <a class="text-link small-link" href="@website" target="_blank" rel="noopener">@t["home.ticketsOnSite"]</a>
-      }
       <a class="text-link small-link" href="/cinema?vista=mappa&amp;cinema=@Uri.EscapeDataString(cinema.Slug)">@t["film.onMap"]</a>
       <form class="follow-form" method="post" action="/preferenze">
         <input type="hidden" name="ritorno" value="@Model.ReturnUrl" />
@@ -120,7 +120,7 @@
         </div>
         <!-- A fixed grid of 3 columns: at most 6 tickets, the sixth being "+N" when there are more. Every ticket still
              to start is in the page; those beyond the limit are hidden, so that the script can show them when the
-             first ones start. Those that started today are only listed under the grid. -->
+             first ones start. Those that started today are behind "N già iniziati", closed. -->
         <div class="row-times" data-row-times data-limit="@HomeModel.RowTickets" data-started="@string.Join(' ', row.Times.Started)">
           <div class="tickets ticket-grid">
             @for (int k = 0; k < row.Times.Valid.Count; k++)
@@ -132,11 +132,23 @@
             <a class="ticket is-more" data-more href="@IndexModel.ShowtimesUrl(row.Film)" aria-label="@t.Format("ticket.moreFilm", ("count", row.Times.More))">+@row.Times.More</a>
             }
           </div>
-          <p class="started-times" hidden="@(row.Times.Started.Count == 0)">@Model.StartedText(row.Times.Started)</p>
+          <details class="started-times" hidden="@(row.Times.Started.Count == 0)">
+            <summary><span data-started-count>@Model.StartedCount(row.Times.Started.Count)</span><svg class="started-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+            <div class="started-grid" data-started-list>
+              @foreach (string time in row.Times.Started)
+              {
+              <span class="ticket is-started">@time</span>
+              }
+            </div>
+          </details>
         </div>
       </li>
       }
     </ul>
+    }
+    @if (Model.Website is string website)
+    {
+    <p class="cinema-schedule-foot"><a class="text-link" href="@website" target="_blank" rel="noopener">@t["home.ticketsOnSite"]<span class="sr-only">, @t["home.opensNewTab"]</span></a></p>
     }
   </section>
   }
