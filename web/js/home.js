@@ -17,15 +17,19 @@ export function minutesOf(time) {
   return hours * 60 + minutes;
 }
 
+// `date` is the day of all the times, or one day per time (a start after midnight is on the day after).
+const dayOf = (date, i) => (Array.isArray(date) ? date[i] : date);
+
 /**
  * The state of each start time of a group, in order: 'past' for a time of today that has gone by, else 'later'. In a
  * group that marks its next showing, the first time that has not started is 'next'. Another day has no past or next.
  */
 export function ticketStates(times, date, now, { markNext = false } = {}) {
-  const states = times.map((time) => (date === now.date && minutesOf(time) < now.minutes ? 'past' : 'later'));
-  if (markNext && date === now.date) {
-    const index = states.indexOf('later');
-    if (index >= 0) states[index] = 'next';
+  const states = times.map((time, i) => (dayOf(date, i) === now.date && minutesOf(time) < now.minutes ? 'past' : 'later'));
+  if (markNext) {
+    // The first time of today still to start; another day has no next.
+    const index = states.findIndex((state, i) => state === 'later' && dayOf(date, i) === now.date);
+    if (index >= 0 && states.slice(0, index).every((state) => state === 'past')) states[index] = 'next';
   }
   return states;
 }
@@ -59,7 +63,7 @@ export function splitTimes(times, date, now, limit = 6) {
   const started = [];
   const valid = [];
   times.forEach((time, index) => {
-    if (date === now.date && minutesOf(time) < now.minutes) started.push(time);
+    if (dayOf(date, index) === now.date && minutesOf(time) < now.minutes) started.push(time);
     else valid.push(index);
   });
   const visible = valid.length > limit ? limit - 1 : valid.length;
@@ -68,12 +72,15 @@ export function splitTimes(times, date, now, limit = 6) {
 
 const STATE_LABEL_KEYS = { next: 'ticket.next', past: 'ticket.past' };
 
-// The rows of the cinemas: a start time that has gone by leaves the grid for the line "Già iniziati", and the next
-// hidden one takes its place.
+// The real day of each ticket: its own data-date (a start after midnight is on the day after), else the day shown.
+const datesOf = (tickets, date) => tickets.map((ticket) => ticket.dataset.date || date);
+
+// The rows of the cinemas: a start time that has gone by leaves the grid for "N già iniziati", and the next hidden one
+// takes its place.
 function paintRows(root, date, now) {
   for (const row of root.querySelectorAll('[data-row-times]')) {
     const tickets = [...row.querySelectorAll('.ticket[data-time]')];
-    const split = splitTimes(tickets.map((a) => a.dataset.time), date, now, Number(row.dataset.limit) || 6);
+    const split = splitTimes(tickets.map((a) => a.dataset.time), datesOf(tickets, date), now, Number(row.dataset.limit) || 6);
     const shown = new Set(split.shown);
     tickets.forEach((ticket, i) => { ticket.hidden = !shown.has(i); });
     const more = row.querySelector('[data-more]');
@@ -84,10 +91,18 @@ function paintRows(root, date, now) {
       more.setAttribute('aria-label', t('ticket.moreFilm', { count: Math.max(1, split.more) }));
     }
     const started = [...(row.dataset.started ? row.dataset.started.split(' ') : []), ...split.started];
-    const line = row.querySelector('.started-times');
-    if (line) {
-      line.hidden = started.length === 0;
-      line.textContent = started.length ? t('home.started', { count: started.length, times: started.join(', ') }) : '';
+    const box = row.querySelector('.started-times');
+    const count = box?.querySelector('[data-started-count]');
+    const list = box?.querySelector('[data-started-list]');
+    if (box && count && list) {
+      box.hidden = started.length === 0;
+      count.textContent = t('cinema.startedCount', { count: started.length });
+      list.replaceChildren(...started.map((time) => {
+        const item = document.createElement('span');
+        item.className = 'ticket is-started';
+        item.textContent = time;
+        return item;
+      }));
     }
   }
 }
@@ -116,7 +131,7 @@ function paintSoon(root, now) {
 function paintStates(root, date, now) {
   for (const group of root.querySelectorAll('.tickets')) {
     const tickets = [...group.querySelectorAll('.ticket[data-time]')];
-    const states = ticketStates(tickets.map((a) => a.dataset.time), date, now, { markNext: group.dataset.nextGroup === 'true' });
+    const states = ticketStates(tickets.map((a) => a.dataset.time), datesOf(tickets, date), now, { markNext: group.dataset.nextGroup === 'true' });
     tickets.forEach((ticket, i) => {
       ticket.classList.remove('is-next', 'is-later', 'is-past');
       ticket.classList.add(`is-${states[i]}`);
