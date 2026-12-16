@@ -34,8 +34,11 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli</p>", body);
         Assert.Contains("<p class=\"film-lead is-countdown\" data-film-lead data-cinema=\"UCI Cinemas Perugia\">Prossimo spettacolo tra 43 minuti, UCI Cinemas Perugia</p>", body);
         Assert.Single(Regex.Matches(body, "class=\"ticket film-ticket is-next\""));
-        Assert.Contains("aria-label=\"15:20, italiano, 3D, Sala 1, prossimo spettacolo\">15:20<small class=\"ticket-sub\" aria-hidden=\"true\">ITA 3D</small></a>", body);
-        Assert.Contains("aria-label=\"14:10, italiano, 3D, Sala 1, già iniziato\"", body);
+        // Italian and 3D are what most times of the day are: the time shows no mark, its label says everything.
+        Assert.Contains("aria-label=\"15:20, italiano, 3D, Sala 1, prossimo spettacolo\">15:20</a>", body);
+        // A time that has started is grey and not a link, and says so in words.
+        Assert.Contains("<span class=\"ticket film-ticket is-past\" data-time=\"14:10\" data-base=\"14:10, italiano, 3D, Sala 1\"><span class=\"ticket-face\" aria-hidden=\"true\">14:10</span><span class=\"sr-only\">14:10, italiano, 3D, Sala 1, già iniziato</span></span>", body);
+        Assert.DoesNotContain("data-time=\"14:10\" aria-label", body);
         Assert.Contains("href=\"/cinema/uci-perugia?giorno=2026-09-22#film-nebbia-sul-lago\"", body);
         Assert.Contains("href=\"https://ucicinemas.it\" target=\"_blank\" rel=\"noopener\">Biglietti sul sito del cinema", body);
         Assert.Contains("href=\"/cinema?vista=mappa&amp;cinema=uci-perugia\"", body);
@@ -63,9 +66,36 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         Assert.DoesNotContain("role=\"group\" aria-label=\"Formato\"", body);
         Assert.Contains("<button type=\"submit\" class=\"chip\" name=\"lingua\" value=\"VO\" aria-pressed=\"false\">Originale</button>", body);
         Assert.Contains("<input type=\"hidden\" name=\"giorno\" value=\"2026-09-22\" />", body);
-        // There is always a place, the default city at least: the first order is by distance.
-        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\">Vicino a te</button>", body);
-        Assert.Contains("name=\"ordina\" value=\"orario\" aria-pressed=\"false\">Prossimo orario</button>", body);
+        Assert.Contains("role=\"toolbar\" aria-label=\"Filtri e ordinamento\"", body);
+        // There is always a place, the default city at least: the first order is by distance, and the one button of the
+        // order moves to the next one.
+        Assert.Matches(new Regex("name=\"ordina\" value=\"orario\" aria-label=\"Cambia ordinamento, ora: vicino a te\"><svg [^>]*>.*?</svg>Ordina: vicino a te</button>"), body);
+    }
+
+    [Fact]
+    public async Task OnlyATimeThatDiffersFromMostOthers_HasAMark_AndItsCardSaysWhatTheOthersAre()
+    {
+        string body = await PageAsync(Path);
+        string castello = Between(body, "Cinema Castello</a></h3>", "</article>");
+        string uci = Between(body, "UCI Cinemas Perugia</a></h3>", "</article>");
+
+        Assert.Contains("<small class=\"ticket-sub\" aria-hidden=\"true\">VO</small>", castello);
+        Assert.Contains("<p class=\"usual-note\">Se non indicato altrimenti: italiano, 3D.</p>", castello);
+        Assert.DoesNotContain("ticket-sub", uci);
+        Assert.DoesNotContain("usual-note", uci);
+        // Three times: no bands.
+        Assert.DoesNotContain("ticket-band", body);
+    }
+
+    [Fact]
+    public async Task TheOrderButton_GoesToTheNextOrder_AndKeepsTheOtherChoices()
+    {
+        string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=ITA&ordina=nome");
+
+        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-label=\"Cambia ordinamento, ora: nome\"", body);
+        string form = Between(body, "<form class=\"sort-form\"", "</form>");
+        Assert.Contains("<input type=\"hidden\" name=\"lingua\" value=\"ITA\" />", form);
+        Assert.DoesNotContain("name=\"ordina\" value=\"nome\"", form);
     }
 
     [Fact]
@@ -104,7 +134,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     {
         string body = await PageAsync(Path, "cp_city=Citt%C3%A0%20di%20Castello");
 
-        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\">Vicino a te</button>", body);
+        Assert.Contains("aria-label=\"Cambia ordinamento, ora: vicino a te\"", body);
         Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, nella tua città</p>", body);
         Assert.True(body.IndexOf("Cinema Castello</a></h3>", StringComparison.Ordinal) < body.IndexOf("UCI Cinemas Perugia</a></h3>", StringComparison.Ordinal));
     }
@@ -147,6 +177,14 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
 
         Assert.Contains($"<link rel=\"canonical\" href=\"https://cineposto.example{Path}\" />", body);
         Assert.Contains("\"url\":\"https://cineposto.example/film/nebbia-sul-lago\"", body);
+    }
+
+    private static string Between(string body, string start, string end)
+    {
+        int from = body.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(from >= 0, $"Not found: {start}");
+        int to = body.IndexOf(end, from + start.Length, StringComparison.Ordinal);
+        return body[from..(to < 0 ? body.Length : to)];
     }
 
     private async Task<string> PageAsync(string path, string? cookie = null)

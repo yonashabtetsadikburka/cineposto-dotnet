@@ -34,6 +34,15 @@
 @media (min-width: 720px) {
   :root { --gutter: 40px; }
 
+  /* A thin line between the groups of filters; on phones, where they wrap, there is none. */
+  .film-filters .filter-row + .filter-row::before {
+    content: "";
+    width: 1px;
+    height: 28px;
+    margin: 0 6px;
+    background: var(--line);
+  }
+
   /* Poster, then a column of about 300px for title and length, then the tickets right after it, all at the top. */
   .screening {
     grid-template-columns: 56px minmax(0, 300px) auto;

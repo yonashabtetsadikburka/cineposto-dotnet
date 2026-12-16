@@ -818,6 +818,20 @@
   font-weight: 700;
 }
 
+/* The film page: the filters on one row, the groups apart by a thin line, the order at the end. */
+.film-filters {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.film-filters .filter-row { gap: 8px; }
+
+.film-filters .sort-form { margin-left: auto; }
+
+.sort-button { display: inline-flex; align-items: center; gap: 8px; }
+
 .showtimes-summary {
   display: flex;
   flex-wrap: wrap;
@@ -881,6 +895,31 @@
 }
 
 .film-tickets { margin-top: 16px; }
+
+/* With many times, one row per band of the day: its name on the left, the times on the right. */
+.ticket-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+
+.ticket-band .film-tickets { flex: 1 1 280px; margin-top: 0; }
+
+.ticket-band-name {
+  flex: 0 0 100px;
+  padding-top: 16px;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.usual-note { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+
+/* A time that has started is not a link: the same face, grey, without a pointer. */
+span.film-ticket { cursor: default; }
+.ticket-face { display: contents; }
 
 /* Language and format under the time. */
 .film-ticket {

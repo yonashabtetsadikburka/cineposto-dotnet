@@ -17,6 +17,9 @@ public sealed record ShowtimeQuery(string? Language = null, string? Format = nul
     public const string Afternoon = "pomeriggio";
     public const string Evening = "sera";
 
+    /// <summary>Not a filter: the fourth band of the times, from 23:00 (and the times after midnight).</summary>
+    public const string Night = "notte";
+
     public const string ByDistance = "distanza";
     public const string ByTime = "orario";
     public const string ByName = "nome";
@@ -39,6 +42,9 @@ public sealed record ShowtimeQuery(string? Language = null, string? Format = nul
 /// <summary>A cinema with the showtimes of the film there on the day, after the filters.</summary>
 public sealed record FilmCinemaCard(CinemaInfo Cinema, IReadOnlyList<Ticket> Tickets, string? TicketsUrl);
 
+/// <summary>The times of a cinema that start in one band of the day: "Mattina", "Pomeriggio", "Sera" or "Notte".</summary>
+public sealed record TicketBand(string Band, IReadOnlyList<Ticket> Tickets);
+
 /// <summary>The first showing still to come on the day (after the filters), or the first of another day.</summary>
 public sealed record FilmLead(bool Today, string Time, int Minutes, string Cinema);
 
@@ -54,7 +60,9 @@ public sealed record FilmShowtimesView(
     IReadOnlyList<string> Languages,
     IReadOnlyList<string> Formats,
     IReadOnlyList<string> PartsOfDay,
-    bool DayHasShowings);
+    bool DayHasShowings,
+    string? UsualLanguage = null,
+    string? UsualFormat = null);
 
 /// <summary>
 /// The rules of the showtimes of a film page: the days of the film, the filters (language, format, part of the day), the
@@ -65,6 +73,63 @@ public static class FilmShowtimes
 {
     /// <summary>How many cinemas are shown before "Show N more cinemas".</summary>
     public const int FirstCinemas = 3;
+
+    /// <summary>A cinema with more times than this has them grouped by band of the day.</summary>
+    public const int UngroupedTickets = 6;
+
+    /// <summary>
+    /// The band of a time, to group many times: before 13:00 the morning, before 18:00 the afternoon, before 23:00 the
+    /// evening, then the night, which also has the times after midnight (up to 04:59) that close the day of a cinema.
+    /// </summary>
+    public static string BandOf(string time) => RomeClock.MinutesOf(time) switch
+    {
+        < 5 * 60 => ShowtimeQuery.Night,
+        < 13 * 60 => ShowtimeQuery.Morning,
+        < 18 * 60 => ShowtimeQuery.Afternoon,
+        < 23 * 60 => ShowtimeQuery.Evening,
+        _ => ShowtimeQuery.Night,
+    };
+
+    /// <summary>
+    /// The times of a cinema as the page groups them: one group without a band up to <see cref="UngroupedTickets"/>
+    /// times, else a group per band, in the order of the day.
+    /// </summary>
+    public static IReadOnlyList<TicketBand> Bands(IReadOnlyList<Ticket> tickets)
+    {
+        if (tickets.Count <= UngroupedTickets)
+        {
+            return [new TicketBand(string.Empty, tickets)];
+        }
+
+        string[] order = [ShowtimeQuery.Morning, ShowtimeQuery.Afternoon, ShowtimeQuery.Evening, ShowtimeQuery.Night];
+        return [.. order
+            .Select(band => new TicketBand(band, [.. tickets.Where(t => BandOf(t.Time) == band)]))
+            .Where(group => group.Tickets.Count > 0)];
+    }
+
+    /// <summary>The next order of the button "Ordina", in a cycle through the orders offered.</summary>
+    public static string NextSort(string sort, IReadOnlyList<string> sorts)
+    {
+        int index = -1;
+        for (int i = 0; i < sorts.Count; i++)
+        {
+            if (sorts[i] == sort)
+            {
+                index = i;
+            }
+        }
+
+        return sorts.Count == 0 ? sort : sorts[(index + 1) % sorts.Count];
+    }
+
+    // The value most of the times of the day have (the first in order on a tie), or null when none has one.
+    private static string? Usual(IEnumerable<string?> values) => values
+        .OfType<string>()
+        .GroupBy(v => v, StringComparer.Ordinal)
+        .OrderByDescending(g => g.Count())
+        .ThenBy(g => g.Key, StringComparer.Ordinal)
+        .Select(g => g.Key)
+        .FirstOrDefault();
 
     /// <summary>A showing that starts before 13:00 is in the morning, before 18:00 in the afternoon, else in the evening.</summary>
     public static string PartOfDay(string time) => RomeClock.MinutesOf(time) switch
@@ -177,7 +242,9 @@ public static class FilmShowtimes
             languages.Count > 1 || query.Language is not null ? languages : [],
             formats.Count > 1 || query.Format is not null ? formats : [],
             parts.Count > 1 || query.PartOfDay is not null ? parts : [],
-            all.Count > 0);
+            all.Count > 0,
+            Usual(all.Select(x => x.Ticket.Language)),
+            Usual(all.Select(x => x.Ticket.Format)));
     }
 
     private static DateOnly? ParseDay(string? text) =>
