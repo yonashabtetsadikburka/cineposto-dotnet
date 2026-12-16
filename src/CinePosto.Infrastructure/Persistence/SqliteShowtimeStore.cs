@@ -189,7 +189,8 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             .Where(f => _db.Showings.Any(s => s.FilmId == f.Id && (date == null || s.Date == date)));
 
         List<FilmEntity> rows = await query.OrderBy(f => f.Title).ThenBy(f => f.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return rows.Select(ToFilm).ToList();
+        Dictionary<string, ImageSize> sizes = await PosterSizes.ReadAsync(_db, rows.Select(f => f.Poster), cancellationToken).ConfigureAwait(false);
+        return rows.Select(f => ToFilm(f, sizes)).ToList();
     }
 
     /// <inheritdoc />
@@ -198,7 +199,12 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         ArgumentNullException.ThrowIfNull(slug);
 
         FilmEntity? row = await _db.Films.AsNoTracking().FirstOrDefaultAsync(f => f.Slug == slug, cancellationToken).ConfigureAwait(false);
-        return row is null ? null : ToFilm(row);
+        if (row is null)
+        {
+            return null;
+        }
+
+        return ToFilm(row, await PosterSizes.ReadAsync(_db, [row.Poster], cancellationToken).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -257,7 +263,8 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(f => f.Backdrop, (string?)null)
-                    .SetProperty(f => f.BackdropFetchedAtUtc, (DateTime?)null),
+                    .SetProperty(f => f.BackdropFetchedAtUtc, (DateTime?)null)
+                    .SetProperty(f => f.CataloguePoster, (string?)null),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -270,11 +277,11 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             .OrderBy(f => f.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        return rows.Select(ToFilm).ToList();
+        return rows.Select(f => ToFilm(f, new Dictionary<string, ImageSize>())).ToList();
     }
 
     /// <inheritdoc />
-    public async Task SaveBackdropAsync(int filmId, string? backdropUrl, DateTimeOffset madeAt, CancellationToken cancellationToken)
+    public async Task SaveBackdropAsync(int filmId, string? backdropUrl, string? posterUrl, DateTimeOffset madeAt, CancellationToken cancellationToken)
     {
         FilmEntity film = await _db.Films.FindAsync([filmId], cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"There is no film {filmId}.");
@@ -287,6 +294,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
 
         film.Backdrop = backdropUrl;
         film.BackdropFetchedAtUtc = madeAt.UtcDateTime;
+        film.CataloguePoster = posterUrl;
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -320,14 +328,19 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static Film ToFilm(FilmEntity f) => new()
+    // The poster shown is the one of the cinemas, or the one of the catalogue when that is missing, small or a scene
+    // (PosterChoice.ShowsCataloguePoster). Both stay stored.
+    private static Film ToFilm(FilmEntity f, IReadOnlyDictionary<string, ImageSize> sizes) => new()
     {
         Id = f.Id,
         Slug = f.Slug ?? string.Empty,
         Title = f.Title,
         TitleNormalized = f.TitleNormalized,
         OriginalTitle = f.OriginalTitle,
-        Poster = f.Poster,
+        Poster = f.CataloguePoster is not null
+            && PosterChoice.ShowsCataloguePoster(f.Poster is not null, f.Poster is not null && sizes.TryGetValue(f.Poster, out ImageSize size) ? size : null)
+                ? f.CataloguePoster
+                : f.Poster,
         Backdrop = f.Backdrop,
         Description = f.Description,
         Director = f.Director,
@@ -447,6 +460,9 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             // A backdrop from a cinema replaces a looked up one and does not expire.
             entity.Backdrop = scraped.Backdrop;
             entity.BackdropFetchedAtUtc = null;
+
+            // The lookup ends here, and its poster with it: without a date it would never expire.
+            entity.CataloguePoster = null;
         }
 
         entity.Description = scraped.Description ?? entity.Description;

@@ -9,7 +9,8 @@ public sealed record TmdbOptions(
     string ApiBaseUrl = "https://api.themoviedb.org/3",
     string ImageBaseUrl = "https://image.tmdb.org/t/p",
     string BackdropSize = "w1280",
-    string Language = "it-IT")
+    string Language = "it-IT",
+    string PosterSize = "w500")
 {
     /// <summary>Pause before each request that follows the first one (the legacy minimum interval).</summary>
     public TimeSpan RequestDelay { get; init; } = TimeSpan.FromMilliseconds(300);
@@ -24,4 +25,7 @@ public sealed record TmdbOptions(
 
     /// <summary>Address of an image, from the path that the API gives.</summary>
     public string ImageUrl(string filePath) => $"{ImageBaseUrl}/{BackdropSize}{filePath}";
+
+    /// <summary>Address of a poster, from the path that the API gives. Not in the legacy code.</summary>
+    public string PosterUrl(string filePath) => $"{ImageBaseUrl}/{PosterSize}{filePath}";
 }

@@ -9,6 +9,17 @@ public static class PosterChoice
     /// <summary>The tallest poster shape: height over width.</summary>
     public const double MaxRatio = 1.6;
 
+    /// <summary>A poster of the cinema lower than this, in pixels, is too small to be shown large.</summary>
+    public const int MinHeight = 600;
+
+    /// <summary>
+    /// Returns true when the poster of the catalogue is to be shown instead of the poster of the cinemas: there is no
+    /// poster of the cinemas, or its size is known and it is lower than <see cref="MinHeight"/> or not upright (a scene
+    /// of the film). A poster of unknown size is kept: nothing says it is worse.
+    /// </summary>
+    public static bool ShowsCataloguePoster(bool hasCinemaPoster, ImageSize? cinemaPosterSize) =>
+        !hasCinemaPoster || cinemaPosterSize is { } size && (size.Height < MinHeight || size.Height <= size.Width);
+
     /// <summary>
     /// Returns true when the candidate is to be shown instead of the current poster. A poster with the shape of a poster
     /// (near 2:3) comes first, then another upright image, then an image of unknown size, then a landscape image; of two

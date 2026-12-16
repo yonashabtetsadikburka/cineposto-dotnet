@@ -6,7 +6,7 @@ public enum BackdropLookupStatus
     /// <summary>The catalogue has an image.</summary>
     Found,
 
-    /// <summary>The catalogue answered and has no image for the title.</summary>
+    /// <summary>The catalogue answered and has no backdrop for the title (it can still have a poster).</summary>
     NotFound,
 
     /// <summary>This lookup failed: nothing is known about the title.</summary>
@@ -16,5 +16,8 @@ public enum BackdropLookupStatus
     Refused,
 }
 
-/// <summary>The result of looking a film up. Only <see cref="BackdropLookupStatus.Found"/> has an address.</summary>
-public sealed record BackdropLookup(BackdropLookupStatus Status, string? Url = null, string? FailureType = null);
+/// <summary>
+/// The result of looking a film up. Only <see cref="BackdropLookupStatus.Found"/> has the address of a backdrop; a
+/// poster can come with <see cref="BackdropLookupStatus.Found"/> and <see cref="BackdropLookupStatus.NotFound"/>.
+/// </summary>
+public sealed record BackdropLookup(BackdropLookupStatus Status, string? Url = null, string? FailureType = null, string? PosterUrl = null);

@@ -94,10 +94,13 @@ internal static class FilmTitleKeys
                 kept.OriginalTitle ??= film.OriginalTitle;
                 // When the sizes say nothing, the poster of the film kept stays, as before.
                 kept.Poster = PosterSizes.Better(film.Poster, kept.Poster, sizes);
-                if (kept.Backdrop is null && film.Backdrop is not null)
+                // A lookup is taken whole, with its date and its poster: a backdrop over none, or a lookup over none.
+                if ((kept.Backdrop is null && film.Backdrop is not null)
+                    || (kept.Backdrop is null && kept.BackdropFetchedAtUtc is null && film.BackdropFetchedAtUtc is not null))
                 {
                     kept.Backdrop = film.Backdrop;
                     kept.BackdropFetchedAtUtc = film.BackdropFetchedAtUtc;
+                    kept.CataloguePoster = film.CataloguePoster;
                 }
 
                 kept.Description ??= film.Description;

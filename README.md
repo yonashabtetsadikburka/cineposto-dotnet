@@ -250,7 +250,10 @@ more often than needed: once a day is enough.
 ### Film backdrops (TMDB)
 
 In live mode the scraper can give a landscape image to the films whose cinema
-sends none. It is off until `TMDB_READ_TOKEN` is set in `.env`.
+sends none, and a poster to show when the poster of the cinemas is missing,
+smaller than 600 pixels in height or not upright (a scene of the film). The
+poster of the cinemas stays stored. It is off until `TMDB_READ_TOKEN` is set in
+`.env`.
 
 1. Create an account on themoviedb.org, then open
    <https://www.themoviedb.org/settings/api>. Ask for API access there if you do

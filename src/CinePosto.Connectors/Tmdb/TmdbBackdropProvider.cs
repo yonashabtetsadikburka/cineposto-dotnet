@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using CinePosto.Domain.Abstractions;
 using CinePosto.Domain.Models;
 using static CinePosto.Connectors.LegacyJson;
@@ -15,7 +16,7 @@ namespace CinePosto.Connectors.Tmdb;
 /// One difference is deliberate. The legacy code stored "not found" for ever when a request failed, so a wrong token
 /// excluded every film from then on. Here a failure is reported as such, so that it is not stored.
 /// </remarks>
-public sealed class TmdbBackdropProvider : IBackdropProvider
+public sealed partial class TmdbBackdropProvider : IBackdropProvider
 {
     private readonly HttpClient _httpClient;
     private readonly AuthenticationHeaderValue _authorization;
@@ -85,6 +86,12 @@ public sealed class TmdbBackdropProvider : IBackdropProvider
 
         JsonElement path = Property(movie, "backdrop_path");
         JsonElement id = Property(movie, "id");
+
+        // Not in the legacy code: the poster of the same search result, in the language of the search (Italian).
+        JsonElement posterPath = Property(movie, "poster_path");
+        string? poster = posterPath.ValueKind == JsonValueKind.String && posterPath.GetString() is { } p && PosterPath().IsMatch(p)
+            ? _options.PosterUrl(p)
+            : null;
         if (IsTruthy(id))
         {
             try
@@ -92,7 +99,7 @@ public sealed class TmdbBackdropProvider : IBackdropProvider
                 string? picked = await PickImageAsync(IdText(id), cancellationToken).ConfigureAwait(false);
                 if (picked is not null)
                 {
-                    return new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(picked));
+                    return new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(picked), PosterUrl: poster);
                 }
             }
             catch (Exception ex) when (IsTruthy(path)
@@ -105,8 +112,8 @@ public sealed class TmdbBackdropProvider : IBackdropProvider
         }
 
         return IsTruthy(path)
-            ? new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(TextOf(path, "backdrop_path")))
-            : new BackdropLookup(BackdropLookupStatus.NotFound);
+            ? new BackdropLookup(BackdropLookupStatus.Found, _options.ImageUrl(TextOf(path, "backdrop_path")), PosterUrl: poster)
+            : new BackdropLookup(BackdropLookupStatus.NotFound, PosterUrl: poster);
     }
 
     // The widest image, then the best voted, then the first. Images with a language other than English are used only
@@ -138,6 +145,10 @@ public sealed class TmdbBackdropProvider : IBackdropProvider
         JsonElement filePath = Property(best, "file_path");
         return IsTruthy(filePath) ? TextOf(filePath, "file_path") : null;
     }
+
+    // The path of an image file of the API, as "/7TuK5ltI7fdjHz5XsbkbnzFcU7Z.jpg": nothing else is put in an address.
+    [GeneratedRegex(@"^/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$", RegexOptions.CultureInvariant)]
+    private static partial Regex PosterPath();
 
     private async Task<JsonDocument> GetJsonAsync(string url, CancellationToken cancellationToken)
     {
