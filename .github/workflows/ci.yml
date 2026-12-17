@@ -8,6 +8,9 @@ on:
     branches:
       - main
 
+# Every action is pinned to the full commit of a release, written beside it: a tag can be moved to other code, a
+# commit cannot. To update one, take the commit of the new release tag from the repository of the action.
+
 # Grant only the read access required by checkout.
 permissions:
   contents: read
@@ -24,10 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
 
@@ -43,7 +46,7 @@ jobs:
 
       # The web frontend is plain JavaScript. Its unit tests use the test runner built into Node: no package is installed.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -58,7 +61,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # docker-compose.yml requires ADMIN_TOKEN. A random one is made for this run only and never stored.
       - name: Create a throwaway admin token
