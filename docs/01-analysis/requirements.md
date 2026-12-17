@@ -74,7 +74,7 @@ User accounts, ticket purchase or payments, ratings and reviews, price data, nat
 | NFR-01 | Time zone | All dates and times are computed and shown in `Europe/Rome`, regardless of the server time zone. |
 | NFR-02 | Data window | The system holds showings for today plus the next 7 days (8 days, rolling). |
 | NFR-03 | Freshness | Data is refreshed at least every 24 hours. |
-| NFR-04 | Resilience | A failure in one connector never blocks the others. Failed requests are retried with exponential backoff (3 attempts), followed by one delayed second pass. |
+| NFR-04 | Resilience | A failure in one connector never blocks the others. Failed requests are retried with exponential backoff (3 attempts), followed by one delayed second pass. Every answer has a time limit and a size limit, body included. |
 | NFR-05 | Observability | Structured logs, per-cinema error records (phase, timestamp, error type), a health endpoint, and an alert on repeated failures. |
 | NFR-06 | Security | No secrets in the repository. Secrets come from environment variables locally and from Key Vault in Azure. HTTPS only. Admin endpoints are protected. All input is validated. |
 | NFR-07 | Legal and ethics | Terms of service and `robots.txt` are checked before adding a source. Requests are rate-limited and sent with a User-Agent that identifies the project. Connectors do not circumvent anti-bot protections. Only sources with acceptable terms are used. One exception to this last rule, decided by the owner, is recorded in section 9. |

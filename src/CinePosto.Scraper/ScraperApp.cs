@@ -32,6 +32,12 @@ internal static class ScraperApp
     /// <summary>How long the failures of the scraper are kept (FR-11).</summary>
     internal static readonly TimeSpan FailureLogRetention = TimeSpan.FromDays(90);
 
+    /// <summary>
+    /// The largest page or JSON answer that is read; a larger one is a failed request. The longest real ones are far
+    /// smaller. The images have their own limit.
+    /// </summary>
+    internal const int MaxAnswerBytes = 10 * 1024 * 1024;
+
     // In fixtures mode nothing is sent anywhere: the token is a placeholder, and the images point to an address that
     // does not exist, so that the web page does not contact TMDB either.
     private const string FixtureTmdbToken = "fixtures-need-no-token";
@@ -120,7 +126,11 @@ internal static class ScraperApp
             secondPassDelay = SecondPassDelay;
         }
 
-        using HttpClient httpClient = new(handler) { Timeout = retries is null ? settings.HttpTimeout : Timeout.InfiniteTimeSpan };
+        using HttpClient httpClient = new(handler)
+        {
+            Timeout = retries is null ? settings.HttpTimeout : Timeout.InfiniteTimeSpan,
+            MaxResponseContentBufferSize = MaxAnswerBytes,
+        };
         try
         {
             httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(settings.UserAgent);
@@ -211,8 +221,18 @@ internal static class ScraperApp
     private static IEnumerable<string> NoRetryHosts(params TheSpaceOptions[] venues) =>
         venues.SelectMany(v => new[] { new Uri(v.BaseUrl).IdnHost, new Uri(v.ApiBaseUrl).IdnHost }).Distinct(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The transport of the live mode. It keeps cookies: the guest session of The Space is made of them.</summary>
-    internal static SocketsHttpHandler CreateLiveHandler() => new() { UseCookies = true };
+    /// <summary>
+    /// The transport of the live mode. It keeps cookies: the guest session of The Space is made of them. It connects only
+    /// to addresses that <paramref name="isAllowed"/> accepts, the public ones when it is null, also after a redirect. It
+    /// uses no proxy: the proxy would choose the address, so it could not be checked.
+    /// </summary>
+    internal static SocketsHttpHandler CreateLiveHandler(Func<IPAddress, bool>? isAllowed = null) => new()
+    {
+        UseCookies = true,
+        UseProxy = false,
+        ConnectCallback = (context, cancellationToken) =>
+            PublicAddress.ConnectAsync(context.DnsEndPoint, isAllowed ?? PublicAddress.IsPublic, cancellationToken),
+    };
 
     private static Dictionary<string, FixtureResponse> BuildClariciResponses(FixtureCase fixture, ClariciOptions options)
     {
