@@ -355,7 +355,7 @@
 
 /* The zone under the title, the filters and their count. */
 .section-sub { margin: 6px 0 16px; color: var(--muted); font-size: 17px; }
-.section-films .filter-bar { margin-bottom: 12px; }
+.section-films .filter-bar { margin-bottom: 8px; }
 .films-count { margin: 0; font-weight: 700; }
 .section-films .legend { margin-top: 4px; }
 .section-more { margin: 28px 0 0; }
@@ -1051,7 +1051,7 @@
 }
 
 .film-days { padding: 2px 8px 14px; }
-.film-page .filter-bar { margin: 4px 0 22px; }
+.film-page .filter-bar { margin: 0 0 18px; }
 
 .filters {
   display: flex;
@@ -1255,7 +1255,8 @@ span.film-ticket { cursor: default; }
   gap: 12px 8px;
 }
 
-/* The button of the filters and the switch share a line; the filters that are on are always under them. */
+/* The button of the filters and the switch share a line. On a phone the filters that are on are under them; from 720px
+   they are between them (responsive.css). */
 .cinemas-tools .cinemas-panel,
 .cinemas-tools .filter-bar { display: contents; }
 .cinemas-tools .active-filters { order: 1; flex: 1 0 100%; }
