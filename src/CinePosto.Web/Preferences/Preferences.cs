@@ -1,6 +1,7 @@
 using System.Globalization;
 using CinePosto.Web.Catalog;
 using CinePosto.Web.Texts;
+using StringWithQualityHeaderValue = Microsoft.Net.Http.Headers.StringWithQualityHeaderValue;
 
 namespace CinePosto.Web.Preferences;
 
@@ -48,17 +49,38 @@ public sealed record SitePreferences(string Language, string Theme, string City,
     /// <summary>How long a choice is remembered.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(365);
 
-    /// <summary>Reads the cookies. A missing or unknown value gives the default: Italian, dark, no city.</summary>
+    /// <summary>
+    /// Reads the cookies. A missing or unknown value gives the default: the language of the browser, dark, no city.
+    /// </summary>
     public static SitePreferences Read(HttpRequest request)
     {
         string? language = request.Cookies[LanguageCookie];
         string? theme = request.Cookies[ThemeCookie];
         string city = request.Cookies[CityCookie] ?? string.Empty;
         return new SitePreferences(
-            Translations.Languages.Contains(language) ? language! : Translations.DefaultLanguage,
+            Translations.Languages.Contains(language) ? language! : BrowserLanguage(request.Headers.AcceptLanguage),
             theme is Light or Auto ? theme : Dark,
             IsValidCity(city) ? city : string.Empty,
             SiteArea.ParseRadius(request.Cookies[RadiusCookie]));
+    }
+
+    /// <summary>
+    /// The language of the site that the browser likes most (<c>Accept-Language</c>), or Italian when it asks for none of
+    /// them. Only for a visitor who has not chosen: it is not stored.
+    /// </summary>
+    public static string BrowserLanguage(IList<string?> header)
+    {
+        if (!StringWithQualityHeaderValue.TryParseList([.. header.OfType<string>()], out IList<StringWithQualityHeaderValue>? asked))
+        {
+            return Translations.DefaultLanguage;
+        }
+
+        // The sort is stable: with the same preference, the first one wins. "en-US" is English.
+        return asked
+            .Where(l => l.Quality is not 0)
+            .OrderByDescending(l => l.Quality ?? 1)
+            .Select(l => l.Value.ToString().Split('-')[0].ToLowerInvariant())
+            .FirstOrDefault(Translations.Languages.Contains) ?? Translations.DefaultLanguage;
     }
 
     /// <summary>The slugs of the cinemas the visitor follows. Anything that is not a slug is left out.</summary>

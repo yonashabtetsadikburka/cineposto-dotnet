@@ -28,9 +28,9 @@
   "prefs.english": "English",
 
   "footer.tagline": "All of Umbria's cinemas in one place",
-  "footer.artwork": "Posters and film details from",
-  "footer.updatedToday": "Showtimes updated today at {time}.",
-  "footer.updatedOn": "Showtimes updated on {date} at {time}.",
+  "footer.artwork": "Film posters and details from TMDB.",
+  "footer.updatedToday": "Hours updated today at {time}.",
+  "footer.updatedOn": "Hours updated on {date} at {time}.",
   "footer.disclaimer": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
 
   "page.titleFormat": "{page} — CinePosto",
@@ -323,7 +323,7 @@
   "privacy.colName": "Name",
   "privacy.colPurpose": "What it is for",
   "privacy.colDuration": "Duration",
-  "privacy.langPurpose": "The chosen language.",
+  "privacy.langPurpose": "The chosen language. Until you choose one, the site uses the language of the browser, if it is Italian or English.",
   "privacy.themePurpose": "The theme: automatic, light or dark.",
   "privacy.cityPurpose": "The chosen city, from which distances are measured.",
   "privacy.oneYear": "1 year",

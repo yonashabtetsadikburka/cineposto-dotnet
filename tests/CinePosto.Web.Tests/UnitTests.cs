@@ -55,6 +55,25 @@ public sealed class TranslatorTests
 public sealed class PreferencesTests
 {
     [Theory]
+    [InlineData(null, "it")]
+    [InlineData("", "it")]
+    [InlineData("en", "en")]
+    [InlineData("en-US,en;q=0.9,it;q=0.8", "en")]
+    [InlineData("it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7", "it")]
+    [InlineData("it;q=0.5,EN-gb;q=0.9", "en")]
+    // Not one of ours: the next language the browser likes, else Italian.
+    [InlineData("de-DE,de;q=0.9,en;q=0.4", "en")]
+    [InlineData("fr,de", "it")]
+    [InlineData("*", "it")]
+    // q=0 is "not this one".
+    [InlineData("en;q=0, fr", "it")]
+    [InlineData(";;q=x,,", "it")]
+    public void WithoutAChoice_TheLanguageIsTheOneOfTheBrowser(string? header, string expected)
+    {
+        Assert.Equal(expected, SitePreferences.BrowserLanguage([header]));
+    }
+
+    [Theory]
     [InlineData("/", "/")]
     [InlineData("/film/nebbia?x=1#orari", "/film/nebbia?x=1#orari")]
     [InlineData("/cerca?q=citt%C3%A0", "/cerca?q=citt%C3%A0")]
@@ -190,6 +209,8 @@ public sealed class RomeClockTests
         Assert.Equal("Mar", RomeClock.ShortWeekday(day, italian));
         Assert.Equal("Tue", RomeClock.ShortWeekday(day, english));
         Assert.Equal("martedì 22 settembre", RomeClock.LongDate(day, italian));
+        Assert.Equal("Thursday, 17 December", RomeClock.LongDate(new DateOnly(2026, 12, 17), english));
+        Assert.Equal("17 Dec", RomeClock.DayMonth(new DateOnly(2026, 12, 17), english));
         Assert.Equal("22 set", RomeClock.DayMonth(day, italian));
         Assert.Equal("22/09/2026", RomeClock.FullDate(day, italian));
     }
