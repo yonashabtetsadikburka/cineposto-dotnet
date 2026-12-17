@@ -13,23 +13,6 @@
         _ => "is-later",
     };
 
-    // A filter: a group of real buttons, in a form that keeps the other choices. A pressed button sends an empty value,
-    // which removes the filter. The group has its name for screen readers; on screen the groups are apart by a line.
-    void FilterRow(string name, string groupLabel, IReadOnlyList<string> values, string? current, bool canClear)
-    {
-        <form class="filter-row" method="get" action="@(Model.FilmPath)#orari" role="group" aria-label="@groupLabel">
-          @foreach (var (field, value) in Model.KeptFields(name))
-          {
-          <input type="hidden" name="@field" value="@value" />
-          }
-          @foreach (string value in values)
-          {
-              bool pressed = value == current;
-          <button type="submit" class="chip" name="@name" value="@(pressed && canClear ? "" : value)" aria-pressed="@(pressed ? "true" : "false")">@Model.OptionName(value)</button>
-          }
-        </form>
-    }
-
     // A start time. To come, it is a link: to the page of the cinema's website where it is sold, else to the programme of
     // the cinema. Started, it is not a link any more: grey, and its state is said in words.
     void TicketTime(FilmCinemaCard card, Ticket ticket)
@@ -185,35 +168,10 @@
           }
         </nav>
 
-        <div class="filters film-filters" role="toolbar" aria-label="@t["film.filtersLabel"]">
-          @if (shows.Languages.Count > 0)
-          {
-              FilterRow("lingua", t["film.filterLanguage"], shows.Languages, Model.Query.Language, canClear: true);
-          }
-          @if (shows.Formats.Count > 0)
-          {
-              FilterRow("formato", t["film.filterFormat"], shows.Formats, Model.Query.Format, canClear: true);
-          }
-          @if (shows.PartsOfDay.Count > 0)
-          {
-              FilterRow("quando", t["film.filterWhenLabel"], shows.PartsOfDay, Model.Query.PartOfDay, canClear: true);
-          }
-          <!-- One button that moves to the next order; the address keeps the other choices. -->
-          <form class="sort-form" method="get" action="@(Model.FilmPath)#orari">
-            @foreach (var (field, value) in Model.KeptFields("ordina"))
-            {
-            <input type="hidden" name="@field" value="@value" />
-            }
-            <button type="submit" class="chip sort-button" name="ordina" value="@Model.NextSort" aria-label="@Model.SortButtonLabel"><svg class="icon icon-small" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>@Model.SortButtonText</button>
-          </form>
-        </div>
+        @await Html.PartialAsync("_Filters", Model.Filters)
 
         <div class="showtimes-summary">
           <p aria-live="polite">@Model.Summary</p>
-          @if (Model.Query.HasFilters)
-          {
-          <a class="text-link" href="@Model.Link(language: null, format: null, partOfDay: null, showAll: false)">@t["film.resetFilters"]</a>
-          }
         </div>
         @if (Model.LeadText is string lead)
         {
@@ -225,7 +183,7 @@
         <div class="state showtimes-empty">
           <p class="state-title">@t["film.noFilterResults"]</p>
           <p class="state-sub">@t["film.noFilterResultsHint"]</p>
-          <a class="btn primary" href="@Model.Link(language: null, format: null, partOfDay: null, showAll: false)">@t["film.resetFilters"]</a>
+          <a class="btn" href="@Model.ResetUrl">@t["film.resetFilters"]</a>
         </div>
         }
         else

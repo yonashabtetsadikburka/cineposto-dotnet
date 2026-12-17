@@ -1,5 +1,6 @@
 using System.Globalization;
 using CinePosto.Web.Catalog;
+using CinePosto.Web.Films;
 using CinePosto.Web.Texts;
 
 namespace CinePosto.Web.Home;
@@ -79,9 +80,18 @@ public enum TimeBand
 
     /// <summary>Start times from 18:00.</summary>
     Evening,
+}
 
-    /// <summary>Showings in the original language.</summary>
-    Original,
+/// <summary>The filters of the films of the home. A film has to have one of the genres, and a time that passes the others.</summary>
+public sealed record HomeQuery
+{
+    public TimeBand Band { get; init; }
+
+    /// <summary>Only the showings in the original language.</summary>
+    public bool OriginalOnly { get; init; }
+
+    /// <summary>The genres chosen; empty for all.</summary>
+    public IReadOnlyList<string> Genres { get; init; } = [];
 }
 
 /// <summary>A card of "Tra poco vicino a te": a film, the nearby cinema where it starts soonest, and when.</summary>
@@ -138,26 +148,21 @@ public static class HomeModel
     {
         TimeBand.Afternoon => RomeClock.MinutesOf(ticket.Time) < EveningStartsAt,
         TimeBand.Evening => RomeClock.MinutesOf(ticket.Time) >= EveningStartsAt,
-        TimeBand.Original => ticket.IsOriginal,
         _ => true,
     };
 
     /// <summary>
-    /// The programme with only the start times of the band. A cinema left without times goes, and so does a film left
-    /// without cinemas.
+    /// The programme with only the films and the start times that pass the filters. A cinema left without times goes, and
+    /// so does a film left without cinemas.
     /// </summary>
-    public static IReadOnlyList<ProgrammeEntry> InBand(IReadOnlyList<ProgrammeEntry> programme, TimeBand band)
+    public static IReadOnlyList<ProgrammeEntry> Filtered(IReadOnlyList<ProgrammeEntry> programme, HomeQuery query)
     {
-        if (band == TimeBand.All)
-        {
-            return programme;
-        }
-
+        ArgumentNullException.ThrowIfNull(query);
         List<ProgrammeEntry> kept = [];
-        foreach (ProgrammeEntry entry in programme)
+        foreach (ProgrammeEntry entry in programme.Where(e => FilmGenres.Matches(e.Film, query.Genres)))
         {
             List<ProgrammeRow> rows = [.. entry.Rows
-                .Select(r => r with { Times = [.. r.Times.Where(t => InBand(t, band))] })
+                .Select(r => r with { Times = [.. r.Times.Where(t => InBand(t, query.Band) && (!query.OriginalOnly || t.IsOriginal))] })
                 .Where(r => r.Times.Count > 0)];
             if (rows.Count > 0)
             {

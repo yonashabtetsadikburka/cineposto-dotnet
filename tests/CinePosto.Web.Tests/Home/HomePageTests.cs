@@ -41,7 +41,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     }
 
     [Fact]
-    public async Task TheGrid_IsTheZone_WithItsChips_AndLeadsToTheShowtimesOfTheFilm()
+    public async Task TheGrid_IsTheZone_WithItsFilters_AndLeadsToTheShowtimesOfTheFilm()
     {
         string body = await HomeAsync("/");
         string films = Section(body, "section-films");
@@ -50,10 +50,13 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("<p class=\"section-sub\">A Perugia e dintorni, entro 30 km.</p>", films);
         Assert.Contains("Orari aggiornati oggi alle 03:00 dai siti dei cinema.", films);
         Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film entro 30 km da Perugia</p>", films);
-        Assert.Contains("name=\"fascia\" value=\"tutti\" aria-pressed=\"true\">Tutti</button>", films);
-        Assert.Contains("name=\"fascia\" value=\"pomeriggio\" aria-pressed=\"false\">Pomeriggio</button>", films);
-        Assert.Contains("name=\"fascia\" value=\"sera\" aria-pressed=\"false\">Sera</button>", films);
-        Assert.Contains("name=\"fascia\" value=\"originale\" aria-pressed=\"false\">Lingua originale</button>", films);
+        Assert.Contains("<input type=\"radio\" name=\"fascia\" value=\"\" checked=\"checked\" /><span>Tutto il giorno</span>", films);
+        Assert.Contains("<input type=\"radio\" name=\"fascia\" value=\"pomeriggio\" /><span>Pomeriggio</span>", films);
+        Assert.Contains("<input type=\"radio\" name=\"fascia\" value=\"sera\" /><span>Sera</span>", films);
+        Assert.Contains("<input type=\"checkbox\" name=\"lingua\" value=\"VO\" /><span>Lingua originale</span>", films);
+        Assert.Contains("<input type=\"checkbox\" name=\"genere\" value=\"Giallo\" /><span>Giallo</span>", films);
+        Assert.Contains("<form method=\"get\" action=\"/#in-sala\" autocomplete=\"off\">", films);
+        Assert.Contains("data-filters-apply>Mostra 2 film</button>", films);
         // The title of a card keeps two lines, cut by the style: the whole title is in the title attribute.
         Assert.Contains("<h3 class=\"film-title\"><a href=\"/film/nebbia-sul-lago\" title=\"Nebbia sul Lago\">Nebbia sul Lago</a></h3>", films);
         Assert.Contains("<span class=\"footer-updated\">Orari aggiornati oggi alle 03:00.</span>", body);
@@ -67,12 +70,13 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     }
 
     [Fact]
-    public async Task TheEveningChip_KeepsOnlyTheTimesFrom18_AndTheDaysKeepIt()
+    public async Task TheEvening_KeepsOnlyTheTimesFrom18_AndTheDaysKeepIt()
     {
         string body = await HomeAsync("/?fascia=sera");
         string films = Section(body, "section-films");
 
-        Assert.Contains("name=\"fascia\" value=\"sera\" aria-pressed=\"true\">Sera</button>", films);
+        Assert.Contains("name=\"fascia\" value=\"sera\" checked=\"checked\" />", films);
+        Assert.Contains("<a class=\"filter-chip\" href=\"/#in-sala\" aria-label=\"Rimuovi il filtro Sera\">", films);
         Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">1 film entro 30 km da Perugia</p>", films);
         Assert.Contains("data-time=\"21:00\"", films);
         Assert.DoesNotContain("data-time=\"15:20\"", films);
@@ -81,22 +85,40 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
     }
 
     [Fact]
-    public async Task AChipWithoutFilms_OffersToShowThemAll()
+    public async Task TheFilters_AreCombinedInTheAddress_AndEachCanBeRemoved()
     {
-        string films = Section(await HomeAsync("/?fascia=originale"), "section-films");
+        string films = Section(await HomeAsync("/?fascia=sera&lingua=VO&genere=giallo&genere=Western", "cp_radius=tutta"), "section-films");
+
+        // The showing of 18:00 at Cinema Castello. An unknown genre is dropped.
+        Assert.Contains("data-time=\"18:00\"", films);
+        Assert.Contains("aria-hidden=\"true\">3</span><span class=\"sr-only\">, 3 attivi</span>", films);
+        Assert.Contains("href=\"/?lingua=VO&amp;genere=Giallo#in-sala\" aria-label=\"Rimuovi il filtro Sera\"", films);
+        Assert.Contains("href=\"/?fascia=sera&amp;genere=Giallo#in-sala\" aria-label=\"Rimuovi il filtro Lingua originale\"", films);
+        Assert.Contains("href=\"/?fascia=sera&amp;lingua=VO#in-sala\" aria-label=\"Rimuovi il filtro Giallo\"", films);
+        Assert.DoesNotContain("Western", films);
+    }
+
+    [Theory]
+    [InlineData("/?lingua=VO")]
+    // The address of before, when the language was one of the values of "fascia".
+    [InlineData("/?fascia=originale")]
+    public async Task FiltersWithoutFilms_CanBeCleared(string path)
+    {
+        string films = Section(await HomeAsync(path), "section-films");
 
         Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">0 film entro 30 km da Perugia</p>", films);
-        Assert.Contains("Nessun film con il filtro «Lingua originale».", films);
-        Assert.Contains("<a class=\"btn\" href=\"/\">Mostra tutti i film</a>", films);
+        Assert.Contains("Nessun film con questi filtri", films);
+        Assert.Contains("<a class=\"btn\" href=\"/#in-sala\">Azzera i filtri</a>", films);
         Assert.DoesNotContain("class=\"film-grid\"", films);
     }
 
     [Fact]
-    public async Task AnUnknownChip_IsAll()
+    public async Task AnUnknownTimeOfDay_IsTheWholeDay()
     {
         string films = Section(await HomeAsync("/?fascia=notte"), "section-films");
 
-        Assert.Contains("name=\"fascia\" value=\"tutti\" aria-pressed=\"true\"", films);
+        Assert.Contains("name=\"fascia\" value=\"\" checked=\"checked\"", films);
+        Assert.DoesNotContain("class=\"filter-chip\"", films);
         Assert.Contains(">2 film entro 30 km da Perugia</p>", films);
     }
 
@@ -188,8 +210,8 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("Nessuna proiezione il 23 set.", body);
         Assert.Contains("<a class=\"text-link\" href=\"/?giorno=2026-09-24\">Vedi 24 set</a>", body);
         Assert.DoesNotContain("class=\"hero\"", body);
-        // Without films in the zone the chips would filter nothing.
-        Assert.DoesNotContain("name=\"fascia\"", body);
+        // Without films in the zone there is nothing to filter.
+        Assert.DoesNotContain("filter-button", body);
     }
 
     [Theory]

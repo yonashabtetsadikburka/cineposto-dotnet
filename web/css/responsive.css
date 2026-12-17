@@ -10,8 +10,6 @@
   .hero-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
   .hero-cinema { flex: 0 0 200px; }
 
-  .chips { flex-wrap: wrap; }
-
   /* The day on two lines, the name over the number. */
   .day-scroll { gap: 10px; padding-block: 10px; }
   .day { flex-direction: column; align-items: center; gap: 4px; min-width: 74px; height: 62px; padding: 0 12px; }
@@ -33,15 +31,6 @@
 /* ===== From 720px: the header in one row, the column with 40px on each side ===== */
 @media (min-width: 720px) {
   :root { --gutter: 40px; }
-
-  /* A thin line between the groups of filters; on phones, where they wrap, there is none. */
-  .film-filters .filter-row + .filter-row::before {
-    content: "";
-    width: 1px;
-    height: 28px;
-    margin: 0 6px;
-    background: var(--line);
-  }
 
   /* Poster, then a column of about 300px for title and length, then the tickets right after it, all at the top. */
   .screening {
@@ -90,12 +79,13 @@
     padding: 14px 20px 20px;
   }
 
+  .filters-panel { width: min(460px, calc(100vw - 32px)); }
   .panel::backdrop { background: var(--scrim-none); }
   .panel:popover-open { animation: none; }
 
-  .cinemas-tools .view-switch { flex: 0 0 auto; margin-left: auto; }
-  .cinemas-filter-group,
-  .cinemas-filters > .filter-row { flex-wrap: wrap; margin-inline: 0; padding: 0; overflow-x: visible; }
+  .cinemas-tools { column-gap: 14px; }
+  .cinemas-tools .cinemas-search { flex-basis: 280px; }
+  .cinemas-tools .view-switch a { padding-inline: 18px; }
 }
 
 /* ===== Small tablets: the one row of the header has just enough room, so it is tighter ===== */
@@ -115,6 +105,9 @@
   .map-stage.is-unavailable { flex: 0 0 auto; }
 
   .explore { order: -1; max-width: 280px; }
+  .cinemas-filters { display: flex; }
+  .cinemas-page .cinemas-panel { display: none; }
+  .cinemas-page .cinemas-tools { margin-bottom: 0; }
 
   .films-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 32px 20px; }
 

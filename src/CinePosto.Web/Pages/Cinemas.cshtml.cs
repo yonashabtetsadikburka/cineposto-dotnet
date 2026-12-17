@@ -1,6 +1,7 @@
 using System.Globalization;
 using CinePosto.Web.Catalog;
 using CinePosto.Web.Cinemas;
+using CinePosto.Web.Filters;
 using CinePosto.Web.Texts;
 using Microsoft.AspNetCore.Mvc;
 
@@ -192,11 +193,54 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     /// The fields a form keeps, so that one choice does not lose the others. A new choice starts from page 1, and a new
     /// text leaves the area of the map, because it is looked for everywhere.
     /// </summary>
-    public IEnumerable<(string Name, string Value)> KeptFields(string except)
+    public IEnumerable<(string Name, string Value)> KeptFields(params string[] except)
     {
-        CinemaListQuery kept = Query with { Page = 1, Area = except == "q" ? null : Query.Area };
-        IEnumerable<(string Name, string Value)> fields = kept.Fields().Where(f => f.Name != except);
+        CinemaListQuery kept = Query with { Page = 1, Area = except.Contains("q") ? null : Query.Area };
+        IEnumerable<(string Name, string Value)> fields = kept.Fields().Where(f => !except.Contains(f.Name));
         return IsMap ? fields.Append(("vista", MapView)) : fields;
+    }
+
+    /// <summary>
+    /// The filters of the map and, on phones, of the list: the chain, "with showings today" and, for the list, the order.
+    /// </summary>
+    public FiltersView Filters
+    {
+        get
+        {
+            CinemaListQuery first = Query with { Page = 1 };
+            List<ActiveFilter> active = [];
+            if (Query.Chain is string chosen)
+            {
+                active.Add(new(ChainName(chosen), Address(first with { Chain = null })));
+            }
+
+            if (Query.OpenToday)
+            {
+                active.Add(new(T["cinemas.openToday"], Address(first with { OpenToday = false })));
+            }
+
+            List<FilterGroup> groups =
+            [
+                new("catena", T["cinemas.filterChain"],
+                    [new(string.Empty, T["cinemas.chainAll"], Query.Chain is null), .. CinemaListQuery.Chains.Select(c => new FilterChoice(c, ChainName(c), Query.Chain == c))]),
+                new("oggi", T["cinemas.filterOpen"], [new("1", T["cinemas.openToday"], Query.OpenToday)], Multiple: true),
+            ];
+            if (!IsMap)
+            {
+                // The first order is the default one, so it needs no value.
+                groups.Add(new("ordina", T["film.filterSort"], [.. Sorts.Select((s, i) => new FilterChoice(i == 0 ? string.Empty : s, SortName(s), Sort == s))]));
+            }
+
+            return new FiltersView(
+                new FilterBar(
+                    PlacePath,
+                    [.. KeptFields([.. groups.Select(g => g.Field)])],
+                    groups,
+                    active,
+                    T.Format("filters.showCinemas", ("count", Result.Total)),
+                    Address(first with { Chain = null, OpenToday = false, Sort = null })),
+                T);
+        }
     }
 
     /// <summary>The address of this view without the search and the filters.</summary>

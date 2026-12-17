@@ -164,7 +164,7 @@
   </section>
   }
 
-  <section class="container section-films" aria-labelledby="filmsTitle">
+  <section class="container section-films" id="in-sala" aria-labelledby="filmsTitle">
     <div class="section-title">
       <h2 id="filmsTitle">@t.Format("home.inTheaters", ("day", Model.DayInline))</h2>
       <a class="text-link" href="@Model.FilmsUrl">@Model.AllFilmsText</a>
@@ -172,17 +172,7 @@
     <p class="section-sub">@Model.AreaSentence</p>
     @if (Model.ZoneHasFilms)
     {
-    <!-- Real buttons of a form: the page works without the script, and each choice has its own address. -->
-    <form class="chips" method="get" action="/" role="group" aria-label="@t["home.bandsLabel"]">
-      @if (Model.Date != Model.Now.Date)
-      {
-      <input type="hidden" name="giorno" value="@Model.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
-      }
-      @foreach (var (value, band) in IndexModel.Bands)
-      {
-      <button type="submit" class="chip" name="fascia" value="@value" aria-pressed="@(Model.Band == band ? "true" : "false")">@Model.BandName(band)</button>
-      }
-    </form>
+    @await Html.PartialAsync("_Filters", Model.Filters)
     <p class="films-count" aria-live="polite">@Model.FilmCountText</p>
     }
     <p class="legend"><span class="legend-key"><span class="legend-swatch is-next" aria-hidden="true"></span>@t["home.legendNext"]</span>
@@ -194,8 +184,8 @@
     @if (Model.Cards.Count == 0 && Model.ZoneHasFilms)
     {
     <div class="empty-state">
-      <p class="empty-text">@t.Format("home.bandEmpty", ("band", Model.BandName(Model.Band)))</p>
-      <a class="btn" href="@Model.BandUrl(TimeBand.All)">@t["home.showAllFilms"]</a>
+      <p class="empty-text">@t["films.noneWithFilters"]</p>
+      <a class="btn" href="@Model.ResetUrl">@t["film.resetFilters"]</a>
     </div>
     }
     else if (Model.Cards.Count == 0)

@@ -42,8 +42,8 @@
         }
     }
 
-    // The search and the switch: the same for the list and the map.
-    void Tools()
+    // The search: the same for the list and the map.
+    void SearchForm()
     {
         <form class="cinemas-search" data-swap="search" method="get" action="@Model.PlacePath" role="search" aria-label="@t["cinemas.searchLabel"]">
           @{ Kept("q"); }
@@ -54,7 +54,6 @@
           </label>
           <button type="submit" class="btn">@t["cinemas.searchSubmit"]</button>
         </form>
-        ViewSwitch();
     }
 
     void ChainAndTodayFilters()
@@ -95,10 +94,9 @@
   <h1 class="sr-only">@t["page.map"]</h1>
   <div class="map-tools">
     <div class="cinemas-tools">
-    @{ Tools(); }
-    </div>
-    <div class="cinemas-filters" data-swap="filters">
-    @{ ChainAndTodayFilters(); }
+      @{ SearchForm(); }
+      <div class="cinemas-panel" data-swap="filters">@await Html.PartialAsync("_Filters", Model.Filters)</div>
+      @{ ViewSwitch(); }
     </div>
   </div>
   @* The server draws the list and the card of each cinema. The script draws the map, copies the card of the chosen
@@ -198,18 +196,12 @@ else
   <p class="cinemas-count" aria-live="polite">@Model.Summary</p>
 
   <div class="cinemas-tools">
-    <form class="cinemas-search" method="get" action="@Model.PlacePath" role="search" aria-label="@t["cinemas.searchLabel"]">
-      @{ Kept("q"); }
-      <label class="search-field">
-        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <span class="sr-only">@t["cinemas.searchLabel"]</span>
-        <input name="q" type="search" value="@query.Text" placeholder="@t["cinemas.searchLabel"]" maxlength="100" autocomplete="off" />
-      </label>
-      <button type="submit" class="btn">@t["cinemas.searchSubmit"]</button>
-    </form>
+    @{ SearchForm(); }
+    <div class="cinemas-panel">@await Html.PartialAsync("_Filters", Model.Filters)</div>
     @{ ViewSwitch(); }
   </div>
 
+  @* From 960px. Below, the same filters are in the panel above. *@
   <div class="filters cinemas-filters">
     @{ ChainAndTodayFilters(); }
     <form class="filter-row" method="get" action="@Model.PlacePath" role="group" aria-label="@t["film.filterSortLabel"]">

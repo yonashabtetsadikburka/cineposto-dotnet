@@ -1,0 +1,100 @@
+@* The filters of a page (CinePosto.Web.Filters.FilterBar): the button, the filters that are on, and the panel. The panel
+   is a native popover with a form sent with GET: it works without scripts. /js/panels.js places it and /js/filters.js
+   updates the count of its last button, clears the choices and searches the long lists. *@
+@model FiltersView
+@using CinePosto.Web.Filters
+@{
+    var t = Model.T;
+    var bar = Model.Bar;
+
+    void Cross()
+    {
+        <svg class="icon icon-small" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    }
+
+    void Choice(FilterGroup group, FilterChoice choice)
+    {
+      <label class="choice"><input type="@(group.Multiple ? "checkbox" : "radio")" name="@group.Field" value="@choice.Value" checked="@choice.Selected" /><span>@choice.Name</span></label>
+    }
+
+    void LongList(FilterGroup group, IReadOnlyList<FilterSection> sections)
+    {
+      <div class="choice-search" data-choice-search>
+        <label class="search-field" hidden>
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span class="sr-only">@t["filters.searchCinema"]</span>
+          <input type="search" placeholder="@t["filters.searchCinema"]" autocomplete="off" maxlength="100" />
+        </label>
+        <div class="choice-list">
+          @foreach (FilterSection part in sections)
+          {
+          <div class="choice-section" role="group" aria-label="@part.Title">
+            <p class="choice-section-title" aria-hidden="true">@part.Title</p>
+            @foreach (FilterChoice choice in part.Choices)
+            {
+            <label class="choice-row"><input type="checkbox" name="@group.Field" value="@choice.Value" checked="@choice.Selected" /><span class="choice-row-text"><span class="choice-row-name">@choice.Name</span><span class="choice-row-detail">@choice.Detail</span></span></label>
+            }
+          </div>
+          }
+          <p class="choice-none" role="status"></p>
+        </div>
+      </div>
+    }
+}
+<div class="filter-bar" data-filters>
+  @if (bar.Groups.Count > 0)
+  {
+  <button type="button" class="filter-button" id="filtersButton" popovertarget="filtersPanel" aria-expanded="false" aria-controls="filtersPanel">
+    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-width="2"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></svg>
+    @t["filters.title"]@if (bar.Active.Count > 0)
+    {<span class="filter-count" aria-hidden="true">@bar.Active.Count</span><span class="sr-only">, @t.Format("filters.active", ("count", bar.Active.Count))</span>}
+  </button>
+  <div class="panel filters-panel" id="filtersPanel" popover role="dialog" aria-labelledby="filtersTitle" tabindex="-1" autofocus>
+    <div class="panel-head">
+      <h2 id="filtersTitle">@t["filters.title"]</h2>
+      <button type="button" class="control panel-close" popovertarget="filtersPanel" popovertargetaction="hide" aria-label="@t["filters.close"]">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form method="get" action="@bar.Action" autocomplete="off">
+      <div class="panel-body">
+      @foreach (var (name, value) in bar.Kept)
+      {
+      <input type="hidden" name="@name" value="@value" />
+      }
+      @foreach (FilterGroup group in bar.Groups)
+      {
+      <fieldset class="choice-group">
+        <legend>@group.Title</legend>
+        @if (group.Sections is { } sections)
+        {
+            LongList(group, sections);
+        }
+        else
+        {
+            foreach (FilterChoice choice in group.Choices)
+            {
+                Choice(group, choice);
+            }
+        }
+      </fieldset>
+      }
+      </div>
+      <div class="panel-foot">
+        <a class="text-link" href="@bar.ResetUrl" data-filters-reset>@t["filters.reset"]</a>
+        <button type="submit" class="btn primary" data-filters-apply>@bar.ApplyText</button>
+      </div>
+      <p class="sr-only" role="status" data-filters-status></p>
+    </form>
+  </div>
+  }
+  @if (bar.Active.Count > 0)
+  {
+  <ul class="active-filters" role="list" aria-label="@t["filters.activeLabel"]">
+    @foreach (ActiveFilter filter in bar.Active)
+    {
+    <li><a class="filter-chip" href="@filter.RemoveUrl" aria-label="@t.Format("filters.remove", ("name", filter.Name))">@filter.Name@{ Cross(); }</a></li>
+    }
+  </ul>
+  }
+</div>

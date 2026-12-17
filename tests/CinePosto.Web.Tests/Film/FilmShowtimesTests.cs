@@ -125,8 +125,9 @@ public sealed class FilmShowtimesTests
         Assert.Empty(tomorrow.Languages);
         Assert.Empty(tomorrow.Formats);
 
-        // A filter that is set stays visible, so that it can be removed.
-        Assert.Equal(["ITA"], Build(new ShowtimeQuery(Language: "ITA"), day: Tomorrow).Languages);
+        // A value that is set is no choice when it is the only one; another one can be changed.
+        Assert.Empty(Build(new ShowtimeQuery(Language: "ITA"), day: Tomorrow).Languages);
+        Assert.Equal(["ITA", "VO"], Build(new ShowtimeQuery(Language: "VO"), day: Tomorrow).Languages);
     }
 
     [Fact]
@@ -223,17 +224,6 @@ public sealed class FilmShowtimesTests
         Assert.Equal(
             ["mattina:11:00", "pomeriggio:15:00 17:30", "sera:20:00 22:30", "notte:23:15 00:20"],
             FilmShowtimes.Bands(seven).Select(b => $"{b.Band}:{string.Join(' ', b.Tickets.Select(t => t.Time))}"));
-    }
-
-    [Fact]
-    public void TheOrderButton_CyclesThroughTheOrdersOffered()
-    {
-        string[] all = [ShowtimeQuery.ByDistance, ShowtimeQuery.ByTime, ShowtimeQuery.ByName];
-        Assert.Equal(ShowtimeQuery.ByTime, FilmShowtimes.NextSort(ShowtimeQuery.ByDistance, all));
-        Assert.Equal(ShowtimeQuery.ByName, FilmShowtimes.NextSort(ShowtimeQuery.ByTime, all));
-        Assert.Equal(ShowtimeQuery.ByDistance, FilmShowtimes.NextSort(ShowtimeQuery.ByName, all));
-        Assert.Equal(ShowtimeQuery.ByTime, FilmShowtimes.NextSort(ShowtimeQuery.ByName, [ShowtimeQuery.ByTime, ShowtimeQuery.ByName]));
-        Assert.Equal(ShowtimeQuery.ByTime, FilmShowtimes.NextSort(ShowtimeQuery.ByDistance, [ShowtimeQuery.ByTime, ShowtimeQuery.ByName]));
     }
 
     [Fact]

@@ -62,7 +62,8 @@ public sealed record FilmShowtimesView(
     IReadOnlyList<string> PartsOfDay,
     bool DayHasShowings,
     string? UsualLanguage = null,
-    string? UsualFormat = null);
+    string? UsualFormat = null,
+    int DayCinemas = 0);
 
 /// <summary>
 /// The rules of the showtimes of a film page: the days of the film, the filters (language, format, part of the day), the
@@ -105,21 +106,6 @@ public static class FilmShowtimes
         return [.. order
             .Select(band => new TicketBand(band, [.. tickets.Where(t => BandOf(t.Time) == band)]))
             .Where(group => group.Tickets.Count > 0)];
-    }
-
-    /// <summary>The next order of the button "Ordina", in a cycle through the orders offered.</summary>
-    public static string NextSort(string sort, IReadOnlyList<string> sorts)
-    {
-        int index = -1;
-        for (int i = 0; i < sorts.Count; i++)
-        {
-            if (sorts[i] == sort)
-            {
-                index = i;
-            }
-        }
-
-        return sorts.Count == 0 ? sort : sorts[(index + 1) % sorts.Count];
     }
 
     // The value most of the times of the day have (the first in order on a tie), or null when none has one.
@@ -178,7 +164,7 @@ public static class FilmShowtimes
                 Ticket: new Ticket(time, HomeModel.StateOf(time, date, now), x.Showing.LanguageCode, x.Showing.Format, x.Showing.Room, HomeModel.WebUrl(x.Showing.SourceUrl)),
                 Url: HomeModel.WebUrl(x.Showing.SourceUrl))))];
 
-        // A filter offers its values only when the day has more than one, or when it is set (so that it can be removed).
+        // A filter offers its values only when there is more than one. A value that is set counts, so it can be changed.
         IReadOnlyList<string> Options(Func<Ticket, string?> value, string? set) =>
             [.. all.Select(x => value(x.Ticket)).OfType<string>().Append(set).OfType<string>().Distinct().Order(StringComparer.Ordinal)];
         IReadOnlyList<string> languages = Options(t => t.Language, query.Language);
@@ -239,12 +225,13 @@ public static class FilmShowtimes
             sorted.Sum(c => c.Tickets.Count),
             lead,
             sort,
-            languages.Count > 1 || query.Language is not null ? languages : [],
-            formats.Count > 1 || query.Format is not null ? formats : [],
-            parts.Count > 1 || query.PartOfDay is not null ? parts : [],
+            languages.Count > 1 ? languages : [],
+            formats.Count > 1 ? formats : [],
+            parts.Count > 1 ? parts : [],
             all.Count > 0,
             Usual(all.Select(x => x.Ticket.Language)),
-            Usual(all.Select(x => x.Ticket.Format)));
+            Usual(all.Select(x => x.Ticket.Format)),
+            all.Select(x => x.Cinema.Slug).Distinct(StringComparer.Ordinal).Count());
     }
 
     private static DateOnly? ParseDay(string? text) =>

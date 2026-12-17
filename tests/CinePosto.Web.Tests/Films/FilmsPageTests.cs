@@ -26,21 +26,49 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         Assert.Contains("<span class=\"film-meta\">1 cinema</span>", body);
         Assert.Contains("<a class=\"day\" href=\"/film\" aria-label=\"Oggi, martedì 22 settembre\" aria-current=\"date\">", body);
         Assert.Contains("<a class=\"day\" href=\"/film?giorno=2026-09-23\" aria-label=\"mercoledì 23 settembre\">", body);
-        Assert.Contains("<option value=\"Giallo\">Giallo</option>", body);
-        Assert.Contains("<option value=\"uci-perugia\">UCI Cinemas Perugia</option>", body);
+        Assert.Contains("<label class=\"choice\"><input type=\"checkbox\" name=\"genere\" value=\"Giallo\" /><span>Giallo</span></label>", body);
+        Assert.Contains("<input type=\"checkbox\" name=\"cinema\" value=\"uci-perugia\" />", body);
+        // The default order has no value, so it stays out of the address.
+        Assert.Contains("<input type=\"radio\" name=\"ordina\" value=\"\" checked=\"checked\" /><span>Titolo</span>", body);
+        Assert.Contains("<button type=\"button\" class=\"filter-button\" id=\"filtersButton\" popovertarget=\"filtersPanel\" aria-expanded=\"false\" aria-controls=\"filtersPanel\">", body);
+        Assert.Contains("data-filters-apply>Mostra 2 film</button>", body);
+        Assert.DoesNotContain("class=\"filter-count\"", body);
+        Assert.DoesNotContain("class=\"filter-chip\"", body);
         Assert.DoesNotContain("films.js", body);
     }
 
     [Fact]
     public async Task TheFilters_AreInTheAddress_AndEachCanBeRemoved()
     {
-        string body = await PageAsync("/film?genere=Giallo&cinema=uci-perugia&ordina=durata");
+        string body = await PageAsync("/film?genere=Giallo&cinema=uci-perugia&cinema=cinema-castello&ordina=durata", "cp_radius=tutta");
 
         Assert.Equal(["Nebbia sul Lago"], CardTitles(body));
-        Assert.Contains("<option value=\"uci-perugia\" selected=\"selected\">UCI Cinemas Perugia</option>", body);
-        Assert.Contains("<option value=\"durata\" selected=\"selected\">Durata</option>", body);
-        Assert.Contains("<a class=\"filter-chip\" href=\"/film?cinema=uci-perugia&amp;ordina=durata\" aria-label=\"Togli il filtro Genere: Giallo\">", body);
-        Assert.Contains("<a class=\"clear-all\" href=\"/film?ordina=durata\">Pulisci tutto</a>", body);
+        Assert.Contains("<input type=\"checkbox\" name=\"genere\" value=\"Giallo\" checked=\"checked\" />", body);
+        Assert.Contains("<input type=\"checkbox\" name=\"cinema\" value=\"uci-perugia\" checked=\"checked\" />", body);
+        Assert.Contains("<input type=\"checkbox\" name=\"cinema\" value=\"cinema-castello\" checked=\"checked\" />", body);
+        Assert.Contains("<input type=\"radio\" name=\"ordina\" value=\"durata\" checked=\"checked\" />", body);
+        Assert.Contains("<span class=\"filter-count\" aria-hidden=\"true\">3</span><span class=\"sr-only\">, 3 attivi</span>", body);
+        Assert.Contains("<a class=\"filter-chip\" href=\"/film?cinema=uci-perugia&amp;cinema=cinema-castello&amp;ordina=durata\" aria-label=\"Rimuovi il filtro Giallo\">", body);
+        Assert.Contains("<a class=\"filter-chip\" href=\"/film?genere=Giallo&amp;cinema=cinema-castello&amp;ordina=durata\" aria-label=\"Rimuovi il filtro UCI Cinemas Perugia\">", body);
+        Assert.Contains("<a class=\"text-link\" href=\"/film\" data-filters-reset>Azzera</a>", body);
+        Assert.Contains("data-filters-apply>Mostra 1 film</button>", body);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">1 film in tutta l’Umbria, nei cinema scelti</p>", body);
+
+        Assert.Contains(">1 film, UCI Cinemas Perugia</p>", await PageAsync("/film?genere=Giallo&cinema=uci-perugia"));
+    }
+
+    [Fact]
+    public async Task TheCinemas_AreGroupedByChain_WithTheirDistance()
+    {
+        string body = await PageAsync("/film", "cp_city=Perugia; cp_radius=50");
+
+        string uci = "<div class=\"choice-section\" role=\"group\" aria-label=\"UCI\">";
+        string independents = "<div class=\"choice-section\" role=\"group\" aria-label=\"Indipendenti\">";
+        Assert.True(body.IndexOf(uci, StringComparison.Ordinal) < body.IndexOf(independents, StringComparison.Ordinal));
+        Assert.Contains("<span class=\"choice-row-name\">UCI Cinemas Perugia</span><span class=\"choice-row-detail\">Perugia, nella tua città</span>", body);
+        Assert.Matches("<span class=\"choice-row-name\">Cinema Castello</span><span class=\"choice-row-detail\">Città di Castello, a [0-9,]+ km</span>", body);
+        // A chain without cinemas in the area has no group.
+        Assert.DoesNotContain("aria-label=\"The Space\"", body);
     }
 
     [Fact]
@@ -49,7 +77,7 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         string castello = await PageAsync("/film", "cp_city=Citt%C3%A0%20di%20Castello; cp_radius=15");
         Assert.Contains("<p class=\"section-sub\">A Città di Castello e dintorni, entro 15 km. Per cambiare zona usa la località in alto.</p>", castello);
         Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">1 film a Città di Castello e dintorni</p>", castello);
-        Assert.DoesNotContain("<option value=\"uci-perugia\"", castello);
+        Assert.DoesNotContain("value=\"uci-perugia\"", castello);
         // The city is chosen at the top only.
         Assert.DoesNotContain("<label>Città", castello);
 
@@ -68,8 +96,12 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         string body = await PageAsync("/film?genere=Giallo&cinema=uci-perugia&giorno=2026-09-24");
 
         Assert.Contains("<input type=\"hidden\" name=\"giorno\" value=\"2026-09-24\" />", body);
-        Assert.Contains("<p class=\"state-title\">Nessun film trovato</p>", body);
+        Assert.Contains("<p class=\"state-title\">Nessun film con questi filtri</p>", body);
+        Assert.Contains("<a class=\"btn\" href=\"/film?giorno=2026-09-24\">Azzera i filtri</a>", body);
         Assert.Empty(CardTitles(body));
+
+        body = await PageAsync("/film?genere=Giallo&cinema=cinema-castello&ordina=orario", "cp_radius=tutta");
+        Assert.Equal(["Nebbia sul Lago"], CardTitles(body));
     }
 
     [Fact]

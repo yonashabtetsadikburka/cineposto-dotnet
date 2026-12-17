@@ -4,21 +4,6 @@
 @{
     var t = Model.T;
     var list = Model.List;
-    var query = list.Query;
-
-    void Options(IEnumerable<(string Value, string Name)> items, string? selected)
-    {
-        foreach (var (value, name) in items)
-        {
-        <option value="@value" selected="@(value == selected)">@name</option>
-        }
-    }
-
-    // A filter that is on: a link to the same page without it.
-    void Chip(string text, FilmListQuery without)
-    {
-        <a class="filter-chip" href="@Model.FiltersUrl(without)" aria-label="@t.Format("films.removeFilter", ("value", text))">@text <svg class="icon icon-small" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></a>
-    }
 }
 <div id="view" class="container films-page">
   @if (Model.Date is not DateOnly date)
@@ -39,53 +24,19 @@
     }
   </nav>
 
-  <!-- A form sent with GET: every choice has its address. The script sends it as soon as a choice changes. -->
-  <form class="films-toolbar" method="get" action="/film" data-auto-submit>
-    @if (Model.DayField is string dayField)
-    {
-    <input type="hidden" name="giorno" value="@dayField" />
-    }
-    <p class="films-count" aria-live="polite">@Model.CountText</p>
-    <label>@t["films.genre"]
-      <select name="genere">
-        <option value="">@t["filters.all"]</option>
-        @{ Options(list.Genres.Select(g => (g, g)), query.Genre); }
-      </select>
-    </label>
-    <label>@t["films.cinema"]
-      <select name="cinema">
-        <option value="">@t["filters.all"]</option>
-        @{ Options(list.CinemaOptions.Select(c => (c.Slug, c.Name)), query.Cinema); }
-      </select>
-    </label>
-    <label>@t["sort.label"]
-      <select name="ordina">
-        @{ Options(FilmList.Sorts.Select(s => (s, Model.SortName(s))), query.Sort); }
-      </select>
-    </label>
-    <button class="btn" type="submit" data-apply>@t["films.apply"]</button>
-  </form>
-
-  @if (query.HasFilters)
-  {
-  <div class="active-filters films-chips">
-    @if (query.Genre is string genre)
-    {
-        Chip(t.Format("films.genreChip", ("value", genre)), query with { Genre = null });
-    }
-    @if (query.Cinema is string cinema)
-    {
-        Chip(Model.CinemaName(cinema), query with { Cinema = null });
-    }
-    <a class="clear-all" href="@Model.FiltersUrl(new FilmListQuery(Sort: query.Sort))">@t["filters.clearAll"]</a>
-  </div>
-  }
+  @await Html.PartialAsync("_Filters", Model.Filters)
+  <p class="films-count" aria-live="polite">@Model.CountText</p>
 
   @if (list.Items.Count == 0)
   {
   <div class="state">
-    <p class="state-title">@t["state.emptyTitle"]</p>
-    @if (query.HasFilters || Model.Area.IsWholeRegion)
+    <p class="state-title">@(list.Query.HasFilters ? t["films.noneWithFilters"] : t["state.emptyTitle"])</p>
+    @if (list.Query.HasFilters)
+    {
+    <p class="state-sub">@t["films.noneWithFiltersHint"]</p>
+    <a class="btn" href="@Model.ResetUrl">@t["film.resetFilters"]</a>
+    }
+    else if (Model.Area.IsWholeRegion)
     {
     <p class="state-sub">@t["state.emptySubtitle"]</p>
     }

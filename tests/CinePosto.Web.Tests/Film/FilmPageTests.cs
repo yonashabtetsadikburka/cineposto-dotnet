@@ -92,19 +92,29 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     }
 
     [Fact]
-    public async Task TheFilters_AreButtonsThatKeepTheOtherChoices()
+    public async Task TheFilters_OfferOnlyWhatChangesForThisFilm()
     {
         string body = await PageAsync(Path, WholeRegion);
 
         // Two languages that day: the filter is offered. One format only: no filter.
-        Assert.Contains("role=\"group\" aria-label=\"Lingua\"", body);
-        Assert.DoesNotContain("role=\"group\" aria-label=\"Formato\"", body);
-        Assert.Contains("<button type=\"submit\" class=\"chip\" name=\"lingua\" value=\"VO\" aria-pressed=\"false\">Originale</button>", body);
+        Assert.Contains("<input type=\"radio\" name=\"lingua\" value=\"\" checked=\"checked\" /><span>Tutte</span>", body);
+        Assert.Contains("<input type=\"radio\" name=\"lingua\" value=\"VO\" /><span>Originale</span>", body);
+        Assert.DoesNotContain("name=\"formato\"", body);
         Assert.Contains("<input type=\"hidden\" name=\"giorno\" value=\"2026-09-22\" />", body);
-        Assert.Contains("role=\"toolbar\" aria-label=\"Filtri e ordinamento\"", body);
-        // There is always a place, the default city at least: the first order is by distance, and the one button of the
-        // order moves to the next one.
-        Assert.Matches(new Regex("name=\"ordina\" value=\"orario\" aria-label=\"Cambia ordinamento, ora: vicino a te\"><svg [^>]*>.*?</svg>Ordina: vicino a te</button>"), body);
+        // There is always a place, the default city at least: the first order is by distance.
+        Assert.Contains("<input type=\"radio\" name=\"ordina\" value=\"\" checked=\"checked\" /><span>Vicino a te</span>", body);
+        Assert.Contains("data-filters-apply>Mostra 4 spettacoli</button>", body);
+    }
+
+    [Fact]
+    public async Task WhenNothingChanges_ThereIsNoButton()
+    {
+        // One cinema with one showing.
+        string body = await PageAsync("/film/il-gatto-del-faro");
+
+        Assert.Contains("1 cinema, 1 spettacolo", body);
+        Assert.DoesNotContain("filter-button", body);
+        Assert.DoesNotContain("filtersPanel", body);
     }
 
     [Fact]
@@ -123,14 +133,13 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     }
 
     [Fact]
-    public async Task TheOrderButton_GoesToTheNextOrder_AndKeepsTheOtherChoices()
+    public async Task TheOrder_IsNotCountedAsAFilter_AndAzzeraClearsItToo()
     {
         string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=ITA&ordina=nome", WholeRegion);
 
-        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-label=\"Cambia ordinamento, ora: nome\"", body);
-        string form = Between(body, "<form class=\"sort-form\"", "</form>");
-        Assert.Contains("<input type=\"hidden\" name=\"lingua\" value=\"ITA\" />", form);
-        Assert.DoesNotContain("name=\"ordina\" value=\"nome\"", form);
+        Assert.Contains("<input type=\"radio\" name=\"ordina\" value=\"nome\" checked=\"checked\" />", body);
+        Assert.Contains("<span class=\"sr-only\">, 1 attivo</span>", body);
+        Assert.Contains($"href=\"{Path}?giorno=2026-09-22#orari\" data-filters-reset>Azzera</a>", body);
     }
 
     [Fact]
@@ -139,11 +148,10 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=VO", WholeRegion);
 
         Assert.Contains("<p aria-live=\"polite\">1 cinema, 1 spettacolo in tutta l’Umbria</p>", body);
-        Assert.Contains("name=\"lingua\" value=\"\" aria-pressed=\"true\">Originale</button>", body);
-        Assert.Contains($"<a class=\"text-link\" href=\"{Path}?giorno=2026-09-22#orari\">Azzera i filtri</a>", body);
+        Assert.Contains("<input type=\"radio\" name=\"lingua\" value=\"VO\" checked=\"checked\" />", body);
+        Assert.Contains($"<a class=\"filter-chip\" href=\"{Path}?giorno=2026-09-22#orari\" aria-label=\"Rimuovi il filtro Originale\">", body);
+        Assert.Contains("data-filters-apply>Mostra 1 spettacolo</button>", body);
         Assert.DoesNotContain("data-cinema=\"UCI Cinemas Perugia\"", body);
-        // The order keeps the language that is set.
-        Assert.Contains("<input type=\"hidden\" name=\"lingua\" value=\"VO\" />", body);
     }
 
     [Fact]
@@ -152,6 +160,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         string body = await PageAsync(Path + "?lingua=VO&quando=pomeriggio", WholeRegion);
 
         Assert.Contains("Nessuno spettacolo con questi filtri", body);
+        Assert.Contains("#orari\">Azzera i filtri</a>", body);
         Assert.Contains("<p aria-live=\"polite\">0 cinema, 0 spettacoli in tutta l’Umbria</p>", body);
     }
 
@@ -161,7 +170,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         string body = await PageAsync(Path + "?lingua=klingon&ordina=prezzo&giorno=ieri", WholeRegion);
 
         Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli in tutta l’Umbria</p>", body);
-        Assert.DoesNotContain("Azzera i filtri", body);
+        Assert.DoesNotContain("class=\"filter-chip\"", body);
     }
 
     [Fact]
@@ -169,7 +178,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     {
         string body = await PageAsync(Path, "cp_city=Citt%C3%A0%20di%20Castello; cp_radius=50");
 
-        Assert.Contains("aria-label=\"Cambia ordinamento, ora: vicino a te\"", body);
+        Assert.Contains("value=\"\" checked=\"checked\" /><span>Vicino a te</span>", body);
         Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, nella tua città</p>", body);
         Assert.True(body.IndexOf("Cinema Castello</a></h3>", StringComparison.Ordinal) < body.IndexOf("UCI Cinemas Perugia</a></h3>", StringComparison.Ordinal));
     }
