@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLanguage } from '../js/i18n.js';
-import { pageStates, durationText, trailerSrc, reminderSummary } from '../js/film.js';
+import { pageStates, durationText, trailerSrc, isInView, reminderSummary } from '../js/film.js';
 import { minutesOf } from '../js/home.js';
 
 const loader = async (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -36,6 +36,14 @@ test('the time to the next showing is written in hours and minutes', async () =>
   await loadLanguage('en', loader);
   assert.equal(durationText(61), '1 hour and 1 minute');
   await loadLanguage('it', loader);
+});
+
+test('the page moves to an opened trailer only when a part of it is out of view', () => {
+  assert.equal(isInView({ top: 200, bottom: 560 }, 77, 730), true);
+  assert.equal(isInView({ top: 77, bottom: 730 }, 77, 730), true);
+  assert.equal(isInView({ top: 640, bottom: 900 }, 69, 700), false); // below the window, as on a phone
+  assert.equal(isInView({ top: 40, bottom: 400 }, 69, 700), false); // under the header
+  assert.equal(isInView({ top: 80, bottom: 500 }, 69, 390), false); // higher than the window
 });
 
 test('the trailer plays in the privacy-enhanced player, and only a YouTube video id gets there', () => {

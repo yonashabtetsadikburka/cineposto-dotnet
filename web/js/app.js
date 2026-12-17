@@ -90,6 +90,7 @@ const measureStickies = () => {
   root.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
   root.setProperty('--daybar-height', `${dayBar ? dayBar.getBoundingClientRect().height : 0}px`);
 };
+measureStickies(); // at once: the observer answers later, after a link to #trailer has moved the page
 const stickies = new ResizeObserver(measureStickies);
 stickies.observe(header);
 if (dayBar) stickies.observe(dayBar);
