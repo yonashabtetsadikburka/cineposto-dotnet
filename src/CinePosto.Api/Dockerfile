@@ -8,12 +8,13 @@ ARG DOTNET_RUNTIME_VERSION=10.0
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION} AS build
 WORKDIR /src
 
-# Restore first, from project files only, so this layer is cached until a dependency changes.
+# Restore first, from project and lock files only, so this layer is cached until a dependency changes. Locked mode:
+# the packages must match packages.lock.json, version and hash.
 COPY global.json Directory.Build.props .editorconfig ./
-COPY src/CinePosto.Domain/CinePosto.Domain.csproj src/CinePosto.Domain/
-COPY src/CinePosto.Infrastructure/CinePosto.Infrastructure.csproj src/CinePosto.Infrastructure/
-COPY src/CinePosto.Api/CinePosto.Api.csproj src/CinePosto.Api/
-RUN dotnet restore src/CinePosto.Api/CinePosto.Api.csproj
+COPY src/CinePosto.Domain/CinePosto.Domain.csproj src/CinePosto.Domain/packages.lock.json src/CinePosto.Domain/
+COPY src/CinePosto.Infrastructure/CinePosto.Infrastructure.csproj src/CinePosto.Infrastructure/packages.lock.json src/CinePosto.Infrastructure/
+COPY src/CinePosto.Api/CinePosto.Api.csproj src/CinePosto.Api/packages.lock.json src/CinePosto.Api/
+RUN dotnet restore src/CinePosto.Api/CinePosto.Api.csproj --locked-mode
 
 COPY src/CinePosto.Domain/ src/CinePosto.Domain/
 COPY src/CinePosto.Infrastructure/ src/CinePosto.Infrastructure/

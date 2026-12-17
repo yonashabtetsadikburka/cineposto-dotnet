@@ -8,11 +8,12 @@ ARG DOTNET_RUNTIME_VERSION=10.0
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION} AS build
 WORKDIR /src
 
-# Restore first, from the project file only, so this layer is cached until a dependency changes. The web app has no
-# project reference: it reads the catalog through the Api.
+# Restore first, from the project and lock files only, so this layer is cached until a dependency changes. Locked
+# mode: the packages must match packages.lock.json, version and hash. The web app has no project reference: it reads
+# the catalog through the Api.
 COPY global.json Directory.Build.props .editorconfig ./
-COPY src/CinePosto.Web/CinePosto.Web.csproj src/CinePosto.Web/
-RUN dotnet restore src/CinePosto.Web/CinePosto.Web.csproj
+COPY src/CinePosto.Web/CinePosto.Web.csproj src/CinePosto.Web/packages.lock.json src/CinePosto.Web/
+RUN dotnet restore src/CinePosto.Web/CinePosto.Web.csproj --locked-mode
 
 COPY src/CinePosto.Web/ src/CinePosto.Web/
 RUN dotnet publish src/CinePosto.Web/CinePosto.Web.csproj \

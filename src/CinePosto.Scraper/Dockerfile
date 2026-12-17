@@ -8,13 +8,14 @@ ARG DOTNET_RUNTIME_VERSION=10.0
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION} AS build
 WORKDIR /src
 
-# Restore first, from project files only, so this layer is cached until a dependency changes.
+# Restore first, from project and lock files only, so this layer is cached until a dependency changes. Locked mode:
+# the packages must match packages.lock.json, version and hash.
 COPY global.json Directory.Build.props .editorconfig ./
-COPY src/CinePosto.Domain/CinePosto.Domain.csproj src/CinePosto.Domain/
-COPY src/CinePosto.Infrastructure/CinePosto.Infrastructure.csproj src/CinePosto.Infrastructure/
-COPY src/CinePosto.Connectors/CinePosto.Connectors.csproj src/CinePosto.Connectors/
-COPY src/CinePosto.Scraper/CinePosto.Scraper.csproj src/CinePosto.Scraper/
-RUN dotnet restore src/CinePosto.Scraper/CinePosto.Scraper.csproj
+COPY src/CinePosto.Domain/CinePosto.Domain.csproj src/CinePosto.Domain/packages.lock.json src/CinePosto.Domain/
+COPY src/CinePosto.Infrastructure/CinePosto.Infrastructure.csproj src/CinePosto.Infrastructure/packages.lock.json src/CinePosto.Infrastructure/
+COPY src/CinePosto.Connectors/CinePosto.Connectors.csproj src/CinePosto.Connectors/packages.lock.json src/CinePosto.Connectors/
+COPY src/CinePosto.Scraper/CinePosto.Scraper.csproj src/CinePosto.Scraper/packages.lock.json src/CinePosto.Scraper/
+RUN dotnet restore src/CinePosto.Scraper/CinePosto.Scraper.csproj --locked-mode
 
 COPY src/CinePosto.Domain/ src/CinePosto.Domain/
 COPY src/CinePosto.Infrastructure/ src/CinePosto.Infrastructure/
