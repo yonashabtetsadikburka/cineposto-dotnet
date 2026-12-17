@@ -180,6 +180,14 @@ is deployed to Azure. You need Docker with the Compose plugin
    bulk download). `CINEPOSTO_MAP_TILE_URL` names another server that draws
    OpenStreetMap data. When the images do not load, the list still works.
 
+   Every answer of the site carries security headers
+   (`src/CinePosto.Web/SecurityHeaders.cs`): a content security policy that
+   allows only the files of the site, the map tiles, the YouTube player of the
+   trailers and the reminder form to Google Calendar; no framing by other sites;
+   no camera, microphone or payments; and HTTPS for a year, which browsers apply
+   only once the site is served over HTTPS. A page that needs another source
+   needs it added there.
+
    The position of each cinema is stored in the catalog, and the searches use
    only that. No geocoding service is called. If a new cinema ever needs one,
    use a script that runs once, under the
