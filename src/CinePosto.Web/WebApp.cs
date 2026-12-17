@@ -76,6 +76,7 @@ public static class WebApp
         // The pages are UTF-8: letters such as à and — are written as they are; only the characters of HTML are escaped.
         builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
         builder.Services.AddHealthChecks();
+        RequestLimits.AddTo(builder, web.PageRequestsPerMinute);
         // "Now" comes from this clock: the states of the start times depend on it.
         builder.Services.AddSingleton(TimeProvider.System);
         configureServices?.Invoke(builder.Services);
@@ -114,6 +115,8 @@ public static class WebApp
             OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
         });
 
+        // After the static files, which are not counted.
+        app.UseRateLimiter();
         app.MapHealthChecks("/health");
         app.MapApiProxy();
         app.MapFilmImages();

@@ -52,6 +52,8 @@ services:
       CINEPOSTO_PUBLIC_BASE_URL: ${CINEPOSTO_PUBLIC_BASE_URL:-}
       # Where the images of the map come from. Empty: the public server of OpenStreetMap.
       CINEPOSTO_MAP_TILE_URL: ${CINEPOSTO_MAP_TILE_URL:-}
+      # How many pages one address may ask in a minute. Empty: 60.
+      CINEPOSTO_PAGE_REQUESTS_PER_MINUTE: ${CINEPOSTO_PAGE_REQUESTS_PER_MINUTE:-}
     depends_on:
       api:
         condition: service_healthy

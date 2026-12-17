@@ -137,7 +137,18 @@ public sealed record SitePreferences(string Language, string Theme, string City,
             return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
         }
 
-        IFormCollection form = await context.Request.ReadFormAsync(context.RequestAborted);
+        IFormCollection form;
+        try
+        {
+            form = await context.Request.ReadFormAsync(context.RequestAborted);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
+        {
+            // Larger than any form of the site (RequestLimits): only a request made by hand gets here. The error page
+            // answers only GET, so it is not shown.
+            context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodePagesFeature>()?.Enabled = false;
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        }
         string language = form["lingua"].ToString();
         if (Translations.Languages.Contains(language))
         {

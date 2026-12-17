@@ -43,6 +43,8 @@
   "page.notFoundText": "This address leads to no page: the film may no longer be showing.",
   "page.unavailable": "Showtimes not available",
   "page.unavailableText": "We cannot read the showtimes right now. Please try again shortly.",
+  "page.tooMany": "Too many requests",
+  "page.tooManyText": "Many requests came from this connection in a short time. Try again in a minute.",
 
   "cinemas.view": "View",
   "cinemas.viewList": "List",

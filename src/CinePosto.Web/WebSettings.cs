@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace CinePosto.Web;
 
 /// <summary>Settings of the web app, read from environment variables. Nothing here is secret.</summary>
-public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowIndexing, string MapTileUrl)
+public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowIndexing, string MapTileUrl, int PageRequestsPerMinute = WebSettings.DefaultPageRequestsPerMinute)
 {
     /// <summary>Address of the Api, such as <c>http://api:8080</c>. Required.</summary>
     public const string ApiBaseUrlKey = "CINEPOSTO_API_BASE_URL";
@@ -26,6 +26,15 @@ public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowI
 
     /// <summary>The value of <see cref="MapTileUrlKey"/> when it is not set.</summary>
     public const string DefaultMapTileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+    /// <summary>
+    /// How many pages one address may ask in a minute (<see cref="RequestLimits"/>): as many at once, then one every
+    /// 60/N seconds. The other limits follow from it. Optional.
+    /// </summary>
+    public const string PageRequestsPerMinuteKey = "CINEPOSTO_PAGE_REQUESTS_PER_MINUTE";
+
+    /// <summary>The value of <see cref="PageRequestsPerMinuteKey"/> when it is not set.</summary>
+    public const int DefaultPageRequestsPerMinute = 60;
 
     /// <summary>Reads the settings. Returns <see langword="null"/> and an error message when one is missing or wrong.</summary>
     public static WebSettings? Read(IConfiguration configuration, out string? error)
@@ -60,7 +69,17 @@ public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowI
             return null;
         }
 
-        return new WebSettings(api, publicBase, allowIndexing, tiles);
+        string? pagesText = configuration[PageRequestsPerMinuteKey];
+        int pagesPerMinute = DefaultPageRequestsPerMinute;
+        if (!string.IsNullOrWhiteSpace(pagesText)
+            && (!int.TryParse(pagesText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out pagesPerMinute)
+                || pagesPerMinute is < 10 or > 1_000_000))
+        {
+            error = $"{PageRequestsPerMinuteKey} must be a whole number from 10 to 1000000.";
+            return null;
+        }
+
+        return new WebSettings(api, publicBase, allowIndexing, tiles, pagesPerMinute);
     }
 
     private static bool IsTileUrl(string text) =>
