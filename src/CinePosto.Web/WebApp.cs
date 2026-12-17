@@ -4,6 +4,7 @@ using CinePosto.Web.Preferences;
 using CinePosto.Web.Texts;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.WebEncoders;
 
@@ -83,6 +84,7 @@ public static class WebApp
 
         WebApplication app = builder.Build();
 
+        UseForwardedHeaders(app, web);
         app.UseExceptionHandler("/errore/500");
         app.UseStatusCodePagesWithReExecute("/errore/{0}");
         string contentSecurityPolicy = SecurityHeaders.ContentSecurityPolicy(web.MapTileUrl);
@@ -124,5 +126,30 @@ public static class WebApp
         app.MapPost("/preferenze", (Delegate)SitePreferences.SaveAsync);
         app.MapRazorPages();
         return app;
+    }
+
+    // Behind a trusted proxy, the address of the visitor (for the request limits) and the scheme (HTTPS, for Secure
+    // cookies) are the ones the proxy forwards. Only the last address is taken: the one the proxy added, not one that
+    // the visitor wrote.
+    private static void UseForwardedHeaders(WebApplication app, WebSettings web)
+    {
+        if (!web.TrustAnyProxy && web.TrustedProxies is not { Count: > 0 })
+        {
+            return;
+        }
+
+        ForwardedHeadersOptions options = new()
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+            ForwardLimit = 1,
+        };
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        foreach (System.Net.IPNetwork network in web.TrustedProxies ?? [])
+        {
+            options.KnownIPNetworks.Add(network);
+        }
+
+        app.UseForwardedHeaders(options);
     }
 }

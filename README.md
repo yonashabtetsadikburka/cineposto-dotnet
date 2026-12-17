@@ -397,9 +397,14 @@ This section describes the plan. None of it is implemented yet.
   web app over the internal network, and its admin endpoint is never public.
   See ADR 0004.
 - **Address of the visitor.** Behind the proxy of the platform the site sees
-  the address of the proxy, so every visitor would share one bucket of the
-  request limits. The address forwarded by the proxy must be read before the
-  site is published.
+  the address of the proxy. `CINEPOSTO_TRUSTED_PROXIES=any` makes it read the
+  address and the scheme that the proxy forwards (only the last address, the
+  one the proxy adds), so that each visitor has its own request limits and the
+  cookies are `Secure` over HTTPS. `any` is safe only because a container app
+  can be reached through its ingress alone; elsewhere list the proxies.
+  Without the setting those headers are ignored. `CINEPOSTO_PUBLIC_BASE_URL`
+  must be set too: it gives the canonical links and the link to the film in
+  the calendar reminders, which never use the `Host` header of the request.
 - **Network.** The platform terminates HTTPS and uses `/health` of each app as
   the health probe. `WEB_PORT` and `API_ADMIN_PORT` only change the ports
   published on your machine.

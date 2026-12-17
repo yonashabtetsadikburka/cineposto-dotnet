@@ -100,9 +100,9 @@ public static class Reminder
 
     /// <summary>
     /// The event of a showing: stable id (film, cinema, day and time), times of Rome, place, a description with the ticket
-    /// link, the page of the film, and the alarm.
+    /// link, the page of the film (when the site has a public address), and the alarm.
     /// </summary>
-    public static CalendarEvent Event(FilmInfo film, ReminderShowing showing, int alarmMinutes, Translator t, string filmPageUrl)
+    public static CalendarEvent Event(FilmInfo film, ReminderShowing showing, int alarmMinutes, Translator t, string? filmPageUrl)
     {
         (DateTimeOffset start, DateTimeOffset? end) = Times(showing, film.DurationMinutes);
         string stamp = $"{showing.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}T{showing.Time.Replace(":", string.Empty, StringComparison.Ordinal)}";
@@ -112,7 +112,11 @@ public static class Reminder
             description.Add(t.Format("reminder.eventTickets", ("url", tickets)));
         }
 
-        description.Add(t.Format("reminder.eventFilmPage", ("url", filmPageUrl)));
+        if (filmPageUrl is not null)
+        {
+            description.Add(t.Format("reminder.eventFilmPage", ("url", filmPageUrl)));
+        }
+
         return new CalendarEvent(
             Uid: $"{film.Slug}.{showing.Cinema.Slug}.{stamp}@cineposto",
             Start: start,
