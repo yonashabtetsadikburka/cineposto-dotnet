@@ -331,17 +331,18 @@ svg.menu-icon-close,
 .footer-links a[aria-current="page"] { color: var(--ink); }
 
 .footer-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
   padding-top: 12px;
   padding-bottom: 40px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-.footer-credits p { margin: 0; }
-
-/* The English notice of TMDB, and the time of the last update, each start on their own line. */
-.footer-credits [lang="en"],
-.footer-updated { display: block; }
+.footer-credits p { flex: 1 1 280px; max-width: 80ch; margin: 0; }
 
 .tmdb-link {
   display: inline-flex;
@@ -349,7 +350,6 @@ svg.menu-icon-close,
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  vertical-align: middle;
 }
 
 /* TMDB logo (official file, unchanged): its terms want it less prominent than the logo of the application. */

@@ -60,8 +60,12 @@ public static class RomeClock
         return name.Length == 0 ? name : char.ToUpper(name[0], culture) + name[1..];
     }
 
-    /// <summary>Weekday, day and month in words ("martedì 8 dicembre", "Tuesday 8 December").</summary>
-    public static string LongDate(DateOnly date, CultureInfo culture) => date.ToString("dddd d MMMM", culture);
+    /// <summary>Weekday, day and month in words ("martedì 8 dicembre", "Tuesday, 8 December").</summary>
+    public static string LongDate(DateOnly date, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        return date.ToString(culture.TwoLetterISOLanguageName == "en" ? "dddd, d MMMM" : "dddd d MMMM", culture);
+    }
 
     /// <summary>Day and short month ("22 set").</summary>
     public static string DayMonth(DateOnly date, CultureInfo culture) => date.ToString("d MMM", culture).TrimEnd('.');

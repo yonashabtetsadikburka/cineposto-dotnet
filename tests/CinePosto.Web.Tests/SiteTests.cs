@@ -495,6 +495,56 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
             Segments().Matches(part).Select(m => $"{m.Groups[1].Value}={m.Groups[2].Value}:{m.Groups[3].Value}:{m.Groups[4].Value}");
     }
 
+    [Theory]
+    [InlineData(null, "en", "Today")]
+    [InlineData("cp_lang=it", "it", "Oggi")]
+    [InlineData("cp_lang=fr", "en", "Today")]
+    public async Task AtTheFirstVisit_TheLanguageIsTheOneOfTheBrowser_AndAChoiceWins(string? cookie, string language, string home)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, "/film");
+        request.Headers.Add("Accept-Language", "en-GB,en;q=0.9,it;q=0.5");
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
+        HttpResponseMessage response = await Site.Client.SendAsync(request);
+        string body = await response.Content.ReadAsStringAsync();
+
+        Assert.Contains($"<html lang=\"{language}\"", body);
+        Assert.Contains($">{home}</a>", body);
+        // The addresses are the same in every language, and nothing is stored until the visitor chooses.
+        Assert.Contains("<a href=\"/cinema\">", body);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        Assert.Equal(["Accept-Language", "Cookie"], response.Headers.Vary);
+    }
+
+    [Theory]
+    [InlineData("cp_lang=it", "Locandine e schede dei film da TMDB. Questo sito usa le API di TMDB ma non &#xE8; approvato n&#xE9; certificato da TMDB. <span class=\"footer-updated\">Orari aggiornati oggi alle 03:00.</span>")]
+    [InlineData("cp_lang=en", "Film posters and details from TMDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. <span class=\"footer-updated\">Hours updated today at 03:00.</span>")]
+    public async Task TheNoticeOfTmdb_IsInTheLanguageOfThePage(string cookie, string expected)
+    {
+        foreach (string path in new[] { "/", "/film", "/cinema", "/film/nebbia-sul-lago", "/cinema/uci-perugia", "/cerca", "/privacy-e-cookie" })
+        {
+            (_, string body, _) = await Site.GetAsync(path, cookie);
+            string footer = body[body.IndexOf("<footer", StringComparison.Ordinal)..];
+
+            Assert.Contains("src=\"/assets/tmdb.svg\" alt=\"TMDB\"", footer);
+            Assert.Contains(WebUtility.HtmlDecode(expected), WebUtility.HtmlDecode(footer));
+        }
+    }
+
+    [Fact]
+    public async Task TheDates_AreWrittenAsInTheLanguageOfThePage()
+    {
+        (_, string italian, _) = await Site.GetAsync("/film", "cp_lang=it");
+        (_, string english, _) = await Site.GetAsync("/film", "cp_lang=en");
+
+        Assert.Contains("<h1 class=\"films-heading\">Film in sala oggi, martedì 22 settembre</h1>", italian);
+        Assert.Contains("<h1 class=\"films-heading\">Films showing today, Tuesday, 22 September</h1>", english);
+        Assert.Contains("href=\"/film?giorno=2026-09-23\" aria-label=\"Wednesday, 23 September\"", english);
+    }
+
     [Fact]
     public async Task TheThemeOfTheDevice_CanBeChosen()
     {

@@ -28,10 +28,10 @@
   "prefs.english": "English",
 
   "footer.tagline": "Tutti i cinema d’Umbria in un posto",
-  "footer.artwork": "Locandine e schede dei film da",
+  "footer.artwork": "Locandine e schede dei film da TMDB.",
   "footer.updatedToday": "Orari aggiornati oggi alle {time}.",
   "footer.updatedOn": "Orari aggiornati il {date} alle {time}.",
-  "footer.disclaimer": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
+  "footer.disclaimer": "Questo sito usa le API di TMDB ma non è approvato né certificato da TMDB.",
 
   "page.titleFormat": "{page} — CinePosto",
   "page.films": "Film in sala",
@@ -323,7 +323,7 @@
   "privacy.colName": "Nome",
   "privacy.colPurpose": "A cosa serve",
   "privacy.colDuration": "Durata",
-  "privacy.langPurpose": "La lingua scelta.",
+  "privacy.langPurpose": "La lingua scelta. Finché non la scegli, il sito usa quella del browser, se è italiano o inglese.",
   "privacy.themePurpose": "Il tema: automatico, chiaro o scuro.",
   "privacy.cityPurpose": "La città scelta, da cui misuriamo le distanze.",
   "privacy.oneYear": "1 anno",

@@ -165,6 +165,8 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
         Followed = SitePreferences.ReadFollowed(Request);
         T = translations.For(Preferences.Language);
         Title = T["app.title"];
+        // The same address has another text for another visitor: a cache on the way must not mix them.
+        Response.Headers.Vary = "Accept-Language, Cookie";
         TimeProvider clock = HttpContext.RequestServices.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
         DrawnAt = RomeClock.InRome(clock.GetUtcNow()).Time;
         try
