@@ -8,7 +8,8 @@ namespace CinePosto.Web.Calendar;
 /// </summary>
 public static class GoogleCalendar
 {
-    private const string Base = "https://calendar.google.com/calendar/render";
+    // Allowed as a target of the form of the reminder in SecurityHeaders.ContentSecurityPolicy.
+    internal const string Base = "https://calendar.google.com/calendar/render";
 
     /// <summary>The address of <paramref name="calendarEvent"/>. Without an end the event ends when it starts.</summary>
     public static string TemplateUrl(CalendarEvent calendarEvent)

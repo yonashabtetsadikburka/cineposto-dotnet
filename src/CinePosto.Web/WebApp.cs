@@ -84,10 +84,12 @@ public static class WebApp
 
         app.UseExceptionHandler("/errore/500");
         app.UseStatusCodePagesWithReExecute("/errore/{0}");
+        string contentSecurityPolicy = SecurityHeaders.ContentSecurityPolicy(web.MapTileUrl);
         app.Use((context, next) =>
         {
             IHeaderDictionary headers = context.Response.Headers;
             headers.XContentTypeOptions = "nosniff";
+            SecurityHeaders.AddTo(headers, contentSecurityPolicy);
             // The map tiles of OpenStreetMap need a Referer: the origin of the site is enough.
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             if (!web.AllowIndexing)
