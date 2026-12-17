@@ -65,7 +65,7 @@
   .search-toggle,
   .menu-toggle,
   .menu-panel { display: none !important; }
-  .header-pref { display: contents !important; }
+  .header-pref { display: inline-flex !important; }
   .city-control { gap: 8px; max-width: 12em; padding: 0 14px 0 16px; }
   .city-control .city-pin { display: inline-block; }
 
@@ -80,6 +80,7 @@
   }
 
   .filters-panel { width: min(460px, calc(100vw - 32px)); }
+  .prefs-panel { width: 300px; padding: 18px; }
   .panel::backdrop { background: var(--scrim-none); }
   .panel:popover-open { animation: none; }
 

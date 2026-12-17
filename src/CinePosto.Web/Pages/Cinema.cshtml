@@ -32,18 +32,21 @@
   <script type="application/ld+json">@Html.Raw(Model.StructuredData)</script>
 }
 <div id="view" class="container cinema-page" data-date="@(Model.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))">
-  <nav class="crumbs" aria-label="@t["film.breadcrumb"]">
-    <a href="/cinema">@t["nav.cinema"]</a>
-    @if (Model.RegionUrl is string regionUrl)
-    {
-    <span aria-hidden="true">/</span><a href="@regionUrl">@cinema.Region</a>
-    }
-    @if (Model.CityUrl is string cityUrl)
-    {
-    <span aria-hidden="true">/</span><a href="@cityUrl">@cinema.City</a>
-    }
-    <span aria-hidden="true">/</span><span aria-current="page">@cinema.Name</span>
-  </nav>
+  @{
+      List<Crumb> steps = [new(t["nav.cinema"], "/cinema")];
+      if (Model.RegionUrl is string regionUrl)
+      {
+          steps.Add(new(cinema.Region!, regionUrl));
+      }
+
+      if (Model.CityUrl is string cityUrl)
+      {
+          steps.Add(new(cinema.City, cityUrl));
+      }
+
+      steps.Add(new(cinema.Name));
+  }
+  @await Html.PartialAsync("_Breadcrumbs", new Breadcrumbs(t["film.breadcrumb"], steps))
 
   <header class="cinema-page-head">
     <div class="cinema-block-id">

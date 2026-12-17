@@ -213,6 +213,7 @@ test('a new version deletes the caches of the old ones, and no others', async ()
 test('the theme is read from its own cookie only', () => {
   assert.equal(themeOfCookies('a=1; cp_theme=light; b=2'), 'light');
   assert.equal(themeOfCookies('cp_theme=dark'), 'dark');
+  assert.equal(themeOfCookies('cp_theme=auto; b=2'), 'auto');
   assert.equal(themeOfCookies('x_cp_theme=light; cp_theme=blue'), null);
   assert.equal(themeOfCookies(''), null);
 });

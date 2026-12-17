@@ -43,6 +43,16 @@ test('ink and muted text are readable on every surface, in both themes', () => {
   }
 });
 
+test('the theme of the device has every value of the light theme', () => {
+  const block = (selector) => {
+    const start = variables.indexOf(`${selector} {`);
+    assert.ok(start >= 0, `missing block ${selector}`);
+    return variables.slice(variables.indexOf('{', start) + 1, variables.indexOf('}', start)).split(';').map((line) => line.trim()).filter(Boolean);
+  };
+  assert.match(variables, /@media \(prefers-color-scheme: light\) \{\s*:root\[data-theme="auto"\]/);
+  assert.deepEqual(block(':root[data-theme="auto"]'), block(':root[data-theme="light"]'));
+});
+
 test('the text of a started ticket is readable where it is used', () => {
   // Tickets sit on the page and on the cinema blocks, never on --surf2.
   for (const surface of ['bg', 'surf']) assertReadable(dark, 'dark', 'past', surface);

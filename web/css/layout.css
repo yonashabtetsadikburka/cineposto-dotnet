@@ -65,10 +65,8 @@
   height: 26px;
 }
 
-.brand-logo-for-light,
-:root[data-theme="light"] .brand-logo-for-dark { display: none; }
-
-:root[data-theme="light"] .brand-logo-for-light { display: block; }
+.brand-logo-for-dark { display: var(--logo-for-dark); }
+.brand-logo-for-light { display: var(--logo-for-light); }
 
 .site-nav { display: none; }
 
@@ -188,7 +186,7 @@
 .site-header.is-search-open .search-toggle,
 .site-header.is-menu-open .menu-toggle { border-color: var(--line); }
 
-/* On phones language and theme are in the menu. */
+/* On phones theme and language are in the menu. */
 .header-pref { display: none !important; }
 
 .city-control {
@@ -210,15 +208,9 @@
 
 .city-control .city-chevron { flex: 0 0 auto; width: 16px; height: 16px; }
 
-.theme-control svg { width: 22px; height: 22px; }
+.prefs-control svg { width: 22px; height: 22px; }
 
-/* The icon says what the button does: the sun switches to light, the moon to dark. */
 /* "svg." matches the weight of the svg.icon rule of base.css, which would show both icons. */
-svg.theme-icon-moon,
-:root[data-theme="light"] svg.theme-icon-sun { display: none; }
-
-:root[data-theme="light"] svg.theme-icon-moon { display: inline-block; }
-
 svg.menu-icon-close,
 .site-header.is-menu-open svg.menu-icon-open { display: none; }
 
@@ -289,22 +281,9 @@ svg.menu-icon-close,
 }
 
 .menu-prefs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
-}
-
-.menu-pref {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  font-size: 15px;
-  font-weight: 700;
 }
 
 /* --- Footer --- */

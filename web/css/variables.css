@@ -39,6 +39,10 @@
   --logo-light: #FFFFFF;
   --logo-dark: #0C0B0B;
 
+  /* Which of the two drawings of our own logo is shown. */
+  --logo-for-dark: block;
+  --logo-for-light: none;
+
   /* The hero is dark in both themes. */
   --hero-bg: #0C0B0B;
   --hero-ink: #F3EEE7;
@@ -89,4 +93,30 @@
   --past-line: #DDD5CA;
   --gold: #7A5500;
   --focus: #151212;
+
+  --logo-for-dark: none;
+  --logo-for-light: block;
+}
+
+/* "Auto" on a device that asks for light: the same values as above (web/tests/theme.test.mjs compares them). */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    color-scheme: light;
+
+    --bg: #F6F3EE;
+    --surf: #FFFFFF;
+    --surf2: #EFEAE2;
+    --line: #DDD5CA;
+    --ink: #151212;
+    --muted: #5E5750;
+    --redline: #D81E25;
+    --onred: #151212;
+    --past: #6E675F;
+    --past-line: #DDD5CA;
+    --gold: #7A5500;
+    --focus: #151212;
+
+    --logo-for-dark: none;
+    --logo-for-light: block;
+  }
 }

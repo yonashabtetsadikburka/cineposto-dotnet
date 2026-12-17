@@ -461,6 +461,47 @@ a.result-title {
 .panel .panel-head h2 { margin: 0; font-size: 20px; line-height: 1.2; }
 .panel-close { margin-right: -10px; border-color: transparent; }
 
+/* --- Preferences (Pages/Shared/_Preferences.cshtml): theme and language, in the header and in the menu of phones --- */
+.prefs-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.prefs-label {
+  margin: 14px 0 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+}
+
+.segments button {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.segments button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 /* A group of choices drawn as chips: radio buttons or check boxes, which keep the keyboard and the names of the browser. */
 .choice-group {
   display: flex;

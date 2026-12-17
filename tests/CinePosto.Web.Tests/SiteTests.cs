@@ -22,7 +22,11 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     [InlineData("/film", "films", "Film")]
     [InlineData("/cinema", "cinemas", "Cinema")]
     [InlineData("/cinema?vista=mappa", "map", "Cinema")]
+    [InlineData("/film/nebbia-sul-lago", "film", "Film")]
+    [InlineData("/cinema/umbria/perugia", "cinemas", "Cinema")]
+    [InlineData("/cinema/uci-perugia", "cinema", "Cinema")]
     [InlineData("/cerca?q=nebbia", "search", null)]
+    [InlineData("/come-funziona", "info", null)]
     public async Task EveryAddress_IsAPageOfItsOwn(string path, string page, string? currentMenuEntry)
     {
         (HttpStatusCode status, string body, _) = await Site.GetAsync(path);
@@ -30,10 +34,15 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains($"data-page=\"{page}\"", body);
         Assert.Contains("<html lang=\"it\" data-theme=\"dark\">", body);
-        string menu = body[body.IndexOf("<nav class=\"site-nav\"", StringComparison.Ordinal)..];
-        menu = menu[..menu.IndexOf("</nav>", StringComparison.Ordinal)];
-        string[] current = [.. CurrentMenuEntries().Matches(menu).Select(m => m.Groups[1].Value)];
-        Assert.Equal(currentMenuEntry is null ? [] : [currentMenuEntry], current);
+        // The header, and the menu of phones.
+        foreach (string name in new[] { "site-nav", "menu-nav" })
+        {
+            string menu = body[body.IndexOf($"<nav class=\"{name}\"", StringComparison.Ordinal)..];
+            menu = menu[..menu.IndexOf("</nav>", StringComparison.Ordinal)];
+            string[] current = [.. CurrentMenuEntries().Matches(menu).Select(m => m.Groups[1].Value)];
+            Assert.Equal(currentMenuEntry is null ? [] : [currentMenuEntry], current);
+            Assert.Contains("<a href=\"/film\"", menu);
+        }
     }
 
     [Fact]
@@ -470,6 +479,54 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Fact]
+    public async Task ThemeAndLanguage_AreInTheHeaderAndInTheMenu_WithTheChosenOnesPressed()
+    {
+        (_, string body, _) = await Site.GetAsync("/film", "cp_theme=light; cp_lang=en");
+
+        Assert.Contains("popovertarget=\"prefsPanel\" aria-expanded=\"false\" aria-controls=\"prefsPanel\" aria-label=\"Preferences: theme and language\"", body);
+        string panel = body[body.IndexOf("id=\"prefsPanel\"", StringComparison.Ordinal)..body.IndexOf("id=\"menuToggle\"", StringComparison.Ordinal)];
+        string menu = body[body.IndexOf("class=\"menu-prefs\"", StringComparison.Ordinal)..body.IndexOf("</header>", StringComparison.Ordinal)];
+        string[] expected = ["tema=auto:false:Auto", "tema=light:true:Light", "tema=dark:false:Dark", "lingua=it:false:Italiano", "lingua=en:true:English"];
+        Assert.Equal(expected, Choices(panel));
+        Assert.Equal(expected, Choices(menu));
+        Assert.Contains("<input type=\"hidden\" name=\"ritorno\" value=\"/film\" />", panel);
+
+        static IEnumerable<string> Choices(string part) =>
+            Segments().Matches(part).Select(m => $"{m.Groups[1].Value}={m.Groups[2].Value}:{m.Groups[3].Value}:{m.Groups[4].Value}");
+    }
+
+    [Fact]
+    public async Task TheThemeOfTheDevice_CanBeChosen()
+    {
+        HttpResponseMessage response = await PostPreferencesAsync(("tema", "auto"), ("ritorno", "/"));
+        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
+        Assert.Equal("cp_theme=auto", cookie);
+
+        (_, string body, _) = await Site.GetAsync("/", cookie);
+        Assert.Contains("<html lang=\"it\" data-theme=\"auto\">", body);
+        Assert.Contains($"<meta name=\"theme-color\" media=\"(prefers-color-scheme: light)\" content=\"{SiteManifest.PageColor("light")}\" />", body);
+        Assert.Contains($"<meta name=\"theme-color\" media=\"(prefers-color-scheme: dark)\" content=\"{SiteManifest.PageColor("dark")}\" />", body);
+    }
+
+    [Theory]
+    [InlineData("/film/nebbia-sul-lago", "/ > /film > Nebbia sul Lago")]
+    [InlineData("/cinema/umbria/perugia/perugia", "/cinema?raggio=tutti > /cinema/umbria > /cinema/umbria/perugia > Perugia")]
+    [InlineData("/cinema/uci-perugia", "/cinema > /cinema/umbria > /cinema/umbria/perugia/perugia > UCI Cinemas Perugia")]
+    public async Task TheBreadcrumbs_EndWithThePage_AndTheirArrowsAreNotRead(string path, string expected)
+    {
+        (_, string body, _) = await Site.GetAsync(path);
+        string crumbs = body[body.IndexOf("<nav class=\"crumbs\"", StringComparison.Ordinal)..];
+        crumbs = crumbs[..crumbs.IndexOf("</nav>", StringComparison.Ordinal)];
+
+        string[] steps = expected.Split(" > ");
+        Assert.Equal(steps, CrumbSteps().Matches(crumbs).Select(m => m.Groups[1].Value + m.Groups[2].Value));
+        Assert.Equal(steps.Length - 1, crumbs.Split("<svg class=\"icon crumb-arrow\"").Length - 1);
+        Assert.Equal(steps.Length - 1, crumbs.Split("aria-hidden=\"true\"").Length - 1);
+        Assert.Contains($"<span aria-current=\"page\">{steps[^1]}</span>", crumbs);
+        Assert.DoesNotContain(">/<", crumbs);
+    }
+
+    [Fact]
     public async Task AnUnknownValue_IsIgnored()
     {
         HttpResponseMessage response = await PostPreferencesAsync(("lingua", "fr"), ("tema", "blue"), ("ritorno", "/"));
@@ -492,6 +549,12 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         using FormUrlEncodedContent form = new(fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)));
         return await Site.Client.PostAsync("/preferenze", form);
     }
+
+    [GeneratedRegex("<button type=\"submit\" name=\"(tema|lingua)\" value=\"([a-z]+)\" aria-pressed=\"(true|false)\"(?: lang=\"[a-z]+\")?>([^<]+)</button>")]
+    private static partial Regex Segments();
+
+    [GeneratedRegex("<a href=\"([^\"]+)\">|<span aria-current=\"page\">([^<]+)</span>")]
+    private static partial Regex CrumbSteps();
 
     [GeneratedRegex("name=\"raggio\" value=\"([^\"]+)\"")]
     private static partial Regex RadiusValues();

@@ -137,27 +137,27 @@ bindFilters();
 bindSideFilters();
 
 // ---- Theme: switched without reloading; the same cookie as the form, so the server draws the next page in it. ----
+// "auto" follows the device: the styles do it (web/css/variables.css), here only the browser bar is kept in step.
+const THEMES = ['auto', 'light', 'dark'];
+
 function paintTheme() {
-  const light = document.documentElement.dataset.theme === 'light';
-  const label = t(light ? 'topbar.themeToDark' : 'topbar.themeToLight');
-  for (const button of document.querySelectorAll('.theme-form button')) {
-    button.value = light ? 'dark' : 'light';
-    if (button.classList.contains('menu-pref')) button.textContent = label;
-    else button.setAttribute('aria-label', label);
-  }
+  const { theme } = document.documentElement.dataset;
+  for (const button of document.querySelectorAll('.theme-form button')) button.setAttribute('aria-pressed', String(button.value === theme));
   // The browser UI (mobile address bar) takes the color of the page.
   const pageColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  if (pageColor) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor);
+  if (pageColor) for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', pageColor);
 }
 for (const form of document.querySelectorAll('.theme-form')) {
   form.addEventListener('submit', (e) => {
+    const next = e.submitter?.value;
+    if (!THEMES.includes(next)) return;
     e.preventDefault();
-    const next = e.submitter?.value === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
     paintTheme();
   });
 }
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', paintTheme);
 
 // ---- Search box in the header: films and cinemas ----
 const liveInput = document.getElementById('liveQ');
