@@ -83,6 +83,12 @@ dotnet test
 node --test "web/tests/*.test.mjs"    # frontend unit tests
 ```
 
+Each project has a `packages.lock.json` with the exact version and hash of
+every package it uses, direct and transitive. CI and the Docker images restore
+with `--locked-mode`, so they fail if a package changes without its lock file.
+After changing a `PackageReference`, run `dotnet restore` and commit the lock
+files that changed with it.
+
 To run without Docker, start the API, then the web app with the address of
 the API and the absolute path of the `web` folder (`dotnet run` starts in the
 project folder, so a relative path is not found):
