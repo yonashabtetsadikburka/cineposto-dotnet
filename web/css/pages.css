@@ -731,6 +731,7 @@
 }
 
 .crumbs [aria-current] { color: var(--ink); }
+.crumb-arrow { flex: none; width: 14px; height: 14px; }
 
 .film-layout {
   display: flex;

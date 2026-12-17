@@ -13,7 +13,7 @@ public static class SiteManifest
 
     /// <summary>
     /// The color of the page in a theme (<c>--bg</c> of <c>web/css/variables.css</c>), for the parts of the browser and
-    /// of the system that cannot read the styles.
+    /// of the system that cannot read the styles. The theme of the device is not known here: it gives the dark one.
     /// </summary>
     public static string PageColor(string theme) => theme == SitePreferences.Light ? "#F6F3EE" : "#0C0B0B";
 

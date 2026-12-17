@@ -14,7 +14,7 @@ export function reloadWhenOnline() {
   if (document.body.dataset.page === 'offline') window.addEventListener('online', () => location.reload(), { once: true });
 }
 
-/** The theme in the cookies ("dark" or "light"), or null when none was chosen. */
+/** The theme in the cookies ("dark", "light" or "auto"), or null when none was chosen. */
 export function themeOfCookies(cookies) {
-  return /(?:^|;\s*)cp_theme=(dark|light)(?:;|$)/.exec(cookies || '')?.[1] ?? null;
+  return /(?:^|;\s*)cp_theme=(dark|light|auto)(?:;|$)/.exec(cookies || '')?.[1] ?? null;
 }

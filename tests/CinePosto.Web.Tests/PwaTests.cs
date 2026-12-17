@@ -63,7 +63,8 @@ public sealed partial class PwaTests : IAsyncLifetime
     {
         string css = File.ReadAllText(Path.Combine(TestSite.WebRoot(), "css", "variables.css"));
 
-        Assert.Equal([SiteManifest.PageColor("dark"), SiteManifest.PageColor("light")], PageColors().Matches(css).Select(m => m.Groups[1].Value));
+        // The light colors are written twice: for the light theme, and for the theme of the device.
+        Assert.Equal([SiteManifest.PageColor("dark"), SiteManifest.PageColor("light"), SiteManifest.PageColor("light")], PageColors().Matches(css).Select(m => m.Groups[1].Value));
     }
 
     [Fact]

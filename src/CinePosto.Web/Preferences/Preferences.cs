@@ -15,7 +15,7 @@ namespace CinePosto.Web.Preferences;
 /// deleted at the next choice.
 /// </remarks>
 /// <param name="Language">One of the languages of the site.</param>
-/// <param name="Theme"><see cref="Dark"/> or <see cref="Light"/>.</param>
+/// <param name="Theme"><see cref="Dark"/>, <see cref="Light"/> or <see cref="Auto"/>.</param>
 /// <param name="City">The chosen city, or empty.</param>
 /// <param name="Radius">The chosen radius of <see cref="SiteArea"/>, or null when the visitor has not chosen one.</param>
 public sealed record SitePreferences(string Language, string Theme, string City, int? Radius = null)
@@ -39,6 +39,9 @@ public sealed record SitePreferences(string Language, string Theme, string City,
     public const string Dark = "dark";
     public const string Light = "light";
 
+    /// <summary>The theme of the device (<c>prefers-color-scheme</c>): the styles choose, so the server does not need to know it.</summary>
+    public const string Auto = "auto";
+
     /// <summary>Longest city name accepted. Real ones are far shorter.</summary>
     public const int MaxCityLength = 100;
 
@@ -53,7 +56,7 @@ public sealed record SitePreferences(string Language, string Theme, string City,
         string city = request.Cookies[CityCookie] ?? string.Empty;
         return new SitePreferences(
             Translations.Languages.Contains(language) ? language! : Translations.DefaultLanguage,
-            theme == Light ? Light : Dark,
+            theme is Light or Auto ? theme : Dark,
             IsValidCity(city) ? city : string.Empty,
             SiteArea.ParseRadius(request.Cookies[RadiusCookie]));
     }
@@ -120,7 +123,7 @@ public sealed record SitePreferences(string Language, string Theme, string City,
         }
 
         string theme = form["tema"].ToString();
-        if (theme is Dark or Light)
+        if (theme is Dark or Light or Auto)
         {
             // Readable by the script, which switches the theme without reloading the page.
             Append(context, ThemeCookie, theme, httpOnly: false);

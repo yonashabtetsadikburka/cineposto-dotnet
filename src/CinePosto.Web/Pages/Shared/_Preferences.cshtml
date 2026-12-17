@@ -1,0 +1,36 @@
+@* Theme and language: two rows of buttons, in the panel of the header and in the menu of phones. Each row is a form sent
+   to /preferenze, so it works without scripts; with them /js/app.js changes the theme without loading the page again. *@
+@model SitePageModel
+@using CinePosto.Web.Preferences
+@{
+    var t = Model.T;
+
+    void Segment(string field, string value, string text, bool on, string? language = null)
+    {
+        <button type="submit" name="@field" value="@value" aria-pressed="@(on ? "true" : "false")" lang="@language">@text</button>
+    }
+
+    void Theme(string value, string text) => Segment("tema", value, text, Model.Preferences.Theme == value);
+    void Language(string value, string text) => Segment("lingua", value, text, Model.Preferences.Language == value, value);
+}
+<form class="pref-form theme-form" method="post" action="/preferenze" role="group" aria-label="@t["prefs.theme"]">
+  <input type="hidden" name="ritorno" value="@Model.ReturnUrl" />
+  <p class="prefs-label" aria-hidden="true">@t["prefs.theme"]</p>
+  <div class="segments">
+    @{
+        Theme(SitePreferences.Auto, t["prefs.themeAuto"]);
+        Theme(SitePreferences.Light, t["prefs.themeLight"]);
+        Theme(SitePreferences.Dark, t["prefs.themeDark"]);
+    }
+  </div>
+</form>
+<form class="pref-form" method="post" action="/preferenze" role="group" aria-label="@t["prefs.language"]">
+  <input type="hidden" name="ritorno" value="@Model.ReturnUrl" />
+  <p class="prefs-label" aria-hidden="true">@t["prefs.language"]</p>
+  <div class="segments">
+    @{
+        Language("it", t["prefs.italian"]);
+        Language("en", t["prefs.english"]);
+    }
+  </div>
+</form>

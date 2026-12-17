@@ -39,9 +39,7 @@
   <script type="application/ld+json">@Html.Raw(Model.StructuredData)</script>
 }
 <div id="view" class="container film-page" data-date="@(shows.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))">
-  <nav class="crumbs" aria-label="@t["film.breadcrumb"]">
-    <a href="/">@t["film.crumbHome"]</a><span aria-hidden="true">/</span><a href="/film">@t["nav.films"]</a><span aria-hidden="true">/</span><span aria-current="page">@film.Title</span>
-  </nav>
+  @await Html.PartialAsync("_Breadcrumbs", new Breadcrumbs(t["film.breadcrumb"], [new(t["film.crumbHome"], "/"), new(t["nav.films"], "/film"), new(film.Title)]))
 
   <div class="film-layout">
     <!-- From 960px the poster stays in view while the showtimes scroll. -->

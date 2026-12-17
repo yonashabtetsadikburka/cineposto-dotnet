@@ -1,9 +1,8 @@
+@using CinePosto.Web.Preferences
 @{
     // Every page model derives from SitePageModel: it carries the preferences, the texts and the head of the document.
     var site = (SitePageModel)ViewContext.ViewData.Model!;
     var t = site.T;
-    bool light = site.Preferences.Theme == CinePosto.Web.Preferences.SitePreferences.Light;
-    string otherLanguage = site.Preferences.Language == "it" ? "en" : "it";
     string? Current(string section) => site.Section == section ? "page" : null;
 }
 <!DOCTYPE html>
@@ -27,7 +26,15 @@
   <!-- With the cookies: the manifest is in the language of the visitor. -->
   <link rel="manifest" href="@CinePosto.Web.SiteManifest.Path" crossorigin="use-credentials" />
   <!-- The color of the browser bar: /js/app.js keeps it in step when the theme changes. -->
+  @if (site.Preferences.Theme == SitePreferences.Auto)
+  {
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="@CinePosto.Web.SiteManifest.PageColor(SitePreferences.Light)" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="@CinePosto.Web.SiteManifest.PageColor(SitePreferences.Dark)" />
+  }
+  else
+  {
   <meta name="theme-color" content="@CinePosto.Web.SiteManifest.PageColor(site.Preferences.Theme)" />
+  }
   <!-- Fonts are served by the app itself: the browser never asks a font service for them. -->
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/css/variables.css" />
@@ -74,20 +81,14 @@
 
         @await Html.PartialAsync("_AreaPanel", site)
 
-        <form class="pref-form header-pref" method="post" action="/preferenze">
-          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
-          <button type="submit" class="control lang-control" name="lingua" value="@otherLanguage" aria-label="@t["topbar.languageLabel"]">
-            <span aria-hidden="true">@t["topbar.languageCode"]</span>
-          </button>
-        </form>
-
-        <form class="pref-form header-pref theme-form" method="post" action="/preferenze">
-          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
-          <button type="submit" class="control theme-control" name="tema" value="@(light ? "dark" : "light")" aria-label="@t[light ? "topbar.themeToDark" : "topbar.themeToLight"]">
-            <svg class="icon theme-icon-sun" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
-            <svg class="icon theme-icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0012 21.75a9.753 9.753 0 009.752-6.748z"/></svg>
-          </button>
-        </form>
+        <!-- One button for theme and language. On phones they are in the menu. -->
+        <button type="button" class="control header-pref prefs-control" id="prefsButton" popovertarget="prefsPanel" aria-expanded="false" aria-controls="prefsPanel" aria-label="@t["prefs.button"]">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-width="2"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></svg>
+        </button>
+        <div class="panel prefs-panel" id="prefsPanel" popover role="dialog" aria-labelledby="prefsTitle" tabindex="-1" autofocus>
+          <h2 class="prefs-title" id="prefsTitle">@t["prefs.title"]</h2>
+          @await Html.PartialAsync("_Preferences", site)
+        </div>
 
         <button type="button" class="control menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteMenu" aria-label="@t["topbar.menu"]">
           <svg class="icon menu-icon-open" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -96,22 +97,16 @@
       </div>
     </div>
 
-    <!-- The menu of phones, below 720px: the pages, then language and theme. -->
+    <!-- The menu of phones, below 720px: the pages, then theme and language. -->
     <div class="menu-panel" id="siteMenu" hidden>
       <nav class="menu-nav" aria-label="@t["topbar.menu"]">
         <a href="/" aria-current="@Current("home")">@t["nav.home"]</a>
         <a href="/film" aria-current="@Current("films")">@t["nav.films"]</a>
         <a href="/cinema" aria-current="@Current("cinema")">@t["nav.cinema"]</a>
       </nav>
-      <div class="menu-prefs">
-        <form class="pref-form" method="post" action="/preferenze">
-          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
-          <button type="submit" class="menu-pref" name="lingua" value="@otherLanguage">@t["topbar.languageLabel"]</button>
-        </form>
-        <form class="pref-form theme-form" method="post" action="/preferenze">
-          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
-          <button type="submit" class="menu-pref theme-control" name="tema" value="@(light ? "dark" : "light")">@t[light ? "topbar.themeToDark" : "topbar.themeToLight"]</button>
-        </form>
+      <div class="menu-prefs" role="group" aria-labelledby="menuPrefsTitle">
+        <p class="prefs-title" id="menuPrefsTitle">@t["prefs.title"]</p>
+        @await Html.PartialAsync("_Preferences", site)
       </div>
     </div>
     @if (!site.HasChosenArea && site.City.Length > 0)
