@@ -30,6 +30,14 @@ test('a pin shows the logo of its chain, else the initials, in a round with a ta
     '<span class="map-pin-body" aria-hidden="true"><span class="map-pin-disc chain-independent">PM</span><span class="map-pin-tail"></span></span>');
 });
 
+test('a cinema logo keeps the ground it was drawn for, and nothing else becomes a class', () => {
+  assert.equal(
+    pinHtml({ chain: 'independent', logo: '/assets/cinemas/cinema-zenith.png', plate: 'dark', monogram: '' }),
+    '<span class="map-pin-body" aria-hidden="true"><span class="map-pin-disc chain-independent"><img src="/assets/cinemas/cinema-zenith.png" alt="" class="logo-on-dark" width="44" height="44" /></span><span class="map-pin-tail"></span></span>');
+  assert.match(pinHtml({ logo: '/a.png', plate: 'light' }), /class="logo-on-light"/);
+  assert.doesNotMatch(pinHtml({ logo: '/a.png', plate: '" onload="x' }), /onload|logo-on-/);
+});
+
 test('only the large chains get their color, and the text of a pin is escaped', () => {
   assert.match(pinHtml({ chain: 'cinegatti', monogram: 'M' }), /chain-independent/);
   assert.match(pinHtml({ chain: undefined, monogram: 'A<B' }), />A&lt;B</);

@@ -276,3 +276,18 @@ How: the public pages below were read with a web fetch tool, and the HTML of the
 - The other conditions stay: a User-Agent that identifies the project, a pause between requests, the first refused request ends the run for that venue, no bypass of anti-bot protections, synthetic fixtures in tests.
 - The authorizations can still be asked; an answer is recorded here.
 - Zenith, PostModernissimo, Politeama Lucioli and Cinema Esperia are not part of this decision.
+
+**Owner decision (2026-12-17): cinema logos.** The owner asked for the logo of every cinema in its round on the lists, the pages and the map. The logos were saved on 2026-12-17 in `web/assets/cinemas/` as published by the cinemas, unchanged, and are served by the site; each one is shown on a fixed ground (white for a dark logo, black for a light one) so that it stays visible in both themes. The icon or symbol of a cinema is used where it has one, because a whole logo with its name is not readable in a round of 48 pixels. A logo names the cinema it belongs to, next to its name. Sources:
+
+| Cinema | File | Source |
+|---|---|---|
+| Multiplex Politeama Clarici, Multisala Supercinema Clarici | `clarici.png` | <https://www.cinemaclarici.it/apple-touch-icon.png> |
+| Cinema Zenith | `cinema-zenith.png` | <https://cinemazenith.it/wp-content/uploads/2025/10/Ico_ZEN.png> |
+| PostModernissimo | `postmodernissimo.svg` | <https://www.postmodernissimo.com/assets/brands/postmodernissimo.svg> |
+| Cinema Metropolis | `cinema-metropolis.png` | <https://www.cinemametropolis.it/wp-content/themes/postmetro/favicons/apple-touch-icon-152x152.png> |
+| Cinema Esperia | `cinema-esperia.png` | <https://www.cinemaesperiabastia.it/wp-content/themes/esperia/favicons/apple-touch-icon-144x144.png> |
+| Cinema Astra (Gubbio) | `cinema-astra-gubbio.png` | <https://www.cinemaastra.com/wp-content/uploads/2024/03/cropped-Logo-nero-png.png> |
+| Cinema Sala Frau | `cinema-sala-frau.png` | <https://cinemasalafrau.it/wp-content/uploads/2022/02/logo-sala-frau.png> |
+| Nuovo Cinema Castello | `nuovo-cinema-castello.svg` | <https://www.nuovocinemacastello.it/wp-content/uploads/2025/12/NCC_logo-1.svg> |
+
+The other cinemas keep their initials: Cinéma Sala Pegasus and Cityplex Politeama Lucioli (their logos are long names, not readable in the round), Multisala Corso (its website shows only the logo of the CineTuscia Village group), Cinema al Ridotto and Nuovo Cinema Caporali (only a social image), Cinema Sala Ed Lewis, Cinema Mario Monicelli, Cinema Teatro Concordia, Cinema Nido dell'Aquila, Cinema Teatro Astra San Giustino, Don Bosco and the Cinegatti cinemas. UCI and The Space keep their chain logo. The logos are marks of the cinemas: for Zenith, PostModernissimo and Cinema Esperia their use is part of the review of the conditions "personal use only" before the publication, and a cinema that asks gets its initials back.

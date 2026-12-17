@@ -277,14 +277,6 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>"22/09/2026".</summary>
     public string FullDate(DateOnly day) => RomeClock.FullDate(day, Culture);
 
-    /// <summary>The address of the logo of a chain, or null: then the cinema gets a monogram.</summary>
-    public static string? ChainLogo(string? chain) => chain switch
-    {
-        "uci" => "/assets/uci.png",
-        "the-space" => "/assets/the-space.jpg",
-        _ => null,
-    };
-
     /// <summary>Up to two initials of the name ("Multiplex Politeama Clarici": "MP").</summary>
     public static string Monogram(string name) => string.Concat(name
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)

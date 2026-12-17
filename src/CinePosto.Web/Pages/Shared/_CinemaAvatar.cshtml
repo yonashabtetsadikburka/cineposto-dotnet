@@ -1,10 +1,10 @@
 @using CinePosto.Web.Catalog
 @model CinemaInfo
-@{ string? logo = IndexModel.ChainLogo(Model.Chain); }
+@{ CinemaLogo? logo = CinemaLogos.Of(Model.Slug, Model.Chain); }
 <span class="cinema-avatar chain-@(Model.Chain ?? "independent")" aria-hidden="true">
   @if (logo is not null)
   {
-  <img src="@logo" alt="" width="48" height="48" loading="lazy" />
+  <img src="@logo.Path" alt="" width="48" height="48" loading="lazy" class="@(logo.Plate is null ? null : "logo-on-" + logo.Plate)" />
   }
   else
   {
