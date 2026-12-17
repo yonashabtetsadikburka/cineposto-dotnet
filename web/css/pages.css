@@ -501,6 +501,21 @@
   object-fit: contain;
 }
 
+/* A logo keeps the ground it was drawn for, with a margin so that the round does not cut it. */
+.cinema-avatar img.logo-on-light,
+#map .map-pin-disc img.logo-on-light {
+  box-sizing: border-box;
+  padding: 5px;
+  background: var(--logo-light);
+}
+
+.cinema-avatar img.logo-on-dark,
+#map .map-pin-disc img.logo-on-dark {
+  box-sizing: border-box;
+  padding: 5px;
+  background: var(--logo-dark);
+}
+
 .cinema-avatar.chain-uci { border-color: var(--chain-uci); background: var(--chain-uci); color: var(--onchain); }
 .cinema-avatar.chain-the-space { border-color: var(--chain-thespace); background: var(--chain-thespace); color: var(--onchain); }
 

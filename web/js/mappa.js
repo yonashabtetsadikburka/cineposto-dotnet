@@ -19,12 +19,14 @@ const PIN_TIP = [22, 54];
 const CHAINS = new Set(['uci', 'the-space']);
 
 /**
- * The inside of the pin of a cinema: the logo of its chain, else its initials, in a round with a tail. A chain keeps its
- * color; the others stay neutral. The name is said by the pin itself (aria-label), so all of this is hidden.
+ * The inside of the pin of a cinema: its logo on the ground it was drawn for, else its initials, in a round with a tail.
+ * A chain keeps its color; the others stay neutral. The name is said by the pin itself (aria-label), so all of this is
+ * hidden.
  */
-export function pinHtml({ chain, logo, monogram }) {
+export function pinHtml({ chain, logo, plate, monogram }) {
   const kind = CHAINS.has(chain) ? chain : 'independent';
-  const face = logo ? `<img src="${esc(logo)}" alt="" width="44" height="44" />` : esc(monogram || '');
+  const ground = plate === 'light' || plate === 'dark' ? ` class="logo-on-${plate}"` : '';
+  const face = logo ? `<img src="${esc(logo)}" alt=""${ground} width="44" height="44" />` : esc(monogram || '');
   return `<span class="map-pin-body" aria-hidden="true"><span class="map-pin-disc chain-${kind}">${face}</span><span class="map-pin-tail"></span></span>`;
 }
 
@@ -32,7 +34,9 @@ export function pinHtml({ chain, logo, monogram }) {
 function pinFace(row) {
   const avatar = row.querySelector('.cinema-avatar');
   const chain = [...(avatar?.classList || [])].find((name) => name.startsWith('chain-'))?.slice('chain-'.length);
-  return { chain, logo: avatar?.querySelector('img')?.getAttribute('src'), monogram: avatar?.textContent.trim() };
+  const img = avatar?.querySelector('img');
+  const plate = [...(img?.classList || [])].find((name) => name.startsWith('logo-on-'))?.slice('logo-on-'.length);
+  return { chain, logo: img?.getAttribute('src'), plate, monogram: avatar?.textContent.trim() };
 }
 
 /** The numbers of a list such as "12.1,42.9,12.7,43.3", or null when there are not exactly `count` of them. */
