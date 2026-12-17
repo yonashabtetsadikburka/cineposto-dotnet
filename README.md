@@ -188,6 +188,14 @@ is deployed to Azure. You need Docker with the Compose plugin
    only once the site is served over HTTPS. A page that needs another source
    needs it added there.
 
+   Each address (IP) may ask a limited number of requests
+   (`src/CinePosto.Web/RequestLimits.cs`): 60 pages at once, then one a second,
+   with separate buckets for the suggestions of the search and the map, for the
+   images of the films and for the form of the preferences. Past the limit the
+   site answers 429 with `Retry-After` and a page "Troppe richieste". Static files
+   and `/health` are not counted. Bodies are at most 16 KB.
+   `CINEPOSTO_PAGE_REQUESTS_PER_MINUTE` changes the limits.
+
    The position of each cinema is stored in the catalog, and the searches use
    only that. No geocoding service is called. If a new cinema ever needs one,
    use a script that runs once, under the
@@ -388,6 +396,10 @@ This section describes the plan. None of it is implemented yet.
 - **Two apps.** The web app is the only public one. The API is reached by the
   web app over the internal network, and its admin endpoint is never public.
   See ADR 0004.
+- **Address of the visitor.** Behind the proxy of the platform the site sees
+  the address of the proxy, so every visitor would share one bucket of the
+  request limits. The address forwarded by the proxy must be read before the
+  site is published.
 - **Network.** The platform terminates HTTPS and uses `/health` of each app as
   the health probe. `WEB_PORT` and `API_ADMIN_PORT` only change the ports
   published on your machine.

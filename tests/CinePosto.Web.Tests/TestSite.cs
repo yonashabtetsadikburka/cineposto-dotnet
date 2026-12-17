@@ -75,6 +75,8 @@ public sealed class TestSite : IAsyncDisposable
             ["CINEPOSTO_API_BASE_URL"] = apiUrl,
             ["WEB_ROOT"] = WebRoot(),
             ["urls"] = "http://127.0.0.1:0",
+            // The tests ask many pages from one address: the limits are tested on their own (RequestLimitsTests).
+            ["CINEPOSTO_PAGE_REQUESTS_PER_MINUTE"] = "1000000",
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.AspNetCore"] = "Error",
         };

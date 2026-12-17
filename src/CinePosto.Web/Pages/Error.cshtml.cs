@@ -35,6 +35,7 @@ public sealed class ErrorModel(CatalogClient catalog, Translations translations,
         {
             StatusCodes.Status404NotFound => ("page.notFound", "page.notFoundText"),
             StatusCodes.Status503ServiceUnavailable => ("page.unavailable", "page.unavailableText"),
+            StatusCodes.Status429TooManyRequests => ("page.tooMany", "page.tooManyText"),
             _ => ("error.title", "error.unexpected"),
         };
         Heading = T[heading];

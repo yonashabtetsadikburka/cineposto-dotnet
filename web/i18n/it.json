@@ -43,6 +43,8 @@
   "page.notFoundText": "Questo indirizzo non porta a nessuna pagina: forse il film non è più in programmazione.",
   "page.unavailable": "Programmazione non disponibile",
   "page.unavailableText": "In questo momento non riusciamo a leggere la programmazione. Riprova tra poco.",
+  "page.tooMany": "Troppe richieste",
+  "page.tooManyText": "Sono arrivate molte richieste in poco tempo da questa connessione. Riprova tra un minuto.",
 
   "cinemas.view": "Vista",
   "cinemas.viewList": "Elenco",
