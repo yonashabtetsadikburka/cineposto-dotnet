@@ -353,9 +353,9 @@
   font-size: 15px;
 }
 
-/* The zone under the title, the chips and their count. */
+/* The zone under the title, the filters and their count. */
 .section-sub { margin: 6px 0 16px; color: var(--muted); font-size: 17px; }
-.section-films .chips { margin: 0 -8px 4px; }
+.section-films .filter-bar { margin-bottom: 12px; }
 .films-count { margin: 0; font-weight: 700; }
 .section-films .legend { margin-top: 4px; }
 .section-more { margin: 28px 0 0; }
@@ -678,8 +678,6 @@
 
 .films-days { margin-bottom: 8px; }
 
-.films-toolbar .btn { min-height: 44px; }
-
 .films-grid {
   margin: 0;
   padding: 0;
@@ -699,43 +697,10 @@
 
 .result-title,
 .result-meta { display: block; }
-.films-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  margin-top: 24px;
-  margin-bottom: 16px;
-}
-
-.films-count {
-  margin-right: auto;
+/* The count of the page of the films, under its filters. */
+.films-page .films-count {
+  margin: 20px 0 16px;
   font-size: 20px;
-  font-weight: 700;
-}
-
-/* A long name of a genre or a cinema must not widen the page: the menus share the row and cut their text. */
-.films-toolbar label {
-  flex: 1 1 150px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.films-toolbar select {
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: var(--surf);
-  color: var(--ink);
-  font-size: 16px;
 }
 
 .films-grid {
@@ -1085,6 +1050,7 @@
 }
 
 .film-days { padding: 2px 8px 14px; }
+.film-page .filter-bar { margin: 4px 0 22px; }
 
 .filters {
   display: flex;
@@ -1105,20 +1071,6 @@
   color: var(--muted);
   font-weight: 700;
 }
-
-/* The film page: the filters on one row, the groups apart by a thin line, the order at the end. */
-.film-filters {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.film-filters .filter-row { gap: 8px; }
-
-.film-filters .sort-form { margin-left: auto; }
-
-.sort-button { display: inline-flex; align-items: center; gap: 8px; }
 
 .showtimes-summary {
   display: flex;
@@ -1299,7 +1251,7 @@ span.film-ticket { cursor: default; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 14px;
+  gap: 12px 8px;
 }
 
 .cinemas-search {
@@ -1317,27 +1269,20 @@ span.film-ticket { cursor: default; }
 }
 
 .cinemas-tools .btn { min-height: 48px; font-size: 16px; }
-/* On phones the switch takes its own line and the filters scroll sideways, so the first cinema is not far down. */
-.cinemas-tools .view-switch { flex: 1 0 100%; }
-.cinemas-tools .view-switch a { flex: 1; justify-content: center; }
+/* On phones the search has its own line, then the button of the filters and the switch share one; the filters that are
+   on are always under them. */
+.cinemas-tools .cinemas-search { flex-basis: 100%; }
+.cinemas-tools .cinemas-panel,
+.cinemas-tools .filter-bar { display: contents; }
+.cinemas-tools .active-filters { order: 1; flex: 1 0 100%; }
+.cinemas-tools .view-switch { margin-left: auto; }
+.cinemas-tools .view-switch a { padding-inline: 14px; }
+.cinemas-page .cinemas-tools { margin-bottom: 24px; }
 
-.cinemas-filters { margin: 14px 0 26px; }
+/* Below 960px the filters of the list are in the panel; from there they are on the page (responsive.css). */
+.cinemas-filters { display: none; margin: 14px 0 26px; }
 
-.cinemas-filter-group,
-.cinemas-filters > .filter-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 10px;
-  margin-inline: -8px;
-  padding: 4px 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.cinemas-filter-group::-webkit-scrollbar,
-.cinemas-filters > .filter-row::-webkit-scrollbar { display: none; }
-
-.cinemas-filter-group .filter-row { flex: 0 0 auto; flex-wrap: nowrap; }
+.cinemas-filter-group { display: flex; flex-wrap: wrap; gap: 10px; }
 .cinemas-filters .filter-label { flex-basis: auto; margin-right: 4px; }
 
 .cinemas-layout {
@@ -1493,8 +1438,6 @@ span.film-ticket { cursor: default; }
 /* --- MAP: the list on the left and the map on the right; on phones the map is above. The images are light in both
    themes, so what lies on them has fixed colours. --- */
 .map-tools { padding-block: 20px; }
-
-.map-tools .cinemas-filters { margin: 12px 0 0; }
 
 .map-layout {
   display: flex;

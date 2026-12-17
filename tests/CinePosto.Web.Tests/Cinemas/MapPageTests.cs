@@ -44,10 +44,16 @@ public sealed partial class MapPageTests(SiteFixture fixture) : IClassFixture<Si
     {
         string body = await PageAsync($"/cinema?vista=mappa&catena=uci&area={AroundPerugia}");
         string search = Part(body, "<form class=\"cinemas-search\"");
-        string today = Part(body[body.IndexOf("cinemas-filter-group", StringComparison.Ordinal)..], "<form class=\"filter-row\"");
+        string filters = Part(body[body.IndexOf("id=\"filtersPanel\"", StringComparison.Ordinal)..], "<form method=\"get\"");
 
-        Assert.Contains($"name=\"area\" value=\"{AroundPerugia}\"", today);
-        Assert.Contains("name=\"vista\" value=\"mappa\"", today);
+        Assert.Contains($"name=\"area\" value=\"{AroundPerugia}\"", filters);
+        Assert.Contains("name=\"vista\" value=\"mappa\"", filters);
+        Assert.Contains("name=\"catena\" value=\"uci\" checked=\"checked\"", filters);
+        Assert.Contains("name=\"oggi\" value=\"1\" />", filters);
+        Assert.Contains("data-filters-apply>Mostra 1 cinema</button>", filters);
+        // The order is of the list only.
+        Assert.DoesNotContain("name=\"ordina\"", filters);
+        Assert.Contains("aria-label=\"Rimuovi il filtro UCI\"", body);
         Assert.Contains("name=\"vista\" value=\"mappa\"", search);
         Assert.Contains("name=\"catena\" value=\"uci\"", search);
         Assert.DoesNotContain("name=\"area\"", search);

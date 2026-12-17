@@ -145,6 +145,13 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     /// <summary>The distance as every page writes it (<see cref="DistanceText"/>).</summary>
     public string Distance(double km) => DistanceText.Of(km, T, Culture);
 
+    /// <summary>An address with the fields that have a value; a name can be there more than once.</summary>
+    protected static string WithQuery(string path, IEnumerable<(string Name, string? Value)> fields)
+    {
+        string text = string.Join('&', fields.Where(f => f.Value is not null).Select(f => $"{f.Name}={Uri.EscapeDataString(f.Value!)}"));
+        return text.Length == 0 ? path : $"{path}?{text}";
+    }
+
     /// <summary>A title of the form "Page — CinePosto".</summary>
     protected string PageTitle(string page) => T.Format("page.titleFormat", ("page", page));
 

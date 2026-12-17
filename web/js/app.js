@@ -5,6 +5,7 @@
 import { enhanceHome, enhanceSchedule } from './home.js';
 import { enhanceFilm } from './film.js';
 import { enhanceMap } from './mappa.js';
+import { bindFilters } from './filters.js';
 import { bindPanels } from './panels.js';
 import { bindPosterFit, replaceWithPlaceholder } from './poster.js';
 import { t, loadLanguage, pickLanguage } from './i18n.js';
@@ -17,18 +18,6 @@ const THEME_COOKIE = 'cp_theme';
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 const MIN_QUERY_LENGTH = 2;
 const searchUrl = (query) => `/cerca?q=${encodeURIComponent(query)}`;
-
-/** The forms of the filters are sent as soon as a choice changes; their button stays for those without scripts. */
-function bindAutoSubmit(root) {
-  for (const form of root.querySelectorAll('form[data-auto-submit]')) {
-    form.querySelector('[data-apply]')?.setAttribute('hidden', '');
-    form.addEventListener('change', () => form.requestSubmit());
-    // A menu left on "all" says nothing: it stays out of the address.
-    form.addEventListener('formdata', (e) => {
-      for (const [name, value] of [...e.formData.entries()]) if (value === '') e.formData.delete(name);
-    });
-  }
-}
 
 // ---- The content of the page ----
 /** On phones the days do not all fit: brings the chosen one into view, moving only its own strip and not the page. */
@@ -46,7 +35,7 @@ async function renderPage() {
   if (!view) return; // the error pages have no content to draw
   const pages = {
     home: () => enhanceHome(view),
-    films: () => { bindAutoSubmit(view); bindPosterFit(view); },
+    films: () => bindPosterFit(view),
     film: () => enhanceFilm(view),
     cinema: () => enhanceSchedule(view),
     map: () => enhanceMap(view),
@@ -144,6 +133,7 @@ if (nearButton && 'geolocation' in navigator) {
   nearConsent.querySelector('[data-near-cancel]').addEventListener('click', () => setConsentOpen(false));
 }
 bindPanels();
+bindFilters();
 
 // ---- Theme: switched without reloading; the same cookie as the form, so the server draws the next page in it. ----
 function paintTheme() {

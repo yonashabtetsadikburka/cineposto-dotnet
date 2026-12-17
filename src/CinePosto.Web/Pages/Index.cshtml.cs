@@ -1,5 +1,7 @@
 using System.Globalization;
 using CinePosto.Web.Catalog;
+using CinePosto.Web.Films;
+using CinePosto.Web.Filters;
 using CinePosto.Web.Home;
 using CinePosto.Web.Texts;
 using Microsoft.AspNetCore.Mvc;
@@ -14,14 +16,16 @@ namespace CinePosto.Web.Pages;
 public sealed class IndexModel(CatalogClient catalog, Translations translations, WebSettings settings, TimeProvider clock)
     : SitePageModel(catalog, translations, settings)
 {
-    /// <summary>The values of <c>fascia</c>, the chips of the films, in their order.</summary>
-    public static readonly IReadOnlyList<(string Value, TimeBand Band)> Bands =
-    [
-        ("tutti", TimeBand.All),
-        ("pomeriggio", TimeBand.Afternoon),
-        ("sera", TimeBand.Evening),
-        ("originale", TimeBand.Original),
-    ];
+    // The values of "fascia". "originale" is of the addresses of before, when the language was one of its values.
+    private const string Afternoon = "pomeriggio";
+    private const string Evening = "sera";
+    private const string OriginalBand = "originale";
+
+    // The value of "lingua", as on the page of a film.
+    private const string Original = "VO";
+
+    // Where the filters lead: the films, not the top of the page.
+    private const string FilmsAnchor = "#in-sala";
 
     public override string PageName => "home";
 
@@ -42,8 +46,11 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>The days of the bar: the week from today, plus the day shown when it is outside it (old data).</summary>
     public IReadOnlyList<DateOnly> Days { get; private set; } = [];
 
-    /// <summary>The chip of the films that is pressed.</summary>
-    public TimeBand Band { get; private set; }
+    /// <summary>The filters of the films.</summary>
+    public HomeQuery Query { get; private set; } = new();
+
+    /// <summary>The genres of the films of the zone on the day.</summary>
+    public IReadOnlyList<string> Genres { get; private set; } = [];
 
     public IReadOnlyList<HeroSlide> Slides { get; private set; } = [];
 
@@ -53,10 +60,10 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>The cards of the grid, at most <see cref="HomeModel.GridLimit"/>.</summary>
     public IReadOnlyList<GridCard> Cards { get; private set; } = [];
 
-    /// <summary>The films of the zone in the band, also those beyond the grid.</summary>
+    /// <summary>The films of the zone that pass the filters, also those beyond the grid.</summary>
     public int FilmCount { get; private set; }
 
-    /// <summary>The films of the zone on the day, whatever the band: without them the chips are useless.</summary>
+    /// <summary>The films of the zone on the day, whatever the filters: without them there is nothing to filter.</summary>
     public bool ZoneHasFilms { get; private set; }
 
     /// <summary>"Cinema vicino a te".</summary>
@@ -71,7 +78,7 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>True when the day shown is in the past: the data is out of date.</summary>
     public bool Stale => Date < Now.Date;
 
-    public async Task<IActionResult> OnGetAsync(string? giorno, string? fascia, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(string? giorno, string? fascia, string? lingua, string[]? genere, CancellationToken cancellationToken)
     {
         await PrepareAsync(cancellationToken);
         if (CatalogUnavailable)
@@ -80,7 +87,6 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         }
 
         Now = RomeClock.Now(clock);
-        Band = Bands.FirstOrDefault(b => b.Value == fascia).Band;
 
         try
         {
@@ -105,7 +111,14 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
             Soon = HomeModel.Soon(programme, Date, Now, Culture);
 
             ZoneHasFilms = programme.Count > 0;
-            IReadOnlyList<GridCard> cards = HomeModel.GridCards(HomeModel.InBand(programme, Band), Date, Now, Culture);
+            Genres = FilmGenres.Offered(programme.Select(e => e.Film), StringComparer.Create(Culture, ignoreCase: false));
+            Query = new HomeQuery
+            {
+                Band = fascia switch { Afternoon => TimeBand.Afternoon, Evening => TimeBand.Evening, _ => TimeBand.All },
+                OriginalOnly = lingua == Original || fascia == OriginalBand,
+                Genres = FilmGenres.Known(genere ?? [], Genres),
+            };
+            IReadOnlyList<GridCard> cards = HomeModel.GridCards(HomeModel.Filtered(programme, Query), Date, Now, Culture);
             FilmCount = cards.Count;
             Cards = [.. cards.Take(HomeModel.GridLimit)];
             IReadOnlyList<ProgrammeEntry> everywhere = HomeModel.DayProgramme(showings, films, cinemas, Date);
@@ -132,23 +145,58 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         return Page();
     }
 
-    /// <summary>The address of the home on a day, keeping the chip of the films.</summary>
-    public string DayUrl(DateOnly day) => Address(day, Band);
+    /// <summary>The address of the home on a day, keeping the filters of the films.</summary>
+    public string DayUrl(DateOnly day) => Address(day, Query);
 
-    /// <summary>The address of the home on the day shown, with a chip of the films.</summary>
-    public string BandUrl(TimeBand band) => Address(Date, band);
+    /// <summary>The films of the day shown, without filters.</summary>
+    public string ResetUrl => FiltersUrl(new HomeQuery());
 
-    /// <summary>The value of <c>fascia</c> of a band.</summary>
-    public static string BandValue(TimeBand band) => Bands.First(b => b.Band == band).Value;
-
-    /// <summary>The name of a chip.</summary>
-    public string BandName(TimeBand band) => band switch
+    /// <summary>The filters of "In sala": when, the original language, the genres.</summary>
+    public FiltersView Filters
     {
-        TimeBand.Afternoon => T["home.bandAfternoon"],
-        TimeBand.Evening => T["home.bandEvening"],
-        TimeBand.Original => T["home.vo"],
-        _ => T["home.bandAll"],
-    };
+        get
+        {
+            List<ActiveFilter> active = [];
+            if (Query.Band != TimeBand.All)
+            {
+                active.Add(new(BandName(Query.Band), FiltersUrl(Query with { Band = TimeBand.All })));
+            }
+
+            if (Query.OriginalOnly)
+            {
+                active.Add(new(T["home.vo"], FiltersUrl(Query with { OriginalOnly = false })));
+            }
+
+            active.AddRange(Query.Genres.Select(g => new ActiveFilter(g, FiltersUrl(Query with { Genres = [.. Query.Genres.Where(o => o != g)] }))));
+
+            List<FilterGroup> groups =
+            [
+                new("fascia", T["filters.when"],
+                [
+                    new(string.Empty, T["filters.wholeDay"], Query.Band == TimeBand.All),
+                    new(Afternoon, BandName(TimeBand.Afternoon), Query.Band == TimeBand.Afternoon),
+                    new(Evening, BandName(TimeBand.Evening), Query.Band == TimeBand.Evening),
+                ]),
+                new("lingua", T["film.filterLanguage"], [new(Original, T["home.vo"], Query.OriginalOnly)], Multiple: true),
+            ];
+            if (Genres.Count > 0)
+            {
+                groups.Add(new("genere", T["films.genre"], [.. Genres.Select(g => new FilterChoice(g, g, Query.Genres.Contains(g)))], Multiple: true));
+            }
+
+            return new FiltersView(
+                new FilterBar(
+                    "/" + FilmsAnchor,
+                    Date == Now.Date ? [] : [("giorno", Iso(Date))],
+                    groups,
+                    active,
+                    T.Format("filters.showFilms", ("count", FilmCount)),
+                    ResetUrl),
+                T);
+        }
+    }
+
+    private string BandName(TimeBand band) => band == TimeBand.Evening ? T["film.evening"] : T["film.afternoon"];
 
     /// <summary>"Spettacoli che iniziano nelle prossime 2 ore, entro 15 km da Perugia."</summary>
     public string SoonLead => T.Format("home.soonLead", ("hours", HomeModel.SoonMinutes / 60), ("km", HomeModel.SoonKm), ("city", City));
@@ -156,7 +204,7 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>How many of the nearby cinemas the visitor follows.</summary>
     public int FollowedNearbyCount => NearbyCinemas.Count(c => c.Followed);
 
-    /// <summary>How many films the area has on the day shown, whatever the chip.</summary>
+    /// <summary>How many films the area has on the day shown, whatever the filters.</summary>
     public int AreaFilmCount { get; private set; }
 
     /// <summary>"15 film entro 30 km da Perugia" or "22 film in tutta l’Umbria": the count of the grid with its area.</summary>
@@ -181,21 +229,15 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         _ => T.Format("cinemas.todayOver", ("count", card.FilmCount)),
     };
 
-    private string Address(DateOnly day, TimeBand band)
-    {
-        List<string> query = [];
-        if (day != Now.Date)
-        {
-            query.Add($"giorno={Iso(day)}");
-        }
+    private string FiltersUrl(HomeQuery query) => Address(Date, query) + FilmsAnchor;
 
-        if (band != TimeBand.All)
-        {
-            query.Add($"fascia={BandValue(band)}");
-        }
-
-        return query.Count == 0 ? "/" : "/?" + string.Join('&', query);
-    }
+    private string Address(DateOnly day, HomeQuery query) => WithQuery("/",
+    [
+        ("giorno", day == Now.Date ? null : Iso(day)),
+        ("fascia", query.Band switch { TimeBand.Afternoon => Afternoon, TimeBand.Evening => Evening, _ => null }),
+        ("lingua", query.OriginalOnly ? Original : null),
+        .. query.Genres.Select(g => ("genere", (string?)g)),
+    ]);
 
     /// <summary>Where a start time of a cinema leads: its page on the day, at the film. No start time is a purchase yet.</summary>
     public string CinemaTimeUrl(CinemaInfo cinema, FilmInfo film) =>

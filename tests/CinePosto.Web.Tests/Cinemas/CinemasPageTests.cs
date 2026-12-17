@@ -95,6 +95,20 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     }
 
     [Fact]
+    public async Task ThePanelOfPhones_HasTheFiltersOfTheList_AndKeepsTheSearch()
+    {
+        string body = await PageAsync("/cinema?q=castello&catena=indipendenti&oggi=1&ordina=nome", InPerugia);
+        string panel = body[body.IndexOf("id=\"filtersPanel\"", StringComparison.Ordinal)..];
+
+        Assert.Contains("<input type=\"hidden\" name=\"q\" value=\"castello\" />", panel);
+        Assert.Contains("name=\"catena\" value=\"indipendenti\" checked=\"checked\"", panel);
+        Assert.Contains("name=\"ordina\" value=\"nome\" checked=\"checked\"", panel);
+        Assert.Contains("data-filters-apply>Mostra 1 cinema</button>", panel);
+        Assert.Contains("href=\"/cinema?q=castello&amp;oggi=1&amp;ordina=nome\" aria-label=\"Rimuovi il filtro Indipendenti\"", panel);
+        Assert.Contains("href=\"/cinema?q=castello\" data-filters-reset>", panel);
+    }
+
+    [Fact]
     public async Task NothingFound_OffersToStartAgain_AndTheTextIsEscaped()
     {
         string body = await PageAsync("/cinema?q=%3Cb%3Ex");

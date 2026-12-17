@@ -425,21 +425,33 @@ public sealed class HomeModelTests
     }
 
     [Fact]
-    public void ABand_KeepsOnlyItsTimes_AndDropsWhatIsLeftEmpty()
+    public void TheFilters_KeepOnlyTheTimesThatPass_AndDropWhatIsLeftEmpty()
     {
         IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(Showings, Films, Cinemas, Today);
 
-        IReadOnlyList<ProgrammeEntry> evening = HomeModel.InBand(programme, TimeBand.Evening);
+        IReadOnlyList<ProgrammeEntry> evening = HomeModel.Filtered(programme, new HomeQuery { Band = TimeBand.Evening });
         ProgrammeEntry alba = Assert.Single(evening);
         ProgrammeRow row = Assert.Single(alba.Rows);
         Assert.Equal("uno", row.Cinema.Slug);
         Assert.Equal(["19:00", "21:30"], row.Times.Select(t => t.Time));
 
-        ProgrammeEntry original = Assert.Single(HomeModel.InBand(programme, TimeBand.Original));
+        ProgrammeEntry original = Assert.Single(HomeModel.Filtered(programme, new HomeQuery { OriginalOnly = true }));
         Assert.Equal("Brezza", original.Film.Title);
         Assert.True(original.AllOriginal);
 
-        Assert.Same(programme, HomeModel.InBand(programme, TimeBand.All));
+        // Both have to hold: nothing is in the original language in the evening.
+        Assert.Empty(HomeModel.Filtered(programme, new HomeQuery { Band = TimeBand.Evening, OriginalOnly = true }));
+        Assert.Equal(programme.Select(e => e.Film), HomeModel.Filtered(programme, new HomeQuery()).Select(e => e.Film));
+    }
+
+    [Fact]
+    public void AGenre_KeepsTheFilmsThatHaveOneOfThoseChosen()
+    {
+        FilmInfo[] films = [.. Films.Select(f => f with { Genres = f.Title == "Brezza" ? ["azione / Commedia"] : ["Horror"] })];
+        IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(Showings, films, Cinemas, Today);
+
+        Assert.Equal(["Brezza"], HomeModel.Filtered(programme, new HomeQuery { Genres = ["Azione"] }).Select(e => e.Film.Title));
+        Assert.Equal(programme.Count, HomeModel.Filtered(programme, new HomeQuery { Genres = ["Commedia", "Horror"] }).Count);
     }
 
     [Fact]

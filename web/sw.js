@@ -17,7 +17,7 @@ const PRECACHE = [
   OFFLINE_PAGE,
   '/css/fonts.css', '/css/variables.css', '/css/base.css', '/css/layout.css', '/css/components.css', '/css/pages.css',
   '/css/responsive.css',
-  '/js/app.js', '/js/dates.js', '/js/film.js', '/js/home.js', '/js/i18n.js', '/js/mappa.js', '/js/panels.js', '/js/poster.js',
+  '/js/app.js', '/js/dates.js', '/js/film.js', '/js/filters.js', '/js/home.js', '/js/i18n.js', '/js/mappa.js', '/js/panels.js', '/js/poster.js',
   '/js/pwa.js', '/js/util.js',
   '/i18n/it.json', '/i18n/en.json',
   '/assets/logo_header_dark.svg', '/assets/logo_header_light.svg', '/assets/tmdb.svg',

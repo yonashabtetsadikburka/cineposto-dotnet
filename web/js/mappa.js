@@ -3,7 +3,9 @@
 // links to the cinemas, so the page works all the same.
 // The library (Leaflet with its cluster plugin) is served by the app: web/vendor/README.md. The images come from the
 // address in data-tiles; nothing is loaded ahead of what is on screen, as the policy of OpenStreetMap asks.
+import { bindFilters } from './filters.js';
 import { t } from './i18n.js';
+import { bindPanels } from './panels.js';
 import { ICONS, esc, scrollBehavior } from './util.js';
 
 const ATTRIBUTION_URL = 'https://www.openstreetmap.org/copyright';
@@ -216,6 +218,8 @@ export function enhanceMap(view) {
         const fresh = page.querySelector(`[data-swap="${part.dataset.swap}"]`);
         part.innerHTML = fresh.innerHTML;
         if (fresh.hasAttribute('action')) part.setAttribute('action', fresh.getAttribute('action'));
+        bindPanels(part);
+        bindFilters(part);
       }
       history.replaceState(null, '', address);
       // The forms of the header come back to the address of the page, which has just changed.

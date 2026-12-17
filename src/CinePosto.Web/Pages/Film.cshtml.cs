@@ -2,6 +2,7 @@ using System.Globalization;
 using CinePosto.Web.Calendar;
 using CinePosto.Web.Catalog;
 using CinePosto.Web.Film;
+using CinePosto.Web.Filters;
 using CinePosto.Web.Home;
 using CinePosto.Web.Texts;
 using Microsoft.AspNetCore.Mvc;
@@ -195,19 +196,69 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
         return FilmPath + (text.Length > 0 ? "?" + text : string.Empty) + "#orari";
     }
 
-    /// <summary>The fields a filter form keeps, so that one choice does not lose the others.</summary>
-    public IReadOnlyList<(string Name, string Value)> KeptFields(string except)
+    /// <summary>The page on the day shown, without filters and in the default order.</summary>
+    public string ResetUrl => Link(language: null, format: null, partOfDay: null, sort: null, showAll: false);
+
+    /// <summary>
+    /// The filters: only the groups that have something to choose for this film on the day shown. With none of them there
+    /// is no button.
+    /// </summary>
+    public FiltersView Filters
     {
-        List<(string Name, string? Value)> fields =
-        [
-            ("giorno", Showtimes.Date is DateOnly day ? Iso(day) : null),
-            ("lingua", Query.Language),
-            ("formato", Query.Format),
-            ("quando", Query.PartOfDay),
-            ("ordina", Query.Sort),
-            ("tutti", Query.ShowAll ? "1" : null),
-        ];
-        return [.. fields.Where(f => f.Name != except && f.Value is not null).Select(f => (f.Name, f.Value!))];
+        get
+        {
+            List<ActiveFilter> active = [];
+            void Active(string? value, string removeUrl)
+            {
+                if (value is not null)
+                {
+                    active.Add(new(OptionName(value), removeUrl));
+                }
+            }
+
+            Active(Query.Language, Link(language: null));
+            Active(Query.Format, Link(format: null));
+            Active(Query.PartOfDay, Link(partOfDay: null));
+
+            List<FilterGroup> groups = [];
+            void Group(string name, string title, string all, IReadOnlyList<string> values, string? current)
+            {
+                if (values.Count > 1)
+                {
+                    groups.Add(new(name, title, [new(string.Empty, all, current is null), .. values.Select(v => new FilterChoice(v, OptionName(v), v == current))]));
+                }
+            }
+
+            Group("lingua", T["film.filterLanguage"], T["filters.everyLanguage"], Showtimes.Languages, Query.Language);
+            Group("formato", T["film.filterFormat"], T["filters.everyFormat"], Showtimes.Formats, Query.Format);
+            Group("quando", T["filters.when"], T["filters.wholeDay"], Showtimes.PartsOfDay, Query.PartOfDay);
+            if (Showtimes.DayCinemas > 1)
+            {
+                // The first order is the default one, so it needs no value.
+                groups.Add(new("ordina", T["film.filterSortLabel"],
+                    [.. Sorts.Select((s, i) => new FilterChoice(i == 0 ? string.Empty : s, OptionName(s), Showtimes.Sort == s))]));
+            }
+
+            // What the panel does not offer stays as it is.
+            (string Name, string? Value)[] fields =
+            [
+                ("giorno", Showtimes.Date is DateOnly day ? Iso(day) : null),
+                ("lingua", Query.Language),
+                ("formato", Query.Format),
+                ("quando", Query.PartOfDay),
+                ("ordina", Query.Sort),
+                ("tutti", Query.ShowAll ? "1" : null),
+            ];
+            return new FiltersView(
+                new FilterBar(
+                    FilmPath + "#orari",
+                    [.. fields.Where(f => f.Value is not null && groups.All(g => g.Field != f.Name)).Select(f => (f.Name, f.Value!))],
+                    groups,
+                    active,
+                    T.Format("filters.showShowings", ("count", Showtimes.ShowingCount)),
+                    ResetUrl),
+                T);
+        }
     }
 
     /// <summary>"152 minuti, azione, regia di Destin Daniel Cretton", without the parts that are not known.</summary>
@@ -252,15 +303,6 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
         ShowtimeQuery.ByName => T["film.sortName"],
         _ => value,
     };
-
-    /// <summary>The order the button "Ordina" moves to.</summary>
-    public string NextSort => FilmShowtimes.NextSort(Showtimes.Sort, Sorts);
-
-    /// <summary>"Ordina: vicino a te".</summary>
-    public string SortButtonText => T.Format("film.sortButton", ("sort", OptionName(Showtimes.Sort).ToLower(Culture)));
-
-    /// <summary>"Cambia ordinamento, ora: vicino a te".</summary>
-    public string SortButtonLabel => T.Format("film.sortButtonLabel", ("sort", OptionName(Showtimes.Sort).ToLower(Culture)));
 
     /// <summary>
     /// What the time shows under it: only the language and the format that differ from those of most times of the day
