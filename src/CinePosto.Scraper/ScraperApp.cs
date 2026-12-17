@@ -194,6 +194,10 @@ internal static class ScraperApp
                 await new TrailerEnricher(store, trailers, clock, output).RunAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            // Last, so that the wide images found above are kept in the same run.
+            ImageDownloader images = new(httpClient, settings.Mode == ScraperMode.Fixtures ? TimeSpan.Zero : null, clock);
+            await new ImageEnricher(store, images, clock, output, ConnectorRegistry.FactsOnlyImageSources).RunAsync(cancellationToken).ConfigureAwait(false);
+
             return exitCode;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

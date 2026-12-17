@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IShowtimeReader>(provider => provider.GetRequiredService<SqliteShowtimeStore>());
         services.AddScoped<IScrapeResultWriter>(provider => provider.GetRequiredService<SqliteShowtimeStore>());
         services.AddScoped<IScrapeFailureReader>(provider => provider.GetRequiredService<SqliteShowtimeStore>());
+        services.AddScoped<IImageReader>(provider => provider.GetRequiredService<SqliteShowtimeStore>());
         return services;
     }
 }

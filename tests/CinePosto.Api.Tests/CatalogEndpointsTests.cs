@@ -1,6 +1,7 @@
 using CinePosto.Api;
 using CinePosto.Api.Endpoints;
 using CinePosto.Domain.Abstractions;
+using CinePosto.Domain.Images;
 using CinePosto.Domain.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -264,6 +265,56 @@ public sealed class CatalogEndpointsTests
     }
 
     [Fact]
+    public async Task AFilm_GivesTheKeysOfItsKeptImages_NeverTheAddressesTheyComeFrom()
+    {
+        string poster = new('a', 64);
+        FakeReader reader = new()
+        {
+            Films =
+            [
+                new Film
+                {
+                    Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago",
+                    Poster = "https://www.cinema.example.test/nebbia.jpg", Backdrop = "https://image.tmdb.org/t/p/w1280/nebbia.jpg", PosterImage = poster,
+                },
+            ],
+        };
+
+        FilmDto dto = (FilmDto)((Ok<FilmDto>)await CatalogEndpoints.GetFilmAsync(reader, "nebbia-sul-lago", CancellationToken.None)).Value!;
+
+        Assert.Equal((poster, null), (dto.PosterImage, dto.BackdropImage));
+        string json = System.Text.Json.JsonSerializer.Serialize(dto, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.DoesNotContain("http", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetImageAsync_SendsTheKeptImage_ThatMayBeKept()
+    {
+        StoredImage image = new(new string('b', 64), "image/webp", [1, 2, 3]);
+        DefaultHttpContext context = new();
+
+        IResult result = await CatalogEndpoints.GetImageAsync(new FakeImages(image), context, image.Key, CancellationToken.None);
+
+        FileContentHttpResult file = Assert.IsType<FileContentHttpResult>(result);
+        Assert.Equal("image/webp", file.ContentType);
+        Assert.Equal(image.Bytes, file.FileContents.ToArray());
+        Assert.Equal("public, max-age=604800, immutable", context.Response.Headers.CacheControl.ToString());
+        Assert.Equal("nosniff", context.Response.Headers.XContentTypeOptions.ToString());
+    }
+
+    [Theory]
+    [InlineData("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")]
+    [InlineData("..%2F..%2Fetc")]
+    public async Task GetImageAsync_AnyOtherKey_IsNotFound(string key)
+    {
+        StoredImage image = new(new string('b', 64), "image/webp", [1, 2, 3]);
+
+        IResult result = await CatalogEndpoints.GetImageAsync(new FakeImages(image), new DefaultHttpContext(), key, CancellationToken.None);
+
+        Assert.IsType<NotFound>(result);
+    }
+
+    [Fact]
     public async Task GetFilmAsync_ReturnsTheFilmWithThatSlug()
     {
         FakeReader reader = new() { Films = [new Film { Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago" }] };
@@ -385,6 +436,12 @@ public sealed class CatalogEndpointsTests
     }
 
     private static int StatusOf(IResult result) => ((IStatusCodeHttpResult)result).StatusCode ?? StatusCodes.Status200OK;
+
+    private sealed class FakeImages(StoredImage image) : IImageReader
+    {
+        public Task<StoredImage?> GetImageAsync(string key, CancellationToken cancellationToken) =>
+            Task.FromResult(key == image.Key ? image : null);
+    }
 
     private sealed class FakeReader : IShowtimeReader
     {

@@ -76,8 +76,8 @@ internal sealed record FilmDto(
     string Title,
     string TitleNormalized,
     string? OriginalTitle,
-    string? Poster,
-    string? Backdrop,
+    string? PosterImage,
+    string? BackdropImage,
     string? Description,
     string? Director,
     int? DurationMinutes,
@@ -86,7 +86,7 @@ internal sealed record FilmDto(
     string? TrailerLanguage)
 {
     public static FilmDto From(Film film) =>
-        new(film.Id, film.Slug, film.Title, film.TitleNormalized, film.OriginalTitle, film.Poster, film.Backdrop, film.Description, film.Director, film.DurationMinutes, film.Genres, film.TrailerKey, film.TrailerLanguage);
+        new(film.Id, film.Slug, film.Title, film.TitleNormalized, film.OriginalTitle, film.PosterImage, film.BackdropImage, film.Description, film.Director, film.DurationMinutes, film.Genres, film.TrailerKey, film.TrailerLanguage);
 }
 
 internal sealed record ShowingDto(

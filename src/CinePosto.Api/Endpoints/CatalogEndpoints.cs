@@ -2,6 +2,7 @@ using System.Globalization;
 using CinePosto.Domain.Abstractions;
 using CinePosto.Domain.Cinemas;
 using CinePosto.Domain.Geo;
+using CinePosto.Domain.Images;
 using CinePosto.Domain.Models;
 
 namespace CinePosto.Api.Endpoints;
@@ -18,6 +19,7 @@ internal static class CatalogEndpoints
         api.MapGet("/films/{slug}", GetFilmAsync);
         api.MapGet("/showings", GetShowingsAsync);
         api.MapGet("/calendar", GetCalendarAsync);
+        api.MapGet("/images/{key}", GetImageAsync);
         api.MapGet("/admin/dataset-info", GetDatasetInfoAsync);
         api.MapGet("/admin/failures", GetFailuresAsync);
         return app;
@@ -64,6 +66,26 @@ internal static class CatalogEndpoints
         IReadOnlyList<CinemaDayProgramme> programmes = date is DateOnly day ? await reader.GetDayProgrammesAsync(day, cancellationToken) : [];
         return Results.Ok(CinemaSearchDto.From(CinemaSearch.Run(cinemas, programmes, query, after), query));
     }
+
+    /// <summary>
+    /// A kept image of a film, by the key that the films give (<c>posterImage</c>, <c>backdropImage</c>): the address of
+    /// the image is never given, so a page shows only images of CinePosto. The key is the hash of the bytes, so the
+    /// answer never changes and may be kept. 404 for any other key.
+    /// </summary>
+    internal static async Task<IResult> GetImageAsync(IImageReader images, HttpContext context, string key, CancellationToken cancellationToken)
+    {
+        if (await images.GetImageAsync(key, cancellationToken) is not StoredImage image)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = ImageCacheControl;
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.File(image.Bytes, image.ContentType);
+    }
+
+    /// <summary>How long an image may be kept by whoever asks: a week, and it never changes.</summary>
+    internal const string ImageCacheControl = "public, max-age=604800, immutable";
 
     /// <summary>The days that have showings, and the cinemas of each day.</summary>
     internal static async Task<IResult> GetCalendarAsync(IShowtimeReader reader, CancellationToken cancellationToken)

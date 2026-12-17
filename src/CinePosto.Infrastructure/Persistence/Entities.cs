@@ -141,6 +141,25 @@ internal sealed class PosterSizeEntity
     public DateTime CheckedAtUtc { get; set; }
 }
 
+/// <summary>
+/// Row of the <c>images</c> table: the kept copy of an image of a film, by the address it comes from. Without a key the
+/// image could not be read when it was asked.
+/// </summary>
+internal sealed class ImageEntity
+{
+    public required string Url { get; set; }
+
+    /// <summary>The SHA-256 of <see cref="Bytes"/> (<see cref="Domain.Images.ImageFile.KeyOf"/>), or null.</summary>
+    public string? Key { get; set; }
+
+    public string? ContentType { get; set; }
+
+    public byte[]? Bytes { get; set; }
+
+    /// <summary>When the image was downloaded, or found unreadable (UTC).</summary>
+    public DateTime FetchedAtUtc { get; set; }
+}
+
 /// <summary>Row of the <c>scrape_failures</c> table: one failure of a cinema in a run of the scraper (FR-11).</summary>
 internal sealed class ScrapeFailureEntity
 {
