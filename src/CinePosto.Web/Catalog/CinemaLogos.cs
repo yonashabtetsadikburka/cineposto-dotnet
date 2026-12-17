@@ -15,7 +15,6 @@ public static class CinemaLogos
     private const string Folder = "/assets/cinemas/";
 
     // The icon or symbol of the cinema where it has one: a whole logo with its name is not readable in a round of 48px.
-    // Sala Pegasus and Politeama Lucioli keep their initials: their logos are long names, too small in the round.
     private static readonly Dictionary<string, CinemaLogo> ByCinema = new(StringComparer.Ordinal)
     {
         ["clarici-foligno"] = new(Folder + "clarici.png", "dark"),
@@ -27,6 +26,16 @@ public static class CinemaLogos
         ["cinema-astra-gubbio"] = new(Folder + "cinema-astra-gubbio.png", "light"),
         ["cinema-sala-frau"] = new(Folder + "cinema-sala-frau.png", "light"),
         ["nuovo-cinema-castello"] = new(Folder + "nuovo-cinema-castello.svg", "light"),
+        ["cinema-sala-pegasus"] = new(Folder + "cinema-sala-pegasus.svg", "dark"),
+        ["politeama-lucioli"] = new(Folder + "politeama-lucioli.svg", "light"),
+        ["cinema-teatro-concordia"] = new(Folder + "cinema-teatro-concordia.png", "light"),
+        ["cinema-nido-dell-aquila"] = new(Folder + "cinema-nido-dell-aquila.png", "light"),
+
+        // The cinemas of Cinegatti have the cat of the group: their own logos are their long names. They stay
+        // independent cinemas in the data, so the logo is given to each of them.
+        ["cinema-melies"] = new(Folder + "cinegatti.png", "light"),
+        ["sant-angelo-cinematografo"] = new(Folder + "cinegatti.png", "light"),
+        ["nuovo-cinema-carpine"] = new(Folder + "cinegatti.png", "light"),
     };
 
     private static readonly Dictionary<string, CinemaLogo> ByChain = new(StringComparer.Ordinal)

@@ -26,12 +26,20 @@ public sealed partial class CinemaLogosTests
         Assert.Equal(new CinemaLogo("/assets/the-space.jpg", null), CinemaLogos.Of("the-space-terni", "the-space"));
     }
 
+    [Fact]
+    public void TheCinemasOfCinegatti_HaveTheCatOfTheGroup()
+    {
+        CinemaLogo cat = new("/assets/cinemas/cinegatti.png", "light");
+
+        Assert.Equal(cat, CinemaLogos.Of("cinema-melies", null));
+        Assert.Equal(cat, CinemaLogos.Of("sant-angelo-cinematografo", null));
+        Assert.Equal(cat, CinemaLogos.Of("nuovo-cinema-carpine", null));
+    }
+
     [Theory]
     [InlineData("cinema-caporali", null)]
     [InlineData("multisala-corso", null)]
-    [InlineData("cinema-sala-pegasus", null)]
-    [InlineData("politeama-lucioli", null)]
-    [InlineData("cinema-melies", "cinegatti")]
+    [InlineData("cinema-monicelli", null)]
     [InlineData("not-a-cinema", null)]
     public void ACinemaWithoutALogo_GetsNone(string slug, string? chain)
     {
