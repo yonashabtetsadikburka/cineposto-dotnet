@@ -128,13 +128,16 @@
   color: var(--bg);
 }
 
-/* --- Filters (Pages/Shared/_Filters.cshtml): the button, under it the filters that are on --- */
-.filter-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
+/* --- Filters (Pages/Shared/_Filters.cshtml): the button, beside it the filters that are on. They flow as words do: a
+   full line goes on under the button, from the left edge. The list stays a list, only its boxes are inline. Button and
+   filters have 4px above and below: two lines of them are 8px apart. --- */
+.filter-bar { min-width: 0; }
+
+.filter-bar .filter-button,
+.filter-bar .filter-chip {
+  margin-block: 4px;
+  margin-right: 4px;
+  vertical-align: middle;
 }
 
 .filter-button {
@@ -164,16 +167,13 @@
 }
 
 .active-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: 100%;
+  display: inline;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.active-filters li { max-width: 100%; }
+.active-filters li { display: inline; }
 
 .filter-chip {
   max-width: 100%;
