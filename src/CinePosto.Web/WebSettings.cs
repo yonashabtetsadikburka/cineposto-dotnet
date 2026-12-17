@@ -1,9 +1,17 @@
+using System.Net;
 using Microsoft.Extensions.Configuration;
 
 namespace CinePosto.Web;
 
 /// <summary>Settings of the web app, read from environment variables. Nothing here is secret.</summary>
-public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowIndexing, string MapTileUrl, int PageRequestsPerMinute = WebSettings.DefaultPageRequestsPerMinute)
+public sealed record WebSettings(
+    Uri ApiBaseUrl,
+    Uri? PublicBaseUrl,
+    bool AllowIndexing,
+    string MapTileUrl,
+    int PageRequestsPerMinute = WebSettings.DefaultPageRequestsPerMinute,
+    IReadOnlyList<IPNetwork>? TrustedProxies = null,
+    bool TrustAnyProxy = false)
 {
     /// <summary>Address of the Api, such as <c>http://api:8080</c>. Required.</summary>
     public const string ApiBaseUrlKey = "CINEPOSTO_API_BASE_URL";
@@ -35,6 +43,14 @@ public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowI
 
     /// <summary>The value of <see cref="PageRequestsPerMinuteKey"/> when it is not set.</summary>
     public const int DefaultPageRequestsPerMinute = 60;
+
+    /// <summary>
+    /// The proxies in front of the site, whose <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c> are believed:
+    /// addresses or networks (<c>10.0.0.0/16</c>) separated by commas, or <c>any</c> when the site can be reached only
+    /// through its proxy (Azure Container Apps). Optional: without it those headers are ignored, so a visitor cannot
+    /// pass for another address.
+    /// </summary>
+    public const string TrustedProxiesKey = "CINEPOSTO_TRUSTED_PROXIES";
 
     /// <summary>Reads the settings. Returns <see langword="null"/> and an error message when one is missing or wrong.</summary>
     public static WebSettings? Read(IConfiguration configuration, out string? error)
@@ -79,7 +95,47 @@ public sealed record WebSettings(Uri ApiBaseUrl, Uri? PublicBaseUrl, bool AllowI
             return null;
         }
 
-        return new WebSettings(api, publicBase, allowIndexing, tiles, pagesPerMinute);
+        if (!TryReadProxies(configuration[TrustedProxiesKey], out List<IPNetwork> proxies, out bool anyProxy))
+        {
+            error = $"{TrustedProxiesKey} must be any, or addresses and networks (such as 10.0.0.0/16) separated by commas.";
+            return null;
+        }
+
+        return new WebSettings(api, publicBase, allowIndexing, tiles, pagesPerMinute, proxies, anyProxy);
+    }
+
+    private static bool TryReadProxies(string? text, out List<IPNetwork> proxies, out bool any)
+    {
+        proxies = [];
+        any = false;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (string.Equals(text.Trim(), "any", StringComparison.OrdinalIgnoreCase))
+        {
+            any = true;
+            return true;
+        }
+
+        foreach (string part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (IPAddress.TryParse(part, out IPAddress? address) && !part.Contains('/', StringComparison.Ordinal))
+            {
+                proxies.Add(new IPNetwork(address, address.GetAddressBytes().Length * 8));
+            }
+            else if (IPNetwork.TryParse(part, out IPNetwork network))
+            {
+                proxies.Add(network);
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        return proxies.Count > 0;
     }
 
     private static bool IsTileUrl(string text) =>

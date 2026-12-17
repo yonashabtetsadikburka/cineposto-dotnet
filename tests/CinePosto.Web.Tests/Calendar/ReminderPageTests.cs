@@ -65,7 +65,9 @@ public sealed partial class ReminderPageTests(SiteFixture fixture) : IClassFixtu
         Assert.Contains("\r\nDTSTART;TZID=Europe/Rome:20260922T210000\r\n", unfolded, StringComparison.Ordinal);
         Assert.Contains("\r\nDTEND;TZID=Europe/Rome:20260922T224000\r\n", unfolded, StringComparison.Ordinal);
         Assert.Contains("\r\nLOCATION:UCI Cinemas Perugia\\, Viale Centova\\, 1/D\\, Perugia\r\n", unfolded, StringComparison.Ordinal);
-        Assert.Contains("\\nBiglietti: https://ucicinemas.it\\n", unfolded, StringComparison.Ordinal);
+        Assert.Contains("\\nBiglietti: https://ucicinemas.it", unfolded, StringComparison.Ordinal);
+        // The test site has no public address, so the event has no link to the page of the film (ProxyTests).
+        Assert.DoesNotContain("Scheda del film", unfolded, StringComparison.Ordinal);
         Assert.Contains("\r\nTRIGGER:-P1D\r\n", unfolded, StringComparison.Ordinal);
         Assert.Equal("noindex", response.Headers.GetValues("X-Robots-Tag").First());
     }

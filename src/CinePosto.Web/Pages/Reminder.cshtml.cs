@@ -46,8 +46,9 @@ public sealed class ReminderModel(CatalogClient catalog, Translations translatio
             }
 
             FilmInfo shown = info with { Title = DisplayTitle.Of(info.Title, Culture) };
-            string site = _settings.PublicBaseUrl?.ToString().TrimEnd('/') ?? $"{Request.Scheme}://{Request.Host}";
-            CalendarEvent calendarEvent = Reminder.Event(shown, showing, alarm, T, $"{site}/film/{Uri.EscapeDataString(info.Slug)}");
+            // The link to the page of the film needs the public address: the Host header is written by whoever asks.
+            string? filmPage = _settings.PublicBaseUrl is Uri site ? $"{site.ToString().TrimEnd('/')}/film/{Uri.EscapeDataString(info.Slug)}" : null;
+            CalendarEvent calendarEvent = Reminder.Event(shown, showing, alarm, T, filmPage);
             Response.Headers["X-Robots-Tag"] = "noindex";
             if (formato == "google")
             {
