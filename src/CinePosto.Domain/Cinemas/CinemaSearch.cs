@@ -22,7 +22,7 @@ public enum CinemaSort
 /// <summary>What to look for. Every condition that is set has to hold; none set finds every cinema.</summary>
 public sealed record CinemaSearchQuery
 {
-    /// <summary>The value of <see cref="Chain"/> for the cinemas of no chain.</summary>
+    /// <summary>The value of <see cref="Chains"/> for the cinemas of no chain.</summary>
     public const string Independent = "independent";
 
     /// <summary>Words of the name, the city or the province, without regard to case and accents.</summary>
@@ -46,8 +46,8 @@ public sealed record CinemaSearchQuery
     /// <summary>The slug of the city.</summary>
     public string? City { get; init; }
 
-    /// <summary>A chain (<see cref="CinemaChains"/>) or <see cref="Independent"/>.</summary>
-    public string? Chain { get; init; }
+    /// <summary>The chains to keep (<see cref="CinemaChains"/> or <see cref="Independent"/>); none keeps every cinema.</summary>
+    public IReadOnlyList<string> Chains { get; init; } = [];
 
     /// <summary>Only the cinemas that show something on the day.</summary>
     public bool WithShowingsOnly { get; init; }
@@ -65,11 +65,18 @@ public sealed record CinemaSearchQuery
 /// <summary>A cinema that was found: its distance when there is a point, its films of the day, its next start time.</summary>
 public sealed record CinemaMatch(Cinema Cinema, double? DistanceKm, int FilmCount, TimeOnly? NextTime);
 
+/// <summary>How many cinemas a chain has; <see cref="CinemaSearchQuery.Independent"/> stands for those of no chain.</summary>
+public sealed record ChainCount(string Chain, int Count);
+
 /// <summary>One page of the cinemas found.</summary>
 /// <param name="Total">How many cinemas were found, on all the pages.</param>
 /// <param name="OutsideRadius">How many more would be found without the radius.</param>
 /// <param name="Items">The cinemas of the page.</param>
-public sealed record CinemaSearchResult(int Total, int OutsideRadius, IReadOnlyList<CinemaMatch> Items);
+/// <param name="Chains">
+/// How many cinemas each chain has in the place, the radius and the text asked for. The filters (the chains and
+/// "with showings only") do not change these counts, so each choice can show its own.
+/// </param>
+public sealed record CinemaSearchResult(int Total, int OutsideRadius, IReadOnlyList<CinemaMatch> Items, IReadOnlyList<ChainCount> Chains);
 
 /// <summary>
 /// The rules of the search of cinemas, for the list and for the map: which ones match, in which order, and which page.
@@ -77,6 +84,8 @@ public sealed record CinemaSearchResult(int Total, int OutsideRadius, IReadOnlyL
 /// </summary>
 public static class CinemaSearch
 {
+    private static readonly string[] CountedChains = [CinemaChains.Uci, CinemaChains.TheSpace, CinemaSearchQuery.Independent];
+
     /// <summary>
     /// Runs the search. <paramref name="programmes"/> are those of the day asked for (empty when none was);
     /// <paramref name="after"/> is the time from which a start time counts as the next one.
@@ -96,8 +105,8 @@ public static class CinemaSearch
         Dictionary<string, CinemaDayProgramme> bySlug = programmes.ToDictionary(p => p.CinemaSlug, StringComparer.Ordinal);
         string[] words = Fold(query.Text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-        List<CinemaMatch> matches = [.. cinemas
-            .Where(c => IsInPlace(c, query) && IsOfChain(c, query.Chain) && HasWords(c, words))
+        List<CinemaMatch> candidates = [.. cinemas
+            .Where(c => IsInPlace(c, query) && HasWords(c, words))
             .Select(c =>
             {
                 CinemaDayProgramme? day = bySlug.GetValueOrDefault(c.Slug);
@@ -106,10 +115,13 @@ public static class CinemaSearch
                     : null;
                 TimeOnly? next = day?.Times.Where(t => after is null || t >= after).Order().Cast<TimeOnly?>().FirstOrDefault();
                 return new CinemaMatch(c, distance, day?.FilmCount ?? 0, next);
-            })
-            .Where(m => !query.WithShowingsOnly || m.FilmCount > 0)];
+            })];
+        bool IsInRadius(CinemaMatch match) => query.RadiusKm is null || match.DistanceKm is null || match.DistanceKm <= query.RadiusKm;
 
-        List<CinemaMatch> inside = [.. matches.Where(m => query.RadiusKm is null || m.DistanceKm is null || m.DistanceKm <= query.RadiusKm)];
+        List<CinemaMatch> matches = [.. candidates
+            .Where(m => (query.Chains.Count == 0 || query.Chains.Any(chain => IsOfChain(m.Cinema, chain)))
+                && (!query.WithShowingsOnly || m.FilmCount > 0))];
+        List<CinemaMatch> inside = [.. matches.Where(IsInRadius)];
 
         IOrderedEnumerable<CinemaMatch> ordered = query.Sort switch
         {
@@ -123,7 +135,11 @@ public static class CinemaSearch
             .Skip((int)Math.Min((query.Page - 1L) * query.PageSize, int.MaxValue))
             .Take(query.PageSize);
 
-        return new CinemaSearchResult(inside.Count, matches.Count - inside.Count, [.. page]);
+        return new CinemaSearchResult(
+            inside.Count,
+            matches.Count - inside.Count,
+            [.. page],
+            [.. CountedChains.Select(chain => new ChainCount(chain, candidates.Count(m => IsInRadius(m) && IsOfChain(m.Cinema, chain))))]);
     }
 
     private static bool IsInPlace(Cinema cinema, CinemaSearchQuery query) =>
@@ -135,12 +151,8 @@ public static class CinemaSearch
     private static bool IsPlace(string? slug, string? name) =>
         string.IsNullOrEmpty(slug) || (!string.IsNullOrEmpty(name) && string.Equals(Slug.From(name), slug, StringComparison.Ordinal));
 
-    private static bool IsOfChain(Cinema cinema, string? chain) => chain switch
-    {
-        null or "" => true,
-        CinemaSearchQuery.Independent => cinema.Chain is null,
-        _ => string.Equals(cinema.Chain, chain, StringComparison.Ordinal),
-    };
+    private static bool IsOfChain(Cinema cinema, string chain) =>
+        string.Equals(cinema.Chain, chain == CinemaSearchQuery.Independent ? null : chain, StringComparison.Ordinal);
 
     // Every word has to start a word of the cinema: "spa ter" finds "The Space Cinema Terni".
     private static bool HasWords(Cinema cinema, string[] words)

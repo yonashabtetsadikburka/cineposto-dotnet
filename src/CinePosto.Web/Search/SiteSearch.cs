@@ -4,8 +4,15 @@ using CinePosto.Web.Catalog;
 
 namespace CinePosto.Web.Search;
 
+/// <summary>A city that has cinemas.</summary>
+/// <param name="Name">The name, such as "Perugia".</param>
+/// <param name="Province">The name of its province.</param>
+/// <param name="Url">The page of its cinemas.</param>
+/// <param name="CinemaCount">How many they are.</param>
+public sealed record FoundCity(string Name, string Province, string Url, int CinemaCount);
+
 /// <summary>
-/// The search for films and cinemas, on the server. Case, accents and punctuation are ignored ("e" finds "è"), and a
+/// The search for films, cities and cinemas, on the server. Case, accents and punctuation are ignored ("e" finds "è"), and a
 /// result has every word of the query, in any order.
 /// </summary>
 public static class SiteSearch
@@ -67,6 +74,19 @@ public static class SiteSearch
     /// <summary>The cinemas whose name or city has every word of the query, ordered by name.</summary>
     public static IReadOnlyList<CinemaInfo> Cinemas(IEnumerable<CinemaInfo> cinemas, string? query, CultureInfo culture, int limit = 20) =>
         Find(cinemas, query, c => $"{c.Name} {c.City}", c => c.Name, culture, limit);
+
+    /// <summary>The cities with cinemas whose name has every word of the query, ordered by name.</summary>
+    public static IReadOnlyList<FoundCity> Cities(IEnumerable<CinemaInfo> cinemas, string? query, CultureInfo culture, int limit = 20) =>
+        Find(
+            cinemas
+                .Where(c => c is { RegionSlug: not null, ProvinceSlug: not null, CitySlug: not null })
+                .GroupBy(c => $"/cinema/{c.RegionSlug}/{c.ProvinceSlug}/{c.CitySlug}", StringComparer.Ordinal)
+                .Select(g => new FoundCity(g.First().City, g.First().Province ?? string.Empty, g.Key, g.Count())),
+            query,
+            c => c.Name,
+            c => c.Name,
+            culture,
+            limit);
 
     private static IReadOnlyList<T> Find<T>(IEnumerable<T> items, string? query, Func<T, string> text, Func<T, string> name, CultureInfo culture, int limit)
     {

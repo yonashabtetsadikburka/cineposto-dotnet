@@ -70,5 +70,25 @@ public sealed class SiteSearchTests
         Assert.Equal("lago", SiteSearch.Clean("  lago  "));
     }
 
+    [Fact]
+    public void ACity_IsFoundOnce_WithItsPageAndItsCinemas()
+    {
+        static CinemaInfo In(string slug, string city, string citySlug) =>
+            new(slug, slug, city, Region: "Umbria", Province: "Perugia", CitySlug: citySlug, RegionSlug: "umbria", ProvinceSlug: "perugia");
+        CinemaInfo[] cinemas =
+        [
+            In("uno", "Perugia", "perugia"),
+            In("due", "Perugia", "perugia"),
+            In("tre", "Città di Castello", "citta-di-castello"),
+            // Without a place of its own there is no page to open.
+            new("quattro", "Quattro", "Perugia"),
+        ];
+
+        Assert.Equal([new FoundCity("Perugia", "Perugia", "/cinema/umbria/perugia/perugia", 2)], SiteSearch.Cities(cinemas, "peru", Italian));
+        Assert.Equal("Città di Castello", Assert.Single(SiteSearch.Cities(cinemas, "CITTA castello", Italian)).Name);
+        Assert.Empty(SiteSearch.Cities(cinemas, "uno", Italian));
+        Assert.Empty(SiteSearch.Cities(cinemas, "p", Italian));
+    }
+
     private static IEnumerable<string> Titles(string query) => SiteSearch.Films(Films, query, Italian).Select(f => f.Title);
 }

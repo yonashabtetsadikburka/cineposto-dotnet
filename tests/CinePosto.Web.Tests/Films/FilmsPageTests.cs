@@ -118,10 +118,32 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         Assert.Contains("<a class=\"result\" href=\"/cinema/uci-perugia\">", cinemas);
     }
 
+    [Fact]
+    public async Task TheSearch_FindsCities_AndOpensTheirCinemas()
+    {
+        string body = await PageAsync("/cerca?q=castello");
+
+        Assert.Contains("<a class=\"result\" href=\"/cinema/umbria/perugia/citta-di-castello\">", body);
+        Assert.Contains("<span class=\"result-title\">Città di Castello</span><span class=\"result-meta\">Provincia di Perugia, 1 cinema</span>", body);
+        Assert.Contains("2 risultati</p>", body);
+
+        (_, string json, _) = await Site.GetAsync("/cerca?handler=suggest&q=castello");
+        using JsonDocument suggested = JsonDocument.Parse(json);
+        JsonElement[] items = [.. suggested.RootElement.EnumerateArray()];
+        Assert.Equal(["/cinema/umbria/perugia/citta-di-castello", "/cinema/cinema-castello"], items.Select(i => i.GetProperty("href").GetString()));
+        Assert.Equal([true, false], items.Select(i => i.GetProperty("city").GetBoolean()));
+    }
+
+    [Fact]
+    public async Task TheBoxOfTheHeader_SaysThatItFindsCitiesToo()
+    {
+        Assert.Contains("placeholder=\"Cerca un film, un cinema o una città\"", await PageAsync("/"));
+    }
+
     [Theory]
-    [InlineData("/cerca", "Inizia a digitare per cercare un film in programmazione o un cinema.")]
+    [InlineData("/cerca", "Inizia a digitare per cercare un film in programmazione, un cinema o una città.")]
     [InlineData("/cerca?q=n", "Digita almeno 2 caratteri.")]
-    [InlineData("/cerca?q=%3Cb%3Ezzz", "Nessun film o cinema per «&lt;b&gt;zzz».")]
+    [InlineData("/cerca?q=%3Cb%3Ezzz", "Nessun film, cinema o città per «&lt;b&gt;zzz».")]
     public async Task TheSearch_SaysWhatIsMissing(string path, string text)
     {
         Assert.Contains(text, await PageAsync(path));
@@ -139,7 +161,7 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         Assert.Equal("/film/il-gatto-del-faro", item.GetProperty("href").GetString());
         Assert.Equal("Il gatto del faro", item.GetProperty("title").GetString());
         Assert.Equal("90 min", item.GetProperty("detail").GetString());
-        Assert.False(item.GetProperty("cinema").GetBoolean());
+        Assert.False(item.GetProperty("city").GetBoolean());
 
         (_, string tooShort, _) = await Site.GetAsync("/cerca?handler=suggest&q=g");
         Assert.Equal("[]", tooShort);

@@ -14,6 +14,13 @@
 
     void Choice(FilterGroup group, FilterChoice choice)
     {
+      if (group.Rows)
+      {
+      <label class="choice-row"><input type="@(group.Multiple ? "checkbox" : "radio")" name="@group.Field" value="@choice.Value" checked="@choice.Selected" /><span class="check-text">@choice.Name</span>@if (choice.Count is int count)
+      {<span class="choice-count">@count</span>}</label>
+          return;
+      }
+
       <label class="choice"><input type="@(group.Multiple ? "checkbox" : "radio")" name="@group.Field" value="@choice.Value" checked="@choice.Selected" /><span>@choice.Name</span></label>
     }
 
@@ -64,7 +71,7 @@
       }
       @foreach (FilterGroup group in bar.Groups)
       {
-      <fieldset class="choice-group">
+      <fieldset class="choice-group@(group.Rows ? " is-rows" : "")">
         <legend>@group.Title</legend>
         @if (group.Sections is { } sections)
         {

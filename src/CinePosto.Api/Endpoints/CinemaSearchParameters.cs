@@ -42,7 +42,7 @@ internal sealed record CinemaSearchParameters
     /// <summary>Slug of a city.</summary>
     public string? City { get; init; }
 
-    /// <summary><c>uci</c>, <c>the-space</c> or <c>independent</c>.</summary>
+    /// <summary><c>uci</c>, <c>the-space</c> or <c>independent</c>; more than one with commas between them.</summary>
     public string? Chain { get; init; }
 
     /// <summary>The day of the film counts and of the next start times (<c>yyyy-MM-dd</c>); without it there are none.</summary>
@@ -110,7 +110,8 @@ internal sealed record CinemaSearchParameters
             return false;
         }
 
-        if (Chain is not (null or "" or CinemaChains.Uci or CinemaChains.TheSpace or CinemaSearchQuery.Independent))
+        string[] chains = string.IsNullOrEmpty(Chain) ? [] : Chain.Split(',');
+        if (!chains.All(c => c is CinemaChains.Uci or CinemaChains.TheSpace or CinemaSearchQuery.Independent))
         {
             error = "invalid_chain";
             return false;
@@ -151,7 +152,7 @@ internal sealed record CinemaSearchParameters
             Region = Region,
             Province = Province,
             City = City,
-            Chain = Chain,
+            Chains = chains,
             WithShowingsOnly = open,
             Sort = sort.Value,
             Page = page,

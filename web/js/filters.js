@@ -4,6 +4,7 @@
 import { t } from './i18n.js';
 
 const COUNT_DELAY_MS = 200;
+const SIDE_CHOICE_KEY = 'cp-side-choice';
 
 /** Lower case, without accents: "Citt\u00e0" and "citta" are the same. */
 export function fold(text) {
@@ -77,6 +78,27 @@ function bindSearch(box) {
     }
     none.textContent = found ? '' : t('cinemas.noneFound');
   });
+}
+
+/**
+ * The side column of the cinemas (from 960px): each choice opens the list again, so a visitor who uses the keyboard
+ * would start from the top of the page. The choice gets its focus back, once.
+ */
+export function bindSideFilters() {
+  const side = document.querySelector('[data-side-filters]');
+  if (!side) return;
+  try {
+    const last = sessionStorage.getItem(SIDE_CHOICE_KEY);
+    sessionStorage.removeItem(SIDE_CHOICE_KEY);
+    if (last) document.getElementById(last)?.focus({ preventScroll: true });
+    side.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      // A click of the keyboard has no count of clicks.
+      if (button && e.detail === 0) sessionStorage.setItem(SIDE_CHOICE_KEY, button.id);
+    });
+  } catch {
+    // Without a storage the page works all the same.
+  }
 }
 
 /** Binds the filters in the given part of the page. */

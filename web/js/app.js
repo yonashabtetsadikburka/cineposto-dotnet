@@ -5,12 +5,12 @@
 import { enhanceHome, enhanceSchedule } from './home.js';
 import { enhanceFilm } from './film.js';
 import { enhanceMap } from './mappa.js';
-import { bindFilters } from './filters.js';
+import { bindFilters, bindSideFilters } from './filters.js';
 import { bindPanels } from './panels.js';
 import { bindPosterFit, replaceWithPlaceholder } from './poster.js';
 import { t, loadLanguage, pickLanguage } from './i18n.js';
 import { registerServiceWorker, reloadWhenOnline, themeOfCookies } from './pwa.js';
-import { esc } from './util.js';
+import { ICONS, esc } from './util.js';
 
 const view = document.getElementById('view');
 const header = document.getElementById('siteHeader');
@@ -134,6 +134,7 @@ if (nearButton && 'geolocation' in navigator) {
 }
 bindPanels();
 bindFilters();
+bindSideFilters();
 
 // ---- Theme: switched without reloading; the same cookie as the form, so the server draws the next page in it. ----
 function paintTheme() {
@@ -186,8 +187,8 @@ function paintLiveActive() {
   });
 }
 function liveItemHtml(item, i) {
-  const image = item.cinema
-    ? '<span class="live-ph" aria-hidden="true">' + esc(item.title[0]) + '</span>'
+  const image = item.city
+    ? `<span class="live-ph" aria-hidden="true">${ICONS.place}</span>`
     : item.image
       ? `<img src="${esc(item.image)}" alt="" data-initial="${esc(item.title[0])}" loading="lazy" />`
       : `<span class="live-ph" aria-hidden="true">${esc(item.title[0])}</span>`;
@@ -201,7 +202,7 @@ async function runLive() {
   liveInput.removeAttribute('aria-activedescendant');
   const asked = ++liveRequest;
   try {
-    // The server searches, in the language of the page, and sends the first films and cinemas.
+    // The server searches, in the language of the page, and sends the first films, cities and cinemas.
     const response = await fetch(`/cerca?handler=suggest&q=${encodeURIComponent(text)}`, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`Search answered ${response.status}`);
     const items = await response.json();
