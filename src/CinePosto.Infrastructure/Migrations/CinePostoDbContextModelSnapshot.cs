@@ -151,6 +151,33 @@ namespace CinePosto.Infrastructure.Migrations
                     b.ToTable("films", (string)null);
                 });
 
+            modelBuilder.Entity("CinePosto.Infrastructure.Persistence.ImageEntity", b =>
+                {
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Bytes")
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FetchedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Url");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("images", (string)null);
+                });
+
             modelBuilder.Entity("CinePosto.Infrastructure.Persistence.PosterSizeEntity", b =>
                 {
                     b.Property<string>("Url")

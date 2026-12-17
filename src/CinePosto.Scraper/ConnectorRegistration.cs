@@ -40,6 +40,19 @@ internal static class ConnectorRegistry
         };
 
     /// <summary>
+    /// Where the images of the <see cref="FactsOnly"/> sources are: none of them is kept, also when an address stored
+    /// before the decision of 2026-12-16 is still in the database (<see cref="ImageEnricher"/>). A site with or without
+    /// <c>www.</c> is the same.
+    /// </summary>
+    public static IReadOnlyList<Uri> FactsOnlyImageSources { get; } =
+    [
+        new("https://www.thespacecinema.it/"),
+        new("https://ucicinemas.it/"),
+        new("https://storage.googleapis.com/uci-infrastructure-bucket/"),
+        new("https://www.cinemap.it/"),
+    ];
+
+    /// <summary>
     /// Cinemas whose requests are never retried and that have no second pass: the owner's decision of 2026-11-27 on The
     /// Space allows no retries (requirements, section 9).
     /// </summary>

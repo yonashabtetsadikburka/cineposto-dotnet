@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CinePosto.Infrastructure.Persistence;
 
 /// <summary>Stores and reads the catalog in the SQLite database.</summary>
-public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, ITrailerStore, IPosterSizeStore, IScrapeFailureLog, IScrapeFailureReader
+public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, IBackdropStore, ITrailerStore, IPosterSizeStore, IScrapeFailureLog, IScrapeFailureReader, IImageStore, IImageReader
 {
     private const string TimeFormat = "HH:mm";
 
@@ -190,7 +190,9 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
 
         List<FilmEntity> rows = await query.OrderBy(f => f.Title).ThenBy(f => f.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<string, ImageSize> sizes = await PosterSizes.ReadAsync(_db, rows.Select(f => f.Poster), cancellationToken).ConfigureAwait(false);
-        return rows.Select(f => ToFilm(f, sizes)).ToList();
+        Dictionary<string, string> images = await StoredImages.KeysAsync(
+            _db, rows.SelectMany(f => new[] { f.Poster, f.CataloguePoster, f.Backdrop }), cancellationToken).ConfigureAwait(false);
+        return rows.Select(f => ToFilm(f, sizes, images)).ToList();
     }
 
     /// <inheritdoc />
@@ -204,7 +206,10 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             return null;
         }
 
-        return ToFilm(row, await PosterSizes.ReadAsync(_db, [row.Poster], cancellationToken).ConfigureAwait(false));
+        return ToFilm(
+            row,
+            await PosterSizes.ReadAsync(_db, [row.Poster], cancellationToken).ConfigureAwait(false),
+            await StoredImages.KeysAsync(_db, [row.Poster, row.CataloguePoster, row.Backdrop], cancellationToken).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -352,6 +357,22 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         ScrapeFailures.ReportAsync(_db, since, limit, cancellationToken);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<string>> GetImagesToFetchAsync(DateTimeOffset refreshBefore, DateTimeOffset unreadableBefore, CancellationToken cancellationToken) =>
+        StoredImages.ToFetchAsync(_db, refreshBefore, unreadableBefore, cancellationToken);
+
+    /// <inheritdoc />
+    public Task SaveImageAsync(string url, StoredImage? image, DateTimeOffset fetchedAt, CancellationToken cancellationToken) =>
+        StoredImages.SaveAsync(_db, url, image, fetchedAt, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<int> PurgeImagesAsync(DateTimeOffset keptBefore, CancellationToken cancellationToken) =>
+        StoredImages.PurgeAsync(_db, keptBefore, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<StoredImage?> GetImageAsync(string key, CancellationToken cancellationToken) =>
+        StoredImages.GetAsync(_db, key, cancellationToken);
+
+    /// <inheritdoc />
     public Task<int> PruneFailuresAsync(DateTimeOffset recordedBefore, CancellationToken cancellationToken) =>
         ScrapeFailures.PruneAsync(_db, recordedBefore, cancellationToken);
 
@@ -387,25 +408,34 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
 
     // The poster shown is the one of the cinemas, or the one of the catalogue when that is missing, small or a scene
     // (PosterChoice.ShowsCataloguePoster). Both stay stored.
-    private static Film ToFilm(FilmEntity f, IReadOnlyDictionary<string, ImageSize> sizes) => new()
+    // The keys of the kept copies go with the addresses; a list without them (empty keys) has no copies.
+    private static Film ToFilm(FilmEntity f, IReadOnlyDictionary<string, ImageSize> sizes, IReadOnlyDictionary<string, string>? images = null)
     {
-        Id = f.Id,
-        Slug = f.Slug ?? string.Empty,
-        Title = TitleChoice.Displayed(f.Title, f.CatalogueTitle),
-        TitleNormalized = f.TitleNormalized,
-        OriginalTitle = f.OriginalTitle,
-        Poster = f.CataloguePoster is not null
+        string? poster = f.CataloguePoster is not null
             && PosterChoice.ShowsCataloguePoster(f.Poster is not null, f.Poster is not null && sizes.TryGetValue(f.Poster, out ImageSize size) ? size : null)
                 ? f.CataloguePoster
-                : f.Poster,
-        Backdrop = f.Backdrop,
-        Description = f.Description,
-        Director = f.Director,
-        DurationMinutes = f.DurationMinutes,
-        Genres = ReadStrings(f.GenresJson),
-        TrailerKey = f.TrailerKey,
-        TrailerLanguage = f.TrailerKey is null ? null : f.TrailerLanguage,
-    };
+                : f.Poster;
+        images ??= new Dictionary<string, string>();
+        return new Film
+        {
+            Id = f.Id,
+            Slug = f.Slug ?? string.Empty,
+            Title = TitleChoice.Displayed(f.Title, f.CatalogueTitle),
+            TitleNormalized = f.TitleNormalized,
+            OriginalTitle = f.OriginalTitle,
+            Poster = poster,
+            Backdrop = f.Backdrop,
+            // Without a copy of the poster chosen, the copy of the other one, if there is one.
+            PosterImage = StoredImages.KeyOf(poster, images) ?? StoredImages.KeyOf(poster == f.Poster ? f.CataloguePoster : f.Poster, images),
+            BackdropImage = StoredImages.KeyOf(f.Backdrop, images),
+            Description = f.Description,
+            Director = f.Director,
+            DurationMinutes = f.DurationMinutes,
+            Genres = ReadStrings(f.GenresJson),
+            TrailerKey = f.TrailerKey,
+            TrailerLanguage = f.TrailerKey is null ? null : f.TrailerLanguage,
+        };
+    }
 
     private static List<TimeOnly> ReadTimes(string json) =>
         ReadStrings(json).Select(t => TimeOnly.ParseExact(t, TimeFormat, CultureInfo.InvariantCulture)).ToList();

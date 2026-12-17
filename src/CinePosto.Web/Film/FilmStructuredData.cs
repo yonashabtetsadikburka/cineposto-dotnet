@@ -33,7 +33,7 @@ public static class FilmStructuredData
             ["@type"] = "Movie",
             ["name"] = film.Title,
             ["url"] = Absolute(filmPath),
-            ["image"] = film.Poster,
+            ["image"] = film.Poster is string poster ? Absolute(poster) : null,
             ["description"] = film.Description,
             ["genre"] = film.Genres is { Count: > 0 } genres ? genres : null,
             ["duration"] = film.DurationMinutes is int minutes ? string.Create(CultureInfo.InvariantCulture, $"PT{minutes}M") : null,

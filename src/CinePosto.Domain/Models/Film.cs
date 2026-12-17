@@ -27,6 +27,12 @@ public sealed record Film
     /// <summary>Backdrop image URL, when available.</summary>
     public string? Backdrop { get; init; }
 
+    /// <summary>The key of the kept copy of <see cref="Poster"/> (<see cref="Images.ImageFile"/>), once it is downloaded.</summary>
+    public string? PosterImage { get; init; }
+
+    /// <summary>The key of the kept copy of <see cref="Backdrop"/>, once it is downloaded.</summary>
+    public string? BackdropImage { get; init; }
+
     /// <summary>Synopsis, when available.</summary>
     public string? Description { get; init; }
 

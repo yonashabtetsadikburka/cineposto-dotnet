@@ -207,7 +207,9 @@ function Invoke-Smoke {
     if (-not $scrape.Output.Contains('cinema=the-space-corciano mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-corciano' $scrape.Output }
     if (-not $scrape.Output.Contains('cinema=the-space-terni mode=fixtures films=2')) { Stop-Smoke 14 'api' 'the scraper did not report 2 films for the-space-terni' $scrape.Output }
     if (-not $scrape.Output.Contains('backdrops films=3 found=1 not_found=2 failed=0')) { Stop-Smoke 14 'api' 'the scraper did not report the expected backdrop lookups' $scrape.Output }
-    Write-Pass 'scraper finished with exit code 0 and reported every cinema and the backdrops'
+    # The fixtures have no image files: every image address gets a 404, so the copies are recorded as unreadable.
+    if (-not $scrape.Output.Contains('images kept=0 unreadable=4 failed=0 excluded=0')) { Stop-Smoke 14 'api' 'the scraper did not report the expected image downloads' $scrape.Output }
+    Write-Pass 'scraper finished with exit code 0 and reported every cinema, the backdrops and the images'
 
     Write-Step '5/10 public endpoints'
     Test-Data '/health' 20 '/health' 'Healthy'
@@ -224,7 +226,11 @@ function Invoke-Smoke {
     Test-Data 'calendar' 23 '/api/v1/calendar' '"date":"2026-09-22"'
     Test-Data 'films (the space)' 22 '/api/v1/films' 'La Mappa di Vetro'
     Test-Data 'showings (the space)' 23 '/api/v1/showings' 'the-space-corciano'
-    Test-Data 'films (backdrop)' 22 '/api/v1/films' 'https://example.test/tmdb/w1280/mappa-search.jpg'
+    # The films carry the keys of the copies of their images, never the addresses of the sites they come from.
+    Test-Data 'films (images)' 22 '/api/v1/films' '"backdropImage":'
+    $films = Get-Http '/api/v1/films'
+    if ($films.Body.Contains('example.test')) { Stop-Smoke 22 $script:Service 'films (images): /api/v1/films gives the address of a source image' $films.Body }
+    Write-Pass 'films (images)  (no address of a source image)'
 
     Write-Step '6/10 web app'
     $script:Base = $web
@@ -282,7 +288,8 @@ function Invoke-Smoke {
     $admin = Get-Http '/api/v1/admin/dataset-info' @('-H', "X-Admin-Token: $token")
     if ($admin.Body -ne $ExpectedCounts) { Stop-Smoke 26 'api' "counts changed after the second run: $($admin.Body)" $admin.Body }
     if (-not $scrape.Output.Contains('backdrops films=0 found=0')) { Stop-Smoke 26 'api' 'the second run looked up backdrops again' $scrape.Output }
-    Write-Pass "counts unchanged and no backdrop looked up again: $($admin.Body)"
+    if (-not $scrape.Output.Contains('images kept=0 unreadable=0 failed=0')) { Stop-Smoke 26 'api' 'the second run downloaded the images again' $scrape.Output }
+    Write-Pass "counts unchanged and no backdrop or image looked up again: $($admin.Body)"
 
     Write-Step '9/10 a failing source must keep the last known showings'
     $env:SCRAPER_CLARICI_FIXTURES_CASE = 'movies_http500'

@@ -48,6 +48,13 @@ public sealed class TestSite : IAsyncDisposable
     /// <summary>The YouTube video id of the trailer of "Nebbia sul Lago".</summary>
     public const string KnownTrailer = "dQw4w9WgXcQ";
 
+    /// <summary>The key of the poster of "Nebbia sul Lago", which the fake Api serves as <see cref="KnownImageBytes"/>.</summary>
+    public const string KnownImage = "4f2a0c1e9b7d3a5f6e8c0b2d4a6f8e0c1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f1a";
+
+    /// <summary>A PNG of one pixel: the bytes of <see cref="KnownImage"/>.</summary>
+    public static readonly byte[] KnownImageBytes = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
     public static readonly DateTimeOffset DefaultNow = new(2026, 9, 22, 12, 37, 0, TimeSpan.Zero);
 
     /// <summary>
@@ -132,7 +139,7 @@ public sealed class TestSite : IAsyncDisposable
         public string CitySlug => Domain.Text.Slug.From(City);
     }
 
-    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? Poster = null, string? Backdrop = null, string? TrailerKey = null, string? TrailerLanguage = null);
+    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? PosterImage = null, string? BackdropImage = null, string? TrailerKey = null, string? TrailerLanguage = null);
 
     private sealed record FakeShowing(int FilmId, string CinemaSlug, string Date, string[] Times, string? LanguageCode, string? Format, string? Room, string? Query = null, string? SourceUrl = null);
 
@@ -245,7 +252,7 @@ public sealed class TestSite : IAsyncDisposable
         FakeCinema uci = new("uci-perugia", "UCI Cinemas Perugia", "Perugia", "Viale Centova, 1/D", 43.1, 12.36, "https://ucicinemas.it", "uci", new DateTimeOffset(2026, 9, 22, 1, 0, 0, TimeSpan.Zero));
         FakeCinema listed = new("the-space-corciano", "The Space Cinema Corciano", "Corciano", "Via 2", 43.09, 12.31, "https://www.thespacecinema.it", "the-space", null);
         FakeCinema[] cinemas = listedOnly ? [castello, listed, uci] : [castello, uci];
-        FakeFilm film = new(1, KnownFilm, "Nebbia sul Lago", "Una trama <inventata> per i test.", ["Giallo"], 100)
+        FakeFilm film = new(1, KnownFilm, "Nebbia sul Lago", "Una trama <inventata> per i test.", ["Giallo"], 100, PosterImage: KnownImage)
         {
             TrailerKey = trailerKey.Length == 0 ? null : trailerKey,
             TrailerLanguage = trailerKey.Length == 0 ? null : "it",
@@ -275,6 +282,9 @@ public sealed class TestSite : IAsyncDisposable
         api.MapGet("/api/v1/showings", (string? date, int? filmId, HttpRequest request) =>
             (date is null or day ? showings : []).Where(s => filmId is null || s.FilmId == filmId).Select(s => s with { Query = request.QueryString.Value }));
         api.MapGet("/api/v1/calendar", () => calendar);
+        api.MapGet("/api/v1/images/{key}", (string key) => key == KnownImage
+            ? Results.File(KnownImageBytes, "image/png")
+            : Results.NotFound());
         api.MapGet("/api/v1/admin/dataset-info", () => new { cinemas = 2, films = 1, showings = 0 });
         await api.StartAsync();
         return api;

@@ -182,7 +182,9 @@ grep -qF 'cinema=uci-perugia mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14
 grep -qF 'cinema=the-space-corciano mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for the-space-corciano" "$SCRAPER_OUT"
 grep -qF 'cinema=the-space-terni mode=fixtures films=2' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report 2 films for the-space-terni" "$SCRAPER_OUT"
 grep -qF 'backdrops films=3 found=1 not_found=2 failed=0' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report the expected backdrop lookups" "$SCRAPER_OUT"
-pass "scraper finished with exit code 0 and reported every cinema and the backdrops"
+# The fixtures have no image files: every image address gets a 404, so the copies are recorded as unreadable.
+grep -qF 'images kept=0 unreadable=4 failed=0 excluded=0' <<<"$SCRAPER_OUT" || fail 14 api "the scraper did not report the expected image downloads" "$SCRAPER_OUT"
+pass "scraper finished with exit code 0 and reported every cinema, the backdrops and the images"
 
 step "5/10 public endpoints"
 expect_data "/health" 20 /health "Healthy"
@@ -199,7 +201,10 @@ expect_data "cinemas (search)" 21 '/api/v1/cinemas/search?region=umbria&province
 expect_data "calendar" 23 /api/v1/calendar '"date":"2026-09-22"'
 expect_data "films (the space)" 22 /api/v1/films "La Mappa di Vetro"
 expect_data "showings (the space)" 23 /api/v1/showings "the-space-corciano"
-expect_data "films (backdrop)" 22 /api/v1/films "https://example.test/tmdb/w1280/mappa-search.jpg"
+# The films carry the keys of the copies of their images, never the addresses of the sites they come from.
+expect_data "films (images)" 22 /api/v1/films '"backdropImage":'
+grep -qF 'example.test' <<<"$HTTP_BODY" && fail 22 api "films (images): /api/v1/films gives the address of a source image" "$HTTP_BODY"
+pass "films (images)  (no address of a source image)"
 
 step "6/10 web app"
 BASE="$WEB"
@@ -254,7 +259,8 @@ run_scraper
 get /api/v1/admin/dataset-info -H "X-Admin-Token: ${ADMIN_TOKEN}"
 [ "$HTTP_BODY" = "$EXPECTED_COUNTS" ] || fail 26 api "counts changed after the second run: $HTTP_BODY" "$HTTP_BODY"
 grep -qF 'backdrops films=0 found=0' <<<"$SCRAPER_OUT" || fail 26 api "the second run looked up backdrops again" "$SCRAPER_OUT"
-pass "counts unchanged and no backdrop looked up again: $HTTP_BODY"
+grep -qF 'images kept=0 unreadable=0 failed=0' <<<"$SCRAPER_OUT" || fail 26 api "the second run downloaded the images again" "$SCRAPER_OUT"
+pass "counts unchanged and no backdrop or image looked up again: $HTTP_BODY"
 
 step "9/10 a failing source must keep the last known showings"
 SCRAPER_CLARICI_FIXTURES_CASE=movies_http500 run_scraper

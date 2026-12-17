@@ -92,7 +92,11 @@ public sealed record CinemaSearchRequest
     }
 }
 
-/// <summary>A film as the Api sends it.</summary>
+/// <summary>
+/// A film as the Api sends it. The Api gives the keys of its images (<see cref="PosterImage"/>,
+/// <see cref="BackdropImage"/>); <see cref="Poster"/> and <see cref="Backdrop"/> are their addresses on the site
+/// (<see cref="FilmImages"/>), set by <see cref="CatalogClient"/>.
+/// </summary>
 public sealed record FilmInfo(
     int Id,
     string Slug,
@@ -105,7 +109,9 @@ public sealed record FilmInfo(
     string? Director = null,
     string? OriginalTitle = null,
     string? TrailerKey = null,
-    string? TrailerLanguage = null);
+    string? TrailerLanguage = null,
+    string? PosterImage = null,
+    string? BackdropImage = null);
 
 /// <summary>
 /// A showing as the Api sends it: one film, one cinema, one day, its start times (<c>HH:mm</c>) and what they share
@@ -166,11 +172,11 @@ public sealed class CatalogClient(HttpClient http, IMemoryCache cache)
 
     /// <summary>The films that have showings on the day.</summary>
     public async Task<IReadOnlyList<FilmInfo>> GetFilmsAsync(DateOnly date, CancellationToken cancellationToken) =>
-        await GetCachedAsync<List<FilmInfo>>($"api/v1/films?date={Iso(date)}", cancellationToken);
+        [.. (await GetCachedAsync<List<FilmInfo>>($"api/v1/films?date={Iso(date)}", cancellationToken)).Select(OnSite)];
 
     /// <summary>Every film that has showings, on any day the Api has: what the search looks in.</summary>
     public async Task<IReadOnlyList<FilmInfo>> GetAllFilmsAsync(CancellationToken cancellationToken) =>
-        await GetCachedAsync<List<FilmInfo>>("api/v1/films", cancellationToken);
+        [.. (await GetCachedAsync<List<FilmInfo>>("api/v1/films", cancellationToken)).Select(OnSite)];
 
     /// <summary>The showings of the day.</summary>
     public async Task<IReadOnlyList<ShowingInfo>> GetShowingsAsync(DateOnly date, CancellationToken cancellationToken) =>
@@ -188,8 +194,13 @@ public sealed class CatalogClient(HttpClient http, IMemoryCache cache)
     public async Task<FilmInfo?> GetFilmAsync(string slug, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(slug);
-        return await GetJsonAsync<FilmInfo>($"api/v1/films/{Uri.EscapeDataString(slug)}", cancellationToken, notFoundIsNull: true);
+        FilmInfo? film = await GetJsonAsync<FilmInfo>($"api/v1/films/{Uri.EscapeDataString(slug)}", cancellationToken, notFoundIsNull: true);
+        return film is null ? null : OnSite(film);
     }
+
+    // The images of a film are shown from the site, never from where they come from.
+    private static FilmInfo OnSite(FilmInfo film) =>
+        film with { Poster = FilmImages.PathOf(film.PosterImage), Backdrop = FilmImages.PathOf(film.BackdropImage) };
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
