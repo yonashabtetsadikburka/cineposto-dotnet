@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import { romeNow } from './dates.js';
 import { bindPosterFit } from './poster.js';
 import { minutesOf } from './home.js';
+import { scrollBehavior } from './util.js';
 
 const CLOCK_CHECK_MS = 15 * 1000;
 
@@ -132,6 +133,19 @@ export function trailerSrc(key) {
   return `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0&playsinline=1`;
 }
 
+/** True when a box is all in view: below what stays fixed at the top of the window, above its bottom edge. */
+export function isInView({ top, bottom }, fixedTop, windowHeight) {
+  return top >= fixedTop && bottom <= windowHeight;
+}
+
+// Brings an opened panel under the header, unless it is all in view already: on a phone it opens below the button, out
+// of sight. The space of the header is the scroll-padding-top of the page (web/css/base.css).
+function bringIntoView(panel, behavior) {
+  const fixedTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  if (isInView(panel.getBoundingClientRect(), fixedTop, window.innerHeight)) return;
+  panel.scrollIntoView({ behavior, block: 'start' });
+}
+
 // "Guarda il trailer" opens the panel; "Riproduci" puts the player in it; "Chiudi" takes the player away (the video
 // stops) and gives the focus back. A link to #trailer (the "Trailer" of the home) opens the panel.
 function bindTrailer(root) {
@@ -157,7 +171,9 @@ function bindTrailer(root) {
   toggle.addEventListener('click', () => {
     const open = panel.hidden;
     setOpen(open);
-    if (open) panel.querySelector('[data-trailer-play]').focus();
+    if (!open) return;
+    panel.querySelector('[data-trailer-play]').focus({ preventScroll: true });
+    bringIntoView(panel, scrollBehavior());
   });
   panel.querySelector('[data-trailer-play]').addEventListener('click', () => {
     const frame = document.createElement('iframe');
@@ -177,7 +193,8 @@ function bindTrailer(root) {
   });
   if (location.hash === '#trailer') {
     setOpen(true);
-    panel.focus();
+    panel.focus({ preventScroll: true });
+    bringIntoView(panel, 'auto');
   }
 }
 
