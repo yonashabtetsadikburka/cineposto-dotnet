@@ -43,7 +43,6 @@ public sealed class FilmListTests
         Assert.Equal(["Alba", "Èco", "Zeta"], list.Items.Select(i => i.Film.Title));
         Assert.Equal([1, 1, 2], list.Items.Select(i => i.CinemaCount));
         Assert.Equal(["Animazione", "Commedia", "Dramma"], list.Genres);
-        Assert.Equal(["Perugia", "Terni"], list.Cities);
         Assert.False(list.Query.HasFilters);
     }
 
@@ -54,29 +53,32 @@ public sealed class FilmListTests
     }
 
     [Fact]
-    public void ACity_KeepsTheFilmsShownThere_AndCountsOnlyItsCinemas()
+    public void TheCinemasOfTheArea_AreTheOnlyOnesCounted_AndOffered()
     {
-        FilmList list = Build(new FilmListQuery(City: "Terni"));
+        CinemaInfo[] terni = [Cinemas[2]];
+        FilmList list = FilmList.Build(Films, Showings, terni, Day, new FilmListQuery(), Italian);
 
         Assert.Equal(["Èco", "Zeta"], list.Items.Select(i => i.Film.Title));
         Assert.Equal([1, 1], list.Items.Select(i => i.CinemaCount));
         Assert.Equal(["tre"], list.CinemaOptions.Select(c => c.Slug));
-    }
+        Assert.Equal(["Animazione", "Commedia"], list.Genres);
 
-    [Fact]
-    public void ACinema_KeepsItsFilms_AndOneOutsideTheCityIsDropped()
-    {
-        Assert.Equal(["Zeta"], Build(new FilmListQuery(Cinema: "uno")).Items.Select(i => i.Film.Title));
-
-        FilmList outside = Build(new FilmListQuery(City: "Terni", Cinema: "uno"));
+        // A cinema out of the area, such as the one of an address made with another area, is dropped.
+        FilmList outside = FilmList.Build(Films, Showings, terni, Day, new FilmListQuery(Cinema: "uno"), Italian);
         Assert.Null(outside.Query.Cinema);
         Assert.Equal(["Èco", "Zeta"], outside.Items.Select(i => i.Film.Title));
     }
 
     [Fact]
+    public void ACinema_KeepsItsFilms()
+    {
+        Assert.Equal(["Zeta"], Build(new FilmListQuery(Cinema: "uno")).Items.Select(i => i.Film.Title));
+    }
+
+    [Fact]
     public void ValuesThatTheDayDoesNotHave_AreDropped()
     {
-        FilmList list = Build(new FilmListQuery("Western", "Milano", "nessuno", "a caso"));
+        FilmList list = Build(new FilmListQuery("Western", "nessuno", "a caso"));
 
         Assert.Equal(new FilmListQuery(), list.Query);
         Assert.Equal(3, list.Items.Count);
@@ -93,10 +95,10 @@ public sealed class FilmListTests
     [Fact]
     public void NothingPassesTheFilters_TheListIsEmpty_AndTheFiltersStay()
     {
-        FilmList list = Build(new FilmListQuery(Genre: "Animazione", City: "Perugia"));
+        FilmList list = Build(new FilmListQuery(Genre: "Animazione", Cinema: "uno"));
 
         Assert.Empty(list.Items);
-        Assert.Equal(new FilmListQuery(Genre: "Animazione", City: "Perugia"), list.Query);
+        Assert.Equal(new FilmListQuery(Genre: "Animazione", Cinema: "uno"), list.Query);
     }
 
     private static FilmList Build(FilmListQuery query) => FilmList.Build(Films, Showings, Cinemas, Day, query, Italian);

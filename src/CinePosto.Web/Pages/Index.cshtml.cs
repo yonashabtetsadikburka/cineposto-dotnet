@@ -97,8 +97,8 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
             IReadOnlyList<FilmInfo> films = [.. (await Catalog.GetFilmsAsync(Date, cancellationToken)).Select(f => f with { Title = DisplayTitle.Of(f.Title, Culture) })];
             IReadOnlyList<ShowingInfo> showings = await Catalog.GetShowingsAsync(Date, cancellationToken);
 
-            // The zone: the cinemas within 30 km of the city. The hero falls back to the region when the zone has nothing.
-            IReadOnlyList<CinemaInfo> zone = HomeModel.Within(cinemas);
+            // The zone is the area of the visitor. The hero falls back to every cinema when the zone has nothing.
+            IReadOnlyList<CinemaInfo> zone = Area.Within(cinemas);
             IReadOnlyList<ProgrammeEntry> programme = HomeModel.DayProgramme(showings, films, zone, Date);
             IReadOnlyList<ProgrammeEntry> featured = programme.Count > 0 ? programme : HomeModel.DayProgramme(showings, films, cinemas, Date);
             Slides = [.. HomeModel.FeaturedFilms(featured, Date, Now, Culture).Select(e => HomeModel.Hero(e, Date, Now, Culture))];
@@ -109,11 +109,10 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
             FilmCount = cards.Count;
             Cards = [.. cards.Take(HomeModel.GridLimit)];
             IReadOnlyList<ProgrammeEntry> everywhere = HomeModel.DayProgramme(showings, films, cinemas, Date);
-            RegionFilmCount = everywhere.Select(e => e.Film.Id).Distinct().Count();
-            _regionCinemas = everywhere
-                .GroupBy(e => e.Film.Id)
-                .ToDictionary(g => g.Key, g => g.SelectMany(e => e.Rows).Select(r => r.Cinema.Slug).Distinct(StringComparer.Ordinal).Count());
-            NearbyCinemas = HomeModel.Nearby(cinemas, everywhere, Followed, Date, Now, Culture);
+            AreaFilmCount = programme.Select(e => e.Film.Id).Distinct().Count();
+
+            // A followed cinema stays in the list, and first, even when it is out of the area.
+            NearbyCinemas = HomeModel.Nearby([.. cinemas.Where(c => Area.Contains(c) || Followed.Contains(c.Slug))], everywhere, Followed, Date, Now, Culture);
 
             HashSet<string> inZone = [.. zone.Select(c => c.Slug)];
             NextDate = calendar
@@ -151,23 +150,24 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
         _ => T["home.bandAll"],
     };
 
-    /// <summary>"A Perugia e dintorni, entro 30 km".</summary>
-    public string ZoneText => T.Format("home.zone", ("city", City), ("km", HomeModel.ZoneKm));
-
-    // How many cinemas of the region show each film on the day shown, as the page of the film counts them.
-    private Dictionary<int, int> _regionCinemas = [];
+    /// <summary>"Spettacoli che iniziano nelle prossime 2 ore, entro 15 km da Perugia."</summary>
+    public string SoonLead => T.Format("home.soonLead", ("hours", HomeModel.SoonMinutes / 60), ("km", HomeModel.SoonKm), ("city", City));
 
     /// <summary>How many of the nearby cinemas the visitor follows.</summary>
     public int FollowedNearbyCount => NearbyCinemas.Count(c => c.Followed);
 
-    /// <summary>How many films the whole region has on the day shown.</summary>
-    public int RegionFilmCount { get; private set; }
+    /// <summary>How many films the area has on the day shown, whatever the chip.</summary>
+    public int AreaFilmCount { get; private set; }
 
-    /// <summary>"15 film entro 30 km da Perugia": the count of the grid with its area.</summary>
-    public string FilmCountText => T.Format("home.filmCountWithin", ("count", FilmCount), ("km", HomeModel.ZoneKm), ("city", City));
+    /// <summary>"15 film entro 30 km da Perugia" or "22 film in tutta l’Umbria": the count of the grid with its area.</summary>
+    public string FilmCountText => Area.LimitKm is int km
+        ? T.Format("home.filmCountWithin", ("count", FilmCount), ("km", km), ("city", City))
+        : T.Format("films.count", ("count", FilmCount), ("area", AreaInline));
 
-    /// <summary>"Tutti i 22 film in Umbria", the link to the page of the films of the day.</summary>
-    public string AllFilmsText => RegionFilmCount > 0 ? T.Format("home.allFilmsRegion", ("count", RegionFilmCount)) : T["home.allFilms"];
+    /// <summary>"Tutti i 15 film a Perugia e dintorni": the link to the films of the day, a page with the same area.</summary>
+    public string AllFilmsText => AreaFilmCount > 0
+        ? T.Format("home.allFilmsArea", ("count", AreaFilmCount), ("area", AreaInline))
+        : T["home.allFilms"];
 
     /// <summary>"Tra 43 minuti", or "Inizia ora".</summary>
     public string SoonText(SoonCard card) => card.Minutes == 0 ? T["home.soonNow"] : T.Format("home.soonIn", ("count", card.Minutes));
@@ -223,21 +223,11 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     };
 
     /// <summary>"Genre, N minutes, in N cinemas", without the parts that are not known.</summary>
-    // "in 3 cinema entro 30 km" when the zone has all the cinemas of the film, "in 4 cinema, 3 entro 30 km" when the
-    // region has more: the first number is always the one of the page of the film.
-    private string CinemasText(HeroSlide slide)
-    {
-        int region = Math.Max(_regionCinemas.GetValueOrDefault(slide.Film.Id), slide.CinemaCount);
-        string km = HomeModel.ZoneKm.ToString("0", Culture);
-        if (!ZoneHasFilms)
-        {
-            return T.Format("home.inCinemasRegion", ("count", region));
-        }
-
-        return region > slide.CinemaCount
-            ? T.Format("home.inCinemasOfWhichWithin", ("count", region), ("within", slide.CinemaCount), ("km", km))
-            : T.Format("home.inCinemasWithin", ("count", slide.CinemaCount), ("km", km));
-    }
+    // "in 3 cinema entro 30 km", the number the page of the film has too; "in 4 cinema in Umbria" when the area is the
+    // region, or when the area has no film and the hero shows the others.
+    private string CinemasText(HeroSlide slide) => Area.LimitKm is int km && ZoneHasFilms
+        ? T.Format("home.inCinemasWithin", ("count", slide.CinemaCount), ("km", km))
+        : T.Format("home.inCinemasRegion", ("count", slide.CinemaCount));
 
     /// <summary>
     /// "Azione, 150 minuti, in 3 cinema entro 30 km": the genre with a capital letter, and the number of cinemas with the

@@ -200,7 +200,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     [Fact]
     public async Task ThePreferences_AreSavedInCookiesAndUsedByTheNextPage()
     {
-        HttpResponseMessage response = await PostPreferencesAsync(("lingua", "en"), ("tema", "light"), ("citta", "Città di Castello"), ("ritorno", "/film?x=1"));
+        HttpResponseMessage response = await PostPreferencesAsync(("lingua", "en"), ("tema", "light"), ("citta", "Città di Castello"), ("raggio", "15"), ("ritorno", "/film?x=1"));
 
         Assert.Equal(HttpStatusCode.SeeOther, response.StatusCode);
         Assert.Equal("/film?x=1", response.Headers.Location?.OriginalString);
@@ -211,7 +211,116 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         Assert.Contains("<html lang=\"en\" data-theme=\"light\">", body);
         Assert.Contains("<title>Films showing — CinePosto</title>", body);
         Assert.Contains("<option value=\"Città di Castello\" selected=\"selected\">Città di Castello</option>", body);
+        Assert.Contains("name=\"raggio\" value=\"15\" checked=\"checked\" />", body);
+        Assert.Contains("aria-label=\"Change location, now Città di Castello, within 15 km\"", body);
     }
+
+    [Fact]
+    public async Task TheLocation_IsAPanelWithThePositionFirst_ThenTheCityAndTheDistance()
+    {
+        (_, string body, _) = await Site.GetAsync("/film?genere=Giallo");
+        string panel = body[body.IndexOf("id=\"areaPanel\"", StringComparison.Ordinal)..body.IndexOf("<form class=\"pref-form", StringComparison.Ordinal)];
+
+        Assert.Contains("id=\"areaButton\" popovertarget=\"areaPanel\" aria-expanded=\"false\" aria-controls=\"areaPanel\" aria-label=\"Cambia località, ora Perugia, entro 30 km\">", body);
+        int position = panel.IndexOf("Usa la mia posizione", StringComparison.Ordinal);
+        int city = panel.IndexOf("id=\"citySelect\"", StringComparison.Ordinal);
+        Assert.True(position >= 0 && position < city);
+        Assert.Equal(["15", "30", "50", "tutta"], RadiusValues().Matches(panel).Select(m => m.Groups[1].Value));
+        Assert.Contains("value=\"30\" checked=\"checked\" />", panel);
+        // The filters of the page are kept when the area changes.
+        Assert.Contains("<input type=\"hidden\" name=\"ritorno\" value=\"/film?genere=Giallo\" />", panel);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/film")]
+    [InlineData("/film/nebbia-sul-lago")]
+    [InlineData("/cinema")]
+    public async Task EveryPage_ReadsTheSameArea_AndSaysWhichOneItIs(string path)
+    {
+        // Cinema Castello is 42 km from Perugia: only an area of 50 km, or the whole region, has it.
+        (_, string near, _) = await Site.GetAsync(path, "cp_city=Perugia");
+        (_, string wide, _) = await Site.GetAsync(path, "cp_city=Perugia; cp_radius=50");
+        (_, string region, _) = await Site.GetAsync(path, "cp_city=Perugia; cp_radius=tutta");
+        near = MainOf(near);
+        wide = MainOf(wide);
+        region = MainOf(region);
+
+        Assert.DoesNotContain("Cinema Castello", near);
+        Assert.Contains("Cinema Castello", wide);
+        Assert.Contains("Cinema Castello", region);
+        Assert.Contains("Perugia", near);
+        Assert.Contains("tutta l’Umbria", region);
+    }
+
+    [Theory]
+    [InlineData("/film?citta=Citt%C3%A0+di+Castello")]
+    [InlineData("/cinema?raggio=50")]
+    public async Task AnAreaInTheAddress_IsIgnored(string path)
+    {
+        (_, string body, _) = await Site.GetAsync(path);
+
+        Assert.DoesNotContain("Cinema Castello", MainOf(body));
+    }
+
+    [Theory]
+    [InlineData("tutta", "cp_radius=tutta;")]
+    [InlineData("50", "cp_radius=50;")]
+    [InlineData("31", null)]
+    [InlineData("0", null)]
+    [InlineData("", null)]
+    public async Task TheRadius_IsSaved_WhenItIsOneOfThoseOffered(string radius, string? expected)
+    {
+        HttpResponseMessage response = await PostPreferencesAsync(("raggio", radius), ("ritorno", "/cinema?catena=uci"));
+
+        Assert.Equal("/cinema?catena=uci", response.Headers.Location?.OriginalString);
+        if (expected is null)
+        {
+            Assert.False(response.Headers.Contains("Set-Cookie"));
+        }
+        else
+        {
+            string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+            Assert.StartsWith(expected, cookie);
+            Assert.Contains("httponly", cookie);
+        }
+    }
+
+    [Fact]
+    public async Task NearMe_LeavesTheWholeRegion_AndKeepsADistance()
+    {
+        HttpResponseMessage region = await PostWithCookieAsync("cp_radius=tutta", ("lat", "43.11"), ("lon", "12.39"), ("ritorno", "/"));
+        Assert.Contains(region.Headers.GetValues("Set-Cookie"), c => c.StartsWith("cp_radius=;", StringComparison.Ordinal));
+
+        HttpResponseMessage fifty = await PostWithCookieAsync("cp_radius=50", ("lat", "43.11"), ("lon", "12.39"), ("ritorno", "/"));
+        Assert.StartsWith("cp_city=Perugia;", Assert.Single(fifty.Headers.GetValues("Set-Cookie")));
+    }
+
+    [Fact]
+    public async Task TheWholeRegion_IsAChoiceToo_WithoutInvitation()
+    {
+        (_, string body, _) = await Site.GetAsync("/", "cp_radius=tutta");
+
+        Assert.Contains("<span class=\"city-name\">Umbria</span>", body);
+        Assert.Contains("aria-label=\"Cambia località, ora Tutta l’Umbria\"", body);
+        Assert.DoesNotContain("id=\"zoneInvite\"", body);
+    }
+
+    [Fact]
+    public async Task UseMyPosition_IsOnlyInTheLocationPanel()
+    {
+        (_, string list, _) = await Site.GetAsync("/cinema");
+        (_, string map, _) = await Site.GetAsync("/cinema?vista=mappa");
+
+        Assert.DoesNotContain("Usa la mia posizione", MainOf(list));
+        Assert.DoesNotContain("Vicino a me", list);
+        Assert.DoesNotContain("Usa la mia posizione", MainOf(map));
+        // The crosshair of the map stays.
+        Assert.Contains("data-locate aria-label=\"Vai alla mia posizione\"", map);
+    }
+
+    private static string MainOf(string body) =>
+        body[body.IndexOf("<main", StringComparison.Ordinal)..body.IndexOf("</main>", StringComparison.Ordinal)];
 
     [Fact]
     public async Task ACityWithoutCinemas_GivesTheDefaultCity_AndTheInvitation()
@@ -219,7 +328,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         (_, string body, _) = await Site.GetAsync("/", "cp_city=Gubbio");
 
         // The largest city of Umbria, which has a cinema.
-        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Perugia</span>", body);
+        Assert.Contains("<span class=\"city-name\">Perugia</span>", body);
         Assert.Contains("<option value=\"Perugia\" selected=\"selected\">Perugia</option>", body);
         Assert.DoesNotContain("<option value=\"\"", body);
         Assert.Contains("id=\"zoneInvite\"", body);
@@ -230,7 +339,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     {
         (_, string body, _) = await Site.GetAsync("/", "cp_city=Citt%C3%A0%20di%20Castello");
 
-        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Città di Castello</span>", body);
+        Assert.Contains("<span class=\"city-name\">Città di Castello</span>", body);
         Assert.DoesNotContain("id=\"zoneInvite\"", body);
     }
 
@@ -239,7 +348,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     {
         (_, string body, _) = await Site.GetAsync("/");
 
-        Assert.Contains("<div class=\"near-consent container\" id=\"nearConsent\" hidden>", body);
+        Assert.Contains("<div class=\"near-consent\" id=\"nearConsent\" hidden>", body);
         Assert.Contains("Usiamo la tua posizione solo per mostrarti i cinema più vicini.", body);
     }
 
@@ -267,8 +376,8 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
 
         // A page read with it measures from the default city, not from the old position (at Cinema Castello).
         (_, string body, _) = await Site.GetAsync("/", "cp_pos=43.46%2C12.24");
-        Assert.Contains("<span class=\"city-name\" aria-hidden=\"true\">Perugia</span>", body);
-        Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, a 42 km</p>", body);
+        Assert.Contains("<span class=\"city-name\">Perugia</span>", body);
+        Assert.Contains("<p class=\"film-cinema-sub\">Perugia, nella tua città</p>", body);
     }
 
     [Theory]
@@ -312,15 +421,6 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     public async Task AnInvalidPosition_IsIgnored(string lat, string lon)
     {
         HttpResponseMessage response = await PostPreferencesAsync(("lat", lat), ("lon", lon), ("ritorno", "/"));
-
-        Assert.False(response.Headers.Contains("Set-Cookie"));
-    }
-
-    [Fact]
-    public async Task TheNearMeOption_SentAsACity_ChangesNothing()
-    {
-        // Without the script the form of the header can send the option itself: it is not a city.
-        HttpResponseMessage response = await PostPreferencesAsync(("citta", "__vicino"), ("ritorno", "/"));
 
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }
@@ -392,6 +492,9 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         using FormUrlEncodedContent form = new(fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)));
         return await Site.Client.PostAsync("/preferenze", form);
     }
+
+    [GeneratedRegex("name=\"raggio\" value=\"([^\"]+)\"")]
+    private static partial Regex RadiusValues();
 
     // The entries of a menu marked as the current page.
     [GeneratedRegex("<a href=\"[^\"]*\" aria-current=\"page\">([^<]+)</a>")]

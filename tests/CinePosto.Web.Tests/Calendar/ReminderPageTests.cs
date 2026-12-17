@@ -11,13 +11,14 @@ namespace CinePosto.Web.Tests.Calendar;
 public sealed partial class ReminderPageTests(SiteFixture fixture) : IClassFixture<SiteFixture>
 {
     private const string FilmPath = "/film/" + TestSite.KnownFilm;
+    private const string WholeRegion = "cp_radius=tutta";
 
     private TestSite Site => fixture.Site;
 
     [Fact]
     public async Task ThePanel_OffersTheShowingsNotStarted_AndTheThreeAlarms()
     {
-        string body = await PageAsync(FilmPath);
+        string body = await PageAsync(FilmPath, WholeRegion);
 
         Assert.Contains("data-reminder-toggle aria-expanded=\"false\" aria-controls=\"reminder\" hidden>", body);
         Assert.Contains("<section class=\"reminder\" id=\"reminder\" aria-labelledby=\"reminderTitle\" tabindex=\"-1\" hidden>", body);
@@ -36,7 +37,7 @@ public sealed partial class ReminderPageTests(SiteFixture fixture) : IClassFixtu
     [Fact]
     public async Task ThePanel_FollowsTheFilters()
     {
-        Assert.Equal(["cinema-castello/2026-09-22/18:00"], Values(await PageAsync(FilmPath + "?lingua=VO"), "spettacolo"));
+        Assert.Equal(["cinema-castello/2026-09-22/18:00"], Values(await PageAsync(FilmPath + "?lingua=VO", WholeRegion), "spettacolo"));
     }
 
     [Fact]
@@ -102,9 +103,9 @@ public sealed partial class ReminderPageTests(SiteFixture fixture) : IClassFixtu
     private static List<string> Values(string body, string name) =>
         [.. Regex.Matches(body, $"<input type=\"radio\" name=\"{name}\" value=\"([^\"]*)\"").Select(m => m.Groups[1].Value)];
 
-    private async Task<string> PageAsync(string path)
+    private async Task<string> PageAsync(string path, string? cookie = null)
     {
-        (HttpStatusCode status, string body, _) = await Site.GetAsync(path);
+        (HttpStatusCode status, string body, _) = await Site.GetAsync(path, cookie);
         Assert.Equal(HttpStatusCode.OK, status);
         return body;
     }

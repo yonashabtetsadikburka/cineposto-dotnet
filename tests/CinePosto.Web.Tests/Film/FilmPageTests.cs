@@ -12,13 +12,14 @@ namespace CinePosto.Web.Tests.Film;
 public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixture>
 {
     private const string Path = "/film/" + TestSite.KnownFilm;
+    private const string WholeRegion = "cp_radius=tutta";
 
     private TestSite Site => fixture.Site;
 
     [Fact]
     public async Task TheFilm_HasItsBreadcrumbs_TitleAndMeta()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
 
         Assert.Contains("<span aria-current=\"page\">Nebbia sul Lago</span>", body);
         Assert.Contains("<h1 class=\"film-heading\">Nebbia sul Lago</h1>", body);
@@ -29,7 +30,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task TheTrailer_IsAButtonAndAClosedPanel_WithNothingFromYouTubeInThePage()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
 
         Assert.Contains("<button type=\"button\" class=\"film-action\" data-trailer-toggle aria-expanded=\"false\" aria-controls=\"trailer\" hidden>", body);
         Assert.Contains($"<section class=\"trailer\" id=\"trailer\" aria-label=\"Trailer\" data-trailer=\"{TestSite.KnownTrailer}\" data-frame-title=\"Trailer di Nebbia sul Lago\" tabindex=\"-1\" hidden>", body);
@@ -63,9 +64,9 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task TheShowtimes_MarkOneNextTicket_KeepStartedOnesGrey_AndSayHowLongToTheNext()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
 
-        Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli</p>", body);
+        Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli in tutta l’Umbria</p>", body);
         Assert.Contains("<p class=\"film-lead is-countdown\" data-film-lead data-cinema=\"UCI Cinemas Perugia\">Prossimo spettacolo tra 43 minuti, UCI Cinemas Perugia</p>", body);
         Assert.Single(Regex.Matches(body, "class=\"ticket film-ticket is-next\""));
         // Italian and 3D are what most times of the day are: the time shows no mark, its label says everything.
@@ -81,7 +82,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task ATimeWithATicketPage_IsTheTicket_TheOthersLeadToTheCinema()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
 
         // Cinema Castello sells the 18:00 on its website: the time opens that page, in a new tab.
         Assert.Contains("<a class=\"ticket film-ticket is-later\" href=\"https://cinemacastello.example/biglietti\" target=\"_blank\" rel=\"noopener\" data-time=\"18:00\"", body);
@@ -93,7 +94,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task TheFilters_AreButtonsThatKeepTheOtherChoices()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
 
         // Two languages that day: the filter is offered. One format only: no filter.
         Assert.Contains("role=\"group\" aria-label=\"Lingua\"", body);
@@ -109,7 +110,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task OnlyATimeThatDiffersFromMostOthers_HasAMark_AndItsCardSaysWhatTheOthersAre()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
         string castello = Between(body, "Cinema Castello</a></h3>", "</article>");
         string uci = Between(body, "UCI Cinemas Perugia</a></h3>", "</article>");
 
@@ -124,7 +125,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task TheOrderButton_GoesToTheNextOrder_AndKeepsTheOtherChoices()
     {
-        string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=ITA&ordina=nome");
+        string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=ITA&ordina=nome", WholeRegion);
 
         Assert.Contains("name=\"ordina\" value=\"distanza\" aria-label=\"Cambia ordinamento, ora: nome\"", body);
         string form = Between(body, "<form class=\"sort-form\"", "</form>");
@@ -135,9 +136,9 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task AFilter_KeepsOnlyItsShowings_AndCanBeRemoved()
     {
-        string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=VO");
+        string body = await PageAsync(Path + "?giorno=2026-09-22&lingua=VO", WholeRegion);
 
-        Assert.Contains("<p aria-live=\"polite\">1 cinema, 1 spettacolo</p>", body);
+        Assert.Contains("<p aria-live=\"polite\">1 cinema, 1 spettacolo in tutta l’Umbria</p>", body);
         Assert.Contains("name=\"lingua\" value=\"\" aria-pressed=\"true\">Originale</button>", body);
         Assert.Contains($"<a class=\"text-link\" href=\"{Path}?giorno=2026-09-22#orari\">Azzera i filtri</a>", body);
         Assert.DoesNotContain("data-cinema=\"UCI Cinemas Perugia\"", body);
@@ -148,25 +149,25 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task FiltersThatMatchNothing_ShowTheEmptyState()
     {
-        string body = await PageAsync(Path + "?lingua=VO&quando=pomeriggio");
+        string body = await PageAsync(Path + "?lingua=VO&quando=pomeriggio", WholeRegion);
 
         Assert.Contains("Nessuno spettacolo con questi filtri", body);
-        Assert.Contains("<p aria-live=\"polite\">0 cinema, 0 spettacoli</p>", body);
+        Assert.Contains("<p aria-live=\"polite\">0 cinema, 0 spettacoli in tutta l’Umbria</p>", body);
     }
 
     [Fact]
     public async Task UnknownValues_AreIgnored()
     {
-        string body = await PageAsync(Path + "?lingua=klingon&ordina=prezzo&giorno=ieri");
+        string body = await PageAsync(Path + "?lingua=klingon&ordina=prezzo&giorno=ieri", WholeRegion);
 
-        Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli</p>", body);
+        Assert.Contains("<p aria-live=\"polite\">2 cinema, 4 spettacoli in tutta l’Umbria</p>", body);
         Assert.DoesNotContain("Azzera i filtri", body);
     }
 
     [Fact]
     public async Task AChosenCity_OrdersByDistanceFromIt()
     {
-        string body = await PageAsync(Path, "cp_city=Citt%C3%A0%20di%20Castello");
+        string body = await PageAsync(Path, "cp_city=Citt%C3%A0%20di%20Castello; cp_radius=50");
 
         Assert.Contains("aria-label=\"Cambia ordinamento, ora: vicino a te\"", body);
         Assert.Contains("<p class=\"film-cinema-sub\">Città di Castello, nella tua città</p>", body);
@@ -174,9 +175,35 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     }
 
     [Fact]
-    public async Task TheStructuredData_DescribeTheFilmAndItsShowingsOfTheDay()
+    public async Task OnlyTheCinemasOfTheArea_AreShown_AndTheOthersAreOneStepAway()
     {
         string body = await PageAsync(Path);
+
+        Assert.Contains("<p aria-live=\"polite\">1 cinema, 3 spettacoli a Perugia e dintorni</p>", body);
+        Assert.DoesNotContain("Cinema Castello</a></h3>", body);
+        Assert.Contains("<p>In programma anche in 1 cinema più lontano.</p>", body);
+        Assert.Contains($"<input type=\"hidden\" name=\"ritorno\" value=\"{Path}#orari\" />", body);
+        Assert.Contains("name=\"raggio\" value=\"tutta\">Mostra tutta l’Umbria</button>", body);
+        // Search engines get every showing, whatever the area.
+        Assert.Contains("Cinema Castello", Between(body, "<script type=\"application/ld+json\">", "</script>"));
+
+        Assert.DoesNotContain("film-outside", await PageAsync(Path, WholeRegion));
+    }
+
+    [Fact]
+    public async Task AFilmThatIsOnlyOutOfTheArea_SaysSo()
+    {
+        string body = await PageAsync("/film/il-gatto-del-faro", "cp_city=Citt%C3%A0%20di%20Castello");
+
+        Assert.Contains("<p class=\"state-title\">Nessuno spettacolo a Città di Castello e dintorni</p>", body);
+        Assert.Contains("<p class=\"state-sub\">Il film è in programma in 1 cinema più lontano.</p>", body);
+        Assert.Contains("\"@type\":\"ScreeningEvent\"", body);
+    }
+
+    [Fact]
+    public async Task TheStructuredData_DescribeTheFilmAndItsShowingsOfTheDay()
+    {
+        string body = await PageAsync(Path, WholeRegion);
 
         Match script = Regex.Match(body, "<script type=\"application/ld\\+json\">(.*?)</script>", RegexOptions.Singleline);
         Assert.True(script.Success);
@@ -192,7 +219,7 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
     [Fact]
     public async Task OtherFilmsOfTheDay_AreLinkedUnderTheShowtimes()
     {
-        string body = await PageAsync(Path);
+        string body = await PageAsync(Path, WholeRegion);
 
         Assert.Contains("<a class=\"other-film\" href=\"/film/il-gatto-del-faro\">", body);
         Assert.Contains("<span class=\"other-film-title\">Il gatto del faro</span>", body);

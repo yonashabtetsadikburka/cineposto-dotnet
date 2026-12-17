@@ -34,6 +34,12 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
     /// <summary>The showtimes section.</summary>
     public FilmShowtimesView Showtimes { get; private set; } = null!;
 
+    /// <summary>
+    /// How many cinemas out of the area show the film on the day shown, whatever the filters. Without showings in the area,
+    /// on the first day that has some. Zero when the area is the whole region.
+    /// </summary>
+    public int CinemasOutside { get; private set; }
+
     /// <summary>The filters and the order asked for.</summary>
     public ShowtimeQuery Query { get; private set; } = new();
 
@@ -134,16 +140,20 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
         {
             IReadOnlyList<ShowingInfo> showings = await Catalog.GetFilmShowingsAsync(film.Id, cancellationToken);
             IReadOnlyList<CinemaInfo> cinemas = ReferencePoint is GeoPoint point ? await Catalog.GetCinemasAsync(cancellationToken, point) : Cinemas;
-            Showtimes = FilmShowtimes.Build(showings, cinemas, ParseDay(giorno), Query, Now, Culture);
+            Showtimes = FilmShowtimes.Build(showings, Area.Within(cinemas), ParseDay(giorno), Query, Now, Culture);
 
-            // Every showing of the day, whatever the filters, for the search engines.
+            // Every showing of the day, whatever the area and the filters, for the search engines.
             FilmShowtimesView all = FilmShowtimes.Build(showings, cinemas, Showtimes.Date, new ShowtimeQuery(), Now, Culture);
-            StructuredData = FilmStructuredData.Build(Film, FilmPath, Showtimes.Date, all.Cards, _settings.PublicBaseUrl?.ToString());
+            CinemasOutside = Area.IsWholeRegion ? 0 : all.Cards.Count(c => !Area.Contains(c.Cinema));
+            StructuredData = FilmStructuredData.Build(Film, FilmPath, all.Date, all.Cards, _settings.PublicBaseUrl?.ToString());
 
             if (Showtimes.Date is DateOnly day)
             {
                 StringComparer byTitle = StringComparer.Create(Culture, ignoreCase: false);
-                OtherFilms = [.. (await Catalog.GetFilmsAsync(day, cancellationToken))
+                IReadOnlyList<FilmInfo> films = await Catalog.GetFilmsAsync(day, cancellationToken);
+                IReadOnlyList<ShowingInfo> dayShowings = await Catalog.GetShowingsAsync(day, cancellationToken);
+                OtherFilms = [.. HomeModel.DayProgramme(dayShowings, films, Area.Within(cinemas), day)
+                    .Select(e => e.Film)
                     .Where(f => f.Id != film.Id)
                     .Select(f => f with { Title = DisplayTitle.Of(f.Title, Culture) })
                     .OrderBy(f => f.Title, byTitle)
@@ -208,8 +218,8 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
         Film.Director is string director ? T.Format("film.directedByInline", ("name", director)) : null,
     }.Where(p => !string.IsNullOrEmpty(p)));
 
-    /// <summary>"3 cinema, 12 spettacoli".</summary>
-    public string Summary => $"{T.Format("film.summaryCinemas", ("count", Showtimes.Cards.Count))}, {T.Format("film.summaryShowings", ("count", Showtimes.ShowingCount))}";
+    /// <summary>"3 cinema, 12 spettacoli a Perugia e dintorni".</summary>
+    public string Summary => $"{T.Format("film.summaryCinemas", ("count", Showtimes.Cards.Count))}, {T.Format("film.summaryShowings", ("count", Showtimes.ShowingCount))} {AreaInline}";
 
     /// <summary>The gold line: the next showing of today, or the first one of another day.</summary>
     public string? LeadText => Showtimes.Lead switch

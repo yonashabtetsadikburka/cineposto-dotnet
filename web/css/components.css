@@ -395,3 +395,139 @@ a.result-title {
   background: transparent;
 }
 
+/* --- Panels (js/panels.js): a sheet at the bottom on phones, a box under its button from 720px (responsive.css) --- */
+.panel {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 92vh;
+  max-height: 92dvh;
+  margin: 0;
+  padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-width: 1px 0 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--surf);
+  color: var(--ink);
+  box-shadow: var(--panel-shadow);
+}
+
+.panel:popover-open { animation: panel-rise 0.2s ease-out; }
+.panel:focus-visible { outline-offset: -3px; }
+.panel::backdrop { background: var(--scrim); }
+
+@keyframes panel-rise {
+  from { transform: translateY(40px); opacity: 0; }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.panel-head h2 { margin: 0; font-size: 20px; line-height: 1.2; }
+.panel-close { margin-right: -10px; border-color: transparent; }
+
+/* A group of choices drawn as chips: radio buttons or check boxes, which keep the keyboard and the names of the browser. */
+.choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.choice { position: relative; display: inline-flex; cursor: pointer; }
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.choice input:checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* --- The panel of the area --- */
+.area-near { width: 100%; }
+
+.near-consent {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surf2);
+  font-size: 15px;
+}
+
+.near-consent p { margin: 0 0 8px; }
+.near-consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.near-consent .btn { border-color: var(--ink); }
+.near-consent .btn.btn-quiet { border-color: transparent; }
+
+/* Empty most of the time, but always there, so that its changes are announced. */
+.location-status { margin: 0; color: var(--muted); font-size: 15px; }
+.location-status:not(:empty) { margin-top: 10px; }
+
+.area-form { margin-top: 18px; }
+
+.area-city {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.area-city select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  /* 16px keeps phones from zooming in on the field. */
+  font-size: 16px;
+}
+
+.area-note { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+.area-form .btn.primary { width: 100%; min-height: 48px; margin-top: 16px; font-size: 16px; }
+.area-button .btn { border-color: var(--ink); }

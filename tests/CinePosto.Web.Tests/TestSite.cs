@@ -275,8 +275,8 @@ public sealed class TestSite : IAsyncDisposable
             : cinemas);
         api.MapGet("/api/v1/cinemas/search", (HttpRequest request) => SearchCinemas(request.Query, cinemas, showings));
         api.MapGet("/api/v1/films", (string? date) => date is null or day ? new[] { film, other } : []);
-        api.MapGet("/api/v1/films/{slug}", (string slug) => slug == KnownFilm
-            ? Results.Ok(film)
+        api.MapGet("/api/v1/films/{slug}", (string slug) => new[] { film, other }.FirstOrDefault(f => f.Slug == slug) is FakeFilm found
+            ? Results.Ok(found)
             : Results.Json(new { code = "film_not_found" }, statusCode: StatusCodes.Status404NotFound));
         // The query is echoed in every showing, so that a test can see what the site forwarded.
         api.MapGet("/api/v1/showings", (string? date, int? filmId, HttpRequest request) =>

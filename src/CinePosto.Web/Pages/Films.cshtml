@@ -31,6 +31,7 @@
   else
   {
   <h1 class="films-heading">@Model.Heading(date)</h1>
+  <p class="section-sub">@Model.AreaSentence @t["films.changeArea"]</p>
   <nav class="day-scroll films-days" aria-label="@t["home.chooseDay"]">
     @foreach (DateOnly day in Model.Days)
     {
@@ -49,12 +50,6 @@
       <select name="genere">
         <option value="">@t["filters.all"]</option>
         @{ Options(list.Genres.Select(g => (g, g)), query.Genre); }
-      </select>
-    </label>
-    <label>@t["films.city"]
-      <select name="citta">
-        <option value="">@t["filters.allFeminine"]</option>
-        @{ Options(list.Cities.Select(c => (c, c)), query.City); }
       </select>
     </label>
     <label>@t["films.cinema"]
@@ -78,10 +73,6 @@
     {
         Chip(t.Format("films.genreChip", ("value", genre)), query with { Genre = null });
     }
-    @if (query.City is string city)
-    {
-        Chip(t.Format("films.cityChip", ("value", city)), query with { City = null, Cinema = null });
-    }
     @if (query.Cinema is string cinema)
     {
         Chip(Model.CinemaName(cinema), query with { Cinema = null });
@@ -94,7 +85,14 @@
   {
   <div class="state">
     <p class="state-title">@t["state.emptyTitle"]</p>
+    @if (query.HasFilters || Model.Area.IsWholeRegion)
+    {
     <p class="state-sub">@t["state.emptySubtitle"]</p>
+    }
+    else
+    {
+    @await Html.PartialAsync("_AreaButton", new AreaButton(CinePosto.Web.Preferences.SiteArea.WholeRegionText, t["area.showRegion"], Model.AreaReturnUrl))
+    }
   </div>
   }
   else

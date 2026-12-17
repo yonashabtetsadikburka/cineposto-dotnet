@@ -143,6 +143,7 @@
   <!-- Only today: what starts within two hours at a cinema within 15 km. The countdown is the only gold text. -->
   <section class="container section-soon" aria-labelledby="soonTitle">
     <h2 id="soonTitle">@t["home.soonTitle"]</h2>
+    <p class="section-sub">@Model.SoonLead</p>
     <div class="soon-cards">
       @foreach (SoonCard card in Model.Soon)
       {
@@ -168,7 +169,7 @@
       <h2 id="filmsTitle">@t.Format("home.inTheaters", ("day", Model.DayInline))</h2>
       <a class="text-link" href="@Model.FilmsUrl">@Model.AllFilmsText</a>
     </div>
-    <p class="section-sub">@Model.ZoneText</p>
+    <p class="section-sub">@Model.AreaSentence</p>
     @if (Model.ZoneHasFilms)
     {
     <!-- Real buttons of a form: the page works without the script, and each choice has its own address. -->

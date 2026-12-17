@@ -5,7 +5,7 @@ using CinePosto.Web.Texts;
 namespace CinePosto.Web.Preferences;
 
 /// <summary>
-/// What the visitor chose: language, theme and city. Each is kept in its own cookie, so the server draws the page in the
+/// What the visitor chose: language, theme and area (a city and a radius). Each is kept in its own cookie, so the server draws the page in the
 /// right language and theme from the first byte, and measures distances from the right place. Nothing else is stored,
 /// and nothing identifies the visitor.
 /// </summary>
@@ -14,11 +14,18 @@ namespace CinePosto.Web.Preferences;
 /// server keeps only the city with cinemas nearest to it. The cookie of the position that older versions wrote is
 /// deleted at the next choice.
 /// </remarks>
-public sealed record SitePreferences(string Language, string Theme, string City)
+/// <param name="Language">One of the languages of the site.</param>
+/// <param name="Theme"><see cref="Dark"/> or <see cref="Light"/>.</param>
+/// <param name="City">The chosen city, or empty.</param>
+/// <param name="Radius">The chosen radius of <see cref="SiteArea"/>, or null when the visitor has not chosen one.</param>
+public sealed record SitePreferences(string Language, string Theme, string City, int? Radius = null)
 {
     public const string LanguageCookie = "cp_lang";
     public const string ThemeCookie = "cp_theme";
     public const string CityCookie = "cp_city";
+
+    /// <summary>How far around the city the area goes: a number of kilometres, or the whole region.</summary>
+    public const string RadiusCookie = "cp_radius";
 
     /// <summary>The cinemas the visitor follows: their slugs, separated by dots. Nothing else.</summary>
     public const string FollowCookie = "cp_follow";
@@ -28,9 +35,6 @@ public sealed record SitePreferences(string Language, string Theme, string City)
 
     /// <summary>The cookie where older versions kept the position of "near me". It is only deleted.</summary>
     public const string PositionCookie = "cp_pos";
-
-    /// <summary>The value of the "near me" option of the city list: it is not a city, and changes nothing by itself.</summary>
-    public const string NearMeValue = "__vicino";
 
     public const string Dark = "dark";
     public const string Light = "light";
@@ -50,7 +54,8 @@ public sealed record SitePreferences(string Language, string Theme, string City)
         return new SitePreferences(
             Translations.Languages.Contains(language) ? language! : Translations.DefaultLanguage,
             theme == Light ? Light : Dark,
-            IsValidCity(city) ? city : string.Empty);
+            IsValidCity(city) ? city : string.Empty,
+            SiteArea.ParseRadius(request.Cookies[RadiusCookie]));
     }
 
     /// <summary>The slugs of the cinemas the visitor follows. Anything that is not a slug is left out.</summary>
@@ -90,13 +95,13 @@ public sealed record SitePreferences(string Language, string Theme, string City)
         city is not null && city.Length <= MaxCityLength && !city.Any(char.IsControl);
 
     /// <summary>
-    /// Handles the forms of the header (POST /preferenze): the fields <c>lingua</c>, <c>tema</c> and <c>citta</c>, and the
-    /// pair <c>lat</c> and <c>lon</c> ("near me"), change only what they carry, and <c>ritorno</c> is the page to go back
-    /// to. A position becomes the city with cinemas nearest to it: the position itself is neither stored nor logged. A
+    /// Handles the forms of the header (POST /preferenze): the fields <c>lingua</c>, <c>tema</c>, <c>citta</c> and
+    /// <c>raggio</c>, and the pair <c>lat</c> and <c>lon</c> ("near me"), change only what they carry, and <c>ritorno</c>
+    /// is the page to go back to. A position becomes the city with cinemas nearest to it: the position itself is neither stored nor logged. A
     /// value that is not valid is ignored, and so is a position when the cinemas cannot be read.
     /// </summary>
     /// <remarks>
-    /// There is no anti-forgery token: another site could at most change the language, theme or city of a visitor. The
+    /// There is no anti-forgery token: another site could at most change the language, theme or area of a visitor. The
     /// cookies are SameSite=Lax, so a cross-site form post does not even carry them, and the redirect goes only to a
     /// page of this site.
     /// </remarks>
@@ -141,9 +146,14 @@ public sealed record SitePreferences(string Language, string Theme, string City)
             if (Zone.NearestCity(cinemas, point) is string nearest && IsValidCity(nearest))
             {
                 Append(context, CityCookie, nearest, httpOnly: true);
+                if (SiteArea.ParseRadius(context.Request.Cookies[RadiusCookie]) == SiteArea.WholeRegion)
+                {
+                    // "Near me" is an area around a city: the whole region would hide what was just asked.
+                    Remove(context, RadiusCookie);
+                }
             }
         }
-        else if (form.ContainsKey("citta") && form["citta"] != NearMeValue)
+        else if (form.ContainsKey("citta"))
         {
             string city = form["citta"].ToString().Trim();
             if (city.Length == 0)
@@ -154,6 +164,11 @@ public sealed record SitePreferences(string Language, string Theme, string City)
             {
                 Append(context, CityCookie, city, httpOnly: true);
             }
+        }
+
+        if (SiteArea.ParseRadius(form["raggio"].ToString()) is int radius)
+        {
+            Append(context, RadiusCookie, SiteArea.RadiusText(radius), httpOnly: true);
         }
 
         // "Segui" and "Smetti di seguire": one cinema at a time. The cookie keeps the order in which they were followed.

@@ -29,6 +29,11 @@
   --chain-thespace: #B8400C;
   --onchain: #FFFFFF;
 
+  /* Behind a panel that covers the page on phones, and the shadow of a panel on wider screens. */
+  --scrim: rgb(0 0 0 / 55%);
+  --scrim-none: rgb(0 0 0 / 0%);
+  --panel-shadow: 0 12px 40px rgb(0 0 0 / 35%);
+
   /* The ground of a cinema logo, the one it was drawn for: the same in both themes, so a black or a white logo
      never disappears into the page. */
   --logo-light: #FFFFFF;
