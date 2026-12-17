@@ -51,7 +51,7 @@ public sealed class CinemaSearchTests
         Assert.Equal(3, near.OutsideRadius);
 
         // The others are counted after the filters.
-        CinemaSearchResult chain = Run(new() { From = PerugiaCentre, RadiusKm = 30, Chain = CinemaChains.TheSpace });
+        CinemaSearchResult chain = Run(new() { From = PerugiaCentre, RadiusKm = 30, Chains = [CinemaChains.TheSpace] });
         Assert.Equal((1, 1), (chain.Total, chain.OutsideRadius));
 
         // Without a point there is nothing to measure from.
@@ -89,7 +89,24 @@ public sealed class CinemaSearchTests
     [InlineData(CinemaSearchQuery.Independent, "clarici,castello")]
     public void AChain_OrNoChain_CanBeAskedFor(string chain, string expected)
     {
-        Assert.Equal(expected, string.Join(',', Slugs(Run(new() { Chain = chain }))));
+        Assert.Equal(expected, string.Join(',', Slugs(Run(new() { Chains = [chain] }))));
+    }
+
+    [Fact]
+    public void MoreChains_AreAddedToEachOther()
+    {
+        Assert.Equal(["clarici", "castello", "uci"], Slugs(Run(new() { Chains = [CinemaChains.Uci, CinemaSearchQuery.Independent] })));
+    }
+
+    [Fact]
+    public void TheCountOfEachChain_FollowsThePlace_ButNotTheFilters()
+    {
+        Assert.Equal([("uci", 1), ("the-space", 2), ("independent", 2)], Counts(new()));
+        Assert.Equal([("uci", 1), ("the-space", 2), ("independent", 2)], Counts(new() { Chains = [CinemaChains.Uci], WithShowingsOnly = true }));
+        Assert.Equal([("uci", 1), ("the-space", 1), ("independent", 0)], Counts(new() { From = PerugiaCentre, RadiusKm = 30 }));
+        Assert.Equal([("uci", 0), ("the-space", 1), ("independent", 0)], Counts(new() { Province = "terni" }));
+
+        static IEnumerable<(string, int)> Counts(CinemaSearchQuery query) => Run(query).Chains.Select(c => (c.Chain, c.Count));
     }
 
     [Fact]

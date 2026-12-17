@@ -16,14 +16,14 @@ public sealed class ListedCinemaTests(ListedCinemaTests.ListedSite fixture) : IC
         string body = await PageAsync("/cinema");
         string tile = Between(body, "<a href=\"/cinema/the-space-corciano\">", "</article>");
 
-        Assert.Contains("<p class=\"cinema-tile-today\">Orari sul sito del cinema</p>", tile);
-        Assert.Contains($"<a class=\"btn\" {Site}>Vai al sito<span class=\"sr-only\">: The Space Cinema Corciano</span></a>", tile);
+        Assert.Contains("<p class=\"cinema-tile-today\">Orari non disponibili qui, vedi il sito del cinema</p>", tile);
+        Assert.Contains($"<a class=\"btn\" {Site}>Sito del cinema<span class=\"sr-only\">: The Space Cinema Corciano</span></a>", tile);
         Assert.DoesNotContain("Programmazione", tile);
         Assert.Contains("cinema=the-space-corciano", tile);
 
         string uci = Between(body, "<a href=\"/cinema/uci-perugia\">", "</article>");
         Assert.Contains("Programmazione", uci);
-        Assert.DoesNotContain("Vai al sito", uci);
+        Assert.DoesNotContain("Sito del cinema", uci);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class ListedCinemaTests(ListedCinemaTests.ListedSite fixture) : IC
         string row = Between(body, "data-cinema=\"the-space-corciano\"", "</li>");
 
         Assert.Contains("data-lat=\"43.09\"", row);
-        Assert.Contains("Orari sul sito del cinema", row);
+        Assert.Contains("Orari non disponibili qui, vedi il sito del cinema", row);
         Assert.Contains(Site, row);
         Assert.DoesNotContain("is-next", row);
     }
@@ -57,6 +57,8 @@ public sealed class ListedCinemaTests(ListedCinemaTests.ListedSite fixture) : IC
     {
         string page = await PageAsync("/cinema/the-space-corciano");
         Assert.Contains("The Space Cinema Corciano, Corciano: indirizzo, posizione e sito del cinema.", page);
+        Assert.Contains("<p class=\"state-title\">Orari non disponibili qui, vedi il sito del cinema</p>", page);
+        Assert.Contains($"{Site}>Sito del cinema</a>", page);
 
         string today = await PageAsync("/cinema?oggi=1");
         Assert.DoesNotContain("the-space-corciano", today);

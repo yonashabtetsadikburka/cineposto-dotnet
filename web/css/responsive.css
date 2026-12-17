@@ -84,7 +84,6 @@
   .panel:popover-open { animation: none; }
 
   .cinemas-tools { column-gap: 14px; }
-  .cinemas-tools .cinemas-search { flex-basis: 280px; }
   .cinemas-tools .view-switch a { padding-inline: 18px; }
 }
 
@@ -97,17 +96,22 @@
   .site-controls { flex-shrink: 1; gap: 6px; }
 }
 
-/* ===== From 960px: the poster of a film stays in view while the showtimes scroll; "Explore" is on the left ===== */
+/* ===== From 960px: the poster of a film stays in view while the showtimes scroll; the filters and "Explore" of the cinemas are on the left ===== */
 @media (min-width: 960px) {
   .map-layout { flex-direction: row; height: max(560px, calc(100vh - var(--header-height, 69px) - 146px)); }
   .map-list { flex: 0 1 440px; min-width: 340px; overflow-y: auto; border-right: 1px solid var(--line); }
   .map-stage { order: 0; flex: 1; min-width: 0; height: auto; }
   .map-stage.is-unavailable { flex: 0 0 auto; }
 
-  .explore { order: -1; max-width: 280px; }
-  .cinemas-filters { display: flex; }
+  .cinemas-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    row-gap: 28px;
+  }
+
+  .side-filters { display: block; }
+  .cinemas-main { grid-column: 2; grid-row: 1 / span 2; }
   .cinemas-page .cinemas-panel { display: none; }
-  .cinemas-page .cinemas-tools { margin-bottom: 0; }
 
   .films-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 32px 20px; }
 

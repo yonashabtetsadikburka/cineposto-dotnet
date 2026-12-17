@@ -12,7 +12,7 @@ public sealed record PlaceLink(string Name, string Url, int Count, bool Current)
 
 /// <summary>
 /// The cinemas: near the visitor (<c>/cinema</c>), or of a place (<c>/cinema/umbria/perugia/corciano</c>). The list is
-/// drawn here; the search, the filters, the order and the page are in the address. With <c>?vista=mappa</c> the same
+/// drawn here; the filters, the order and the page are in the address. With <c>?vista=mappa</c> the same
 /// cinemas are beside a map, which /js/mappa.js draws: without it the list still works.
 /// </summary>
 public sealed class CinemasModel(CatalogClient catalog, Translations translations, WebSettings settings, TimeProvider clock)
@@ -47,13 +47,13 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
 
     protected override string CanonicalPath => Address(new CinemaListQuery(Page: Query.Page));
 
-    /// <summary>The search and the filters asked for.</summary>
+    /// <summary>The filters asked for.</summary>
     public CinemaListQuery Query { get; private set; } = new();
 
     /// <summary>The cinemas of the page.</summary>
     public CinemaSearchInfo Result { get; private set; } = new(0, 0, []);
 
-    /// <summary>True when the list is the area of the visitor, not a place, a search or a part of the map.</summary>
+    /// <summary>True when the list is the area of the visitor, not a place or a part of the map.</summary>
     public bool ShowsArea { get; private set; }
 
     /// <summary>How far the list looks, or null when it has no limit of distance.</summary>
@@ -96,7 +96,7 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
         string? provincia,
         string? citta,
         string? q,
-        string? catena,
+        string[]? catena,
         string? oggi,
         string? ordina,
         string? raggio,
@@ -104,13 +104,19 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
         string? area,
         CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            // This page had its own search: an old address goes to the search of the site, which finds the same cinemas.
+            return Redirect($"/cerca?q={Uri.EscapeDataString(q.Trim())}");
+        }
+
         await PrepareAsync(cancellationToken);
         if (CatalogUnavailable)
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        Query = CinemaListQuery.Read(q, catena, oggi, ordina, raggio, IsMap ? null : pagina, IsMap ? area : null);
+        Query = CinemaListQuery.Read(catena, oggi, ordina, raggio, IsMap ? null : pagina, IsMap ? area : null);
         CinemaInfo? place = null;
         if (regione is not null)
         {
@@ -132,8 +138,8 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             Query = Query with { Area = MapArea.Around(wanted.Latitude, wanted.Longitude) };
         }
 
-        // A place and a part of the map have their own limits, and a text is looked for everywhere.
-        ShowsArea = place is null && Query is { Area: null, Text: null, Everywhere: false };
+        // A place and a part of the map have their own limits.
+        ShowsArea = place is null && Query is { Area: null, Everywhere: false };
 
         RomeNow now = RomeClock.Now(clock);
         try
@@ -141,14 +147,13 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             Result = await Catalog.SearchCinemasAsync(
                 new CinemaSearchRequest
                 {
-                    Text = Query.Text,
                     From = ReferencePoint,
                     RadiusKm = Radius,
                     Bounds = Query.Area?.ToString(),
                     Region = regione ?? (ShowsArea && Area.IsWholeRegion ? Area.RegionSlug : null),
                     Province = provincia,
                     City = citta,
-                    Chain = Query.Chain == CinemaListQuery.Independents ? "independent" : Query.Chain,
+                    Chains = [.. (Query.Chains ?? []).Select(ApiChain)],
                     OpenOnly = Query.OpenToday,
                     Date = now.Date,
                     After = TimeOnly.MinValue.AddMinutes(now.Minutes),
@@ -189,30 +194,27 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
         return text.Length > 0 ? $"{path}?{text}" : path;
     }
 
-    /// <summary>
-    /// The fields a form keeps, so that one choice does not lose the others. A new choice starts from page 1, and a new
-    /// text leaves the area of the map, because it is looked for everywhere.
-    /// </summary>
-    public IEnumerable<(string Name, string Value)> KeptFields(params string[] except)
+    /// <summary>How many cinemas of the place the chain has, whatever the filters.</summary>
+    public int ChainCount(string chain) => Result.Chains?.FirstOrDefault(c => c.Chain == ApiChain(chain))?.Count ?? 0;
+
+    private static string ApiChain(string chain) => chain == CinemaListQuery.Independents ? "independent" : chain;
+
+    // The fields of the address that are not in the panel of the filters. A new choice starts from page 1.
+    private IEnumerable<(string Name, string Value)> KeptFields(IEnumerable<FilterGroup> groups)
     {
-        CinemaListQuery kept = Query with { Page = 1, Area = except.Contains("q") ? null : Query.Area };
-        IEnumerable<(string Name, string Value)> fields = kept.Fields().Where(f => !except.Contains(f.Name));
+        IEnumerable<(string Name, string Value)> fields = (Query with { Page = 1 }).Fields().Where(f => groups.All(g => g.Field != f.Name));
         return IsMap ? fields.Append(("vista", MapView)) : fields;
     }
 
     /// <summary>
-    /// The filters of the map and, on phones, of the list: the chain, "with showings today" and, for the list, the order.
+    /// The filters of the map and, on phones, of the list: the chains, "with showings today" and, for the list, the order.
     /// </summary>
     public FiltersView Filters
     {
         get
         {
             CinemaListQuery first = Query with { Page = 1 };
-            List<ActiveFilter> active = [];
-            if (Query.Chain is string chosen)
-            {
-                active.Add(new(ChainName(chosen), Address(first with { Chain = null })));
-            }
+            List<ActiveFilter> active = [.. (Query.Chains ?? []).Select(c => new ActiveFilter(ChainName(c), Address(Query.Toggle(c))))];
 
             if (Query.OpenToday)
             {
@@ -222,8 +224,8 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             List<FilterGroup> groups =
             [
                 new("catena", T["cinemas.filterChain"],
-                    [new(string.Empty, T["cinemas.chainAll"], Query.Chain is null), .. CinemaListQuery.Chains.Select(c => new FilterChoice(c, ChainName(c), Query.Chain == c))]),
-                new("oggi", T["cinemas.filterOpen"], [new("1", T["cinemas.openToday"], Query.OpenToday)], Multiple: true),
+                    [.. CinemaListQuery.KnownChains.Select(c => new FilterChoice(c, ChainName(c), Query.HasChain(c), Count: ChainCount(c)))], Multiple: true, Rows: true),
+                new("oggi", T["cinemas.filterOpen"], [new("1", T["cinemas.openToday"], Query.OpenToday)], Multiple: true, Rows: true),
             ];
             if (!IsMap)
             {
@@ -234,20 +236,20 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             return new FiltersView(
                 new FilterBar(
                     PlacePath,
-                    [.. KeptFields([.. groups.Select(g => g.Field)])],
+                    [.. KeptFields(groups)],
                     groups,
                     active,
                     T.Format("filters.showCinemas", ("count", Result.Total)),
-                    Address(first with { Chain = null, OpenToday = false, Sort = null })),
+                    Address(first with { Chains = null, OpenToday = false, Sort = null })),
                 T);
         }
     }
 
-    /// <summary>The address of this view without the search and the filters.</summary>
-    public string ResetUrl => Address(new CinemaListQuery(Area: Query.Area));
+    /// <summary>The address of this view without the filters. The order, the area of the map and "Tutta Italia" stay.</summary>
+    public string ResetUrl => Address(Query with { Chains = null, OpenToday = false, Page = 1 });
 
     /// <summary>The same view and filters in the area of the visitor, which is what a new area changes.</summary>
-    public override string AreaReturnUrl => Address(ListPath, Query with { Text = null, Everywhere = false, Page = 1, Area = null }, IsMap);
+    public override string AreaReturnUrl => Address(ListPath, Query with { Everywhere = false, Page = 1, Area = null }, IsMap);
 
     /// <summary>The directions to a cinema, in the maps application of the visitor.</summary>
     public static string DirectionsUrl(CinemaInfo cinema)
@@ -257,8 +259,8 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     }
 
     /// <summary>
-    /// "4 cinema in quest’area", "4 cinema entro 30 km da Perugia", "26 cinema in tutta l’Umbria, distanze da Perugia",
-    /// "4 cinema per “terni”" or "4 cinema".
+    /// "4 cinema in quest’area", "4 cinema entro 30 km da Perugia", "26 cinema in tutta l’Umbria, distanze da Perugia"
+    /// or "4 cinema".
     /// </summary>
     public string Summary
     {
@@ -267,11 +269,6 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             if (Query.Area is not null)
             {
                 return T.Format("map.countInArea", ("count", Result.Total));
-            }
-
-            if (Query.Text is string text)
-            {
-                return T.Format("cinemas.countFor", ("count", Result.Total), ("text", text));
             }
 
             return Radius is int km

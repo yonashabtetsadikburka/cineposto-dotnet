@@ -25,7 +25,7 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
         Assert.Equal(Names(chosen), Names(body));
         Assert.Equal(["UCI Cinemas Perugia"], Names(body));
         Assert.Contains(" km", body);
-        Assert.Contains("name=\"ordina\" value=\"distanza\" aria-pressed=\"true\"", body);
+        Assert.Contains("id=\"side-distanza\" aria-pressed=\"true\"", body);
     }
 
     [Fact]
@@ -72,21 +72,24 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
         Assert.Contains("name=\"ritorno\" value=\"/cinema\" />", all);
     }
 
-    [Fact]
-    public async Task ASearch_LooksEverywhere_AndKeepsTheOtherChoices()
+    [Theory]
+    [InlineData("/cinema?q=citt%C3%A0&ordina=nome")]
+    [InlineData("/cinema?vista=mappa&q=citt%C3%A0")]
+    [InlineData("/cinema/umbria?q=%20citt%C3%A0%20")]
+    public async Task AnOldSearch_GoesToTheSearchOfTheSite(string path)
     {
-        string body = await PageAsync("/cinema?q=citt%C3%A0&ordina=nome", InPerugia);
+        (HttpStatusCode status, _, HttpResponseMessage response) = await Site.GetAsync(path);
 
-        Assert.Equal(["Cinema Castello"], Names(body));
-        Assert.Contains(">1 cinema per “città”</p>", body);
-        Assert.Contains("value=\"città\"", body);
-        Assert.Contains("<input type=\"hidden\" name=\"ordina\" value=\"nome\" />", body);
-        Assert.Contains("name=\"ordina\" value=\"nome\" aria-pressed=\"true\"", body);
+        Assert.Equal(HttpStatusCode.Redirect, status);
+        Assert.Equal("/cerca?q=citt%C3%A0", response.Headers.Location?.OriginalString);
+        Assert.DoesNotContain("cinemas-search", await PageAsync("/cinema"));
     }
 
     [Theory]
     [InlineData("/cinema?catena=uci", "UCI Cinemas Perugia")]
     [InlineData("/cinema?catena=indipendenti&raggio=tutti", "Cinema Castello")]
+    [InlineData("/cinema?catena=indipendenti&catena=uci&ordina=nome&raggio=tutti", "Cinema Castello,UCI Cinemas Perugia")]
+    [InlineData("/cinema?catena=the-space&raggio=tutti", "")]
     [InlineData("/cinema?oggi=1&ordina=film&raggio=tutti", "UCI Cinemas Perugia,Cinema Castello")]
     [InlineData("/cinema?catena=odeon&ordina=x&raggio=7&pagina=zero", "UCI Cinemas Perugia")]
     public async Task TheFilters_AreInTheAddress_AndUnknownValuesAreIgnored(string path, string expected)
@@ -95,27 +98,56 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     }
 
     [Fact]
-    public async Task ThePanelOfPhones_HasTheFiltersOfTheList_AndKeepsTheSearch()
+    public async Task ThePanelOfPhones_HasTheFiltersOfTheList()
     {
-        string body = await PageAsync("/cinema?q=castello&catena=indipendenti&oggi=1&ordina=nome", InPerugia);
+        string body = await PageAsync("/cinema?catena=indipendenti&catena=uci&oggi=1&ordina=nome", InPerugia);
         string panel = body[body.IndexOf("id=\"filtersPanel\"", StringComparison.Ordinal)..];
 
-        Assert.Contains("<input type=\"hidden\" name=\"q\" value=\"castello\" />", panel);
-        Assert.Contains("name=\"catena\" value=\"indipendenti\" checked=\"checked\"", panel);
+        Assert.Contains("name=\"catena\" value=\"indipendenti\" checked=\"checked\" /><span class=\"check-text\">Indipendenti</span><span class=\"choice-count\">0</span>", panel);
+        Assert.Contains("name=\"catena\" value=\"uci\" checked=\"checked\" /><span class=\"check-text\">UCI</span><span class=\"choice-count\">1</span>", panel);
         Assert.Contains("name=\"ordina\" value=\"nome\" checked=\"checked\"", panel);
         Assert.Contains("data-filters-apply>Mostra 1 cinema</button>", panel);
-        Assert.Contains("href=\"/cinema?q=castello&amp;oggi=1&amp;ordina=nome\" aria-label=\"Rimuovi il filtro Indipendenti\"", panel);
-        Assert.Contains("href=\"/cinema?q=castello\" data-filters-reset>", panel);
+        Assert.Contains("href=\"/cinema?catena=uci&amp;oggi=1&amp;ordina=nome\" aria-label=\"Rimuovi il filtro Indipendenti\"", panel);
+        Assert.Contains("href=\"/cinema\" data-filters-reset>", panel);
     }
 
     [Fact]
-    public async Task NothingFound_OffersToStartAgain_AndTheTextIsEscaped()
+    public async Task TheSideColumn_HasTheFilters_AsFormsThatWorkWithoutScripts()
     {
-        string body = await PageAsync("/cinema?q=%3Cb%3Ex");
+        string side = Side(await PageAsync("/cinema?catena=uci&ordina=nome", InPerugia + "; cp_radius=50"));
+
+        // UCI is on: its form is the list without it. The others are added to it.
+        Assert.Equal("ordina=nome", Form(side, "side-uci", "role=\"checkbox\" aria-checked=\"true\""));
+        Assert.Equal("catena=uci&catena=indipendenti&ordina=nome", Form(side, "side-indipendenti", "role=\"checkbox\" aria-checked=\"false\""));
+        Assert.Equal("catena=uci&oggi=1&ordina=nome", Form(side, "side-oggi", "role=\"checkbox\" aria-checked=\"false\""));
+        Assert.Equal("catena=uci&ordina=film", Form(side, "side-film", "aria-pressed=\"false\""));
+        Assert.Equal("catena=uci", Form(side, "side-distanza", "aria-pressed=\"false\""));
+        // The counts are of the area, whatever the filters.
+        Assert.Equal(["1", "0", "1"], Counts().Matches(side).Select(m => m.Groups[1].Value));
+        Assert.Contains("href=\"/cinema?ordina=nome\">Azzera i filtri</a>", side);
+
+        // An order is not a filter: there is nothing to clear.
+        Assert.DoesNotContain("Azzera i filtri", Side(await PageAsync("/cinema?ordina=nome")));
+    }
+
+    [Fact]
+    public async Task Explore_CountsTheCinemasOfEachPlace()
+    {
+        string body = await PageAsync("/cinema", InPerugia);
+        string explore = body[body.IndexOf("<nav class=\"explore\"", StringComparison.Ordinal)..];
+
+        Assert.Contains("<span>Tutta Italia</span><span class=\"explore-count\">2</span>", explore);
+        Assert.Contains("<span>Umbria</span><span class=\"explore-count\">2</span>", explore);
+        Assert.Contains("<span>Provincia di Perugia</span><span class=\"explore-count\">2</span>", explore);
+    }
+
+    [Fact]
+    public async Task NothingFound_OffersToClearTheFilters()
+    {
+        string body = await PageAsync("/cinema?catena=the-space&ordina=nome");
 
         Assert.Contains("Nessun cinema trovato", body);
-        Assert.Contains("<a class=\"btn\" href=\"/cinema\">Azzera ricerca e filtri</a>", body);
-        Assert.DoesNotContain("<b>x", body);
+        Assert.Contains("<a class=\"btn\" href=\"/cinema?ordina=nome\">Azzera i filtri</a>", body);
     }
 
     [Fact]
@@ -152,13 +184,15 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     [Fact]
     public async Task ManyCinemas_AreOnPages()
     {
-        string first = await PageAsync("/cinema?q=molti");
+        await using TestSite site = await TestSite.StartAsync(manyCinemas: true);
+
+        (_, string first, _) = await site.GetAsync("/cinema?raggio=tutti");
         Assert.Equal(24, Names(first).Count);
         Assert.Contains("Pagina 1 di 3", first);
-        Assert.Contains("rel=\"next\" href=\"/cinema?q=molti&amp;pagina=2\"", first);
+        Assert.Contains("rel=\"next\" href=\"/cinema?raggio=tutti&amp;pagina=2\"", first);
         Assert.DoesNotContain("rel=\"prev\"", first);
 
-        string last = await PageAsync("/cinema?q=molti&pagina=3");
+        (_, string last, _) = await site.GetAsync("/cinema?raggio=tutti&pagina=3");
         Assert.Equal("Copia 49", Names(last)[0]);
         Assert.Equal(12, Names(last).Count);
         Assert.DoesNotContain("rel=\"next\"", last);
@@ -167,7 +201,7 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     }
 
     [Fact]
-    public async Task TheSwitch_KeepsThePlaceAndTheSearch()
+    public async Task TheSwitch_KeepsThePlaceAndTheFilters()
     {
         string body = await PageAsync("/cinema/umbria?catena=uci");
 
@@ -190,6 +224,26 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, status);
         return body;
     }
+
+    private static string Side(string body)
+    {
+        string rest = body[body.IndexOf("data-side-filters", StringComparison.Ordinal)..];
+        return rest[..rest.IndexOf("</section>", StringComparison.Ordinal)];
+    }
+
+    /// <summary>The fields that the form of a choice sends. The state of the choice has to be the given one.</summary>
+    private static string Form(string side, string id, string state)
+    {
+        string form = side[..side.IndexOf($"id=\"{id}\" {state}", StringComparison.Ordinal)];
+        form = form[form.LastIndexOf("<form", StringComparison.Ordinal)..];
+        return string.Join('&', HiddenFields().Matches(form).Select(m => $"{m.Groups[1].Value}={m.Groups[2].Value}"));
+    }
+
+    [GeneratedRegex("<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\" />")]
+    private static partial Regex HiddenFields();
+
+    [GeneratedRegex("<span class=\"choice-count\">([0-9]+)</span>")]
+    private static partial Regex Counts();
 
     private static List<string> Names(string body) => [.. TileNames().Matches(body).Select(m => m.Groups[1].Value)];
 

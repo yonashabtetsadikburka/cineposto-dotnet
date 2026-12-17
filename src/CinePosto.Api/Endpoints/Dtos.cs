@@ -49,8 +49,20 @@ internal sealed record CinemaDto(
 /// <summary>A cinema found by a search, with its films of the day and its next start time (<c>HH:mm</c>).</summary>
 internal sealed record CinemaMatchDto(CinemaDto Cinema, int FilmCount, string? NextTime);
 
-/// <summary>One page of a search of cinemas. <c>OutsideRadius</c> is how many more there are without the radius.</summary>
-internal sealed record CinemaSearchDto(int Total, int OutsideRadius, int Page, int PageSize, IReadOnlyList<CinemaMatchDto> Items)
+/// <summary>How many cinemas a chain has: <c>uci</c>, <c>the-space</c> or <c>independent</c>.</summary>
+internal sealed record ChainCountDto(string Chain, int Count);
+
+/// <summary>
+/// One page of a search of cinemas. <c>OutsideRadius</c> is how many more there are without the radius; <c>Chains</c>
+/// counts the cinemas of the place before the filters.
+/// </summary>
+internal sealed record CinemaSearchDto(
+    int Total,
+    int OutsideRadius,
+    int Page,
+    int PageSize,
+    IReadOnlyList<CinemaMatchDto> Items,
+    IReadOnlyList<ChainCountDto> Chains)
 {
     public static CinemaSearchDto From(CinemaSearchResult result, CinemaSearchQuery query) =>
         new(
@@ -61,7 +73,8 @@ internal sealed record CinemaSearchDto(int Total, int OutsideRadius, int Page, i
             [.. result.Items.Select(m => new CinemaMatchDto(
                 CinemaDto.From(m.Cinema, m.DistanceKm),
                 m.FilmCount,
-                m.NextTime?.ToString(ShowingDto.TimeFormat, CultureInfo.InvariantCulture)))]);
+                m.NextTime?.ToString(ShowingDto.TimeFormat, CultureInfo.InvariantCulture)))],
+            [.. result.Chains.Select(c => new ChainCountDto(c.Chain, c.Count))]);
 }
 
 internal sealed record CalendarDayDto(string Date, IReadOnlyList<string> Cinemas)

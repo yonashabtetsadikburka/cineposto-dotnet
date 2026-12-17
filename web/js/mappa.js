@@ -13,7 +13,7 @@ const ITALY = [[36.6, 6.6], [47.1, 18.6]];
 const CITY_ZOOM = 11;
 const CINEMA_ZOOM = 14;
 const MAX_ZOOM = 19;
-// The choices that a search of another area keeps. A text, a place and a radius would work against the area.
+// The choices that a search of another area keeps. A place and a radius would work against the area.
 const KEPT_IN_AREA = ['catena', 'oggi', 'ordina'];
 // A round of 44px and a tail of 10px under it, whose tip is the place of the cinema.
 const PIN_SIZE = [44, 54];
@@ -51,7 +51,7 @@ export function readNumbers(text, count) {
 export function areaAddress(search, { west, south, east, north }) {
   const current = new URLSearchParams(search);
   const params = new URLSearchParams();
-  for (const name of KEPT_IN_AREA) if (current.get(name)) params.set(name, current.get(name));
+  for (const name of KEPT_IN_AREA) for (const value of current.getAll(name)) if (value) params.append(name, value);
   // Zoomed all the way out the map shows more than the Earth.
   const limit = (value, max) => Number(Math.min(max, Math.max(-max, value)).toFixed(4));
   const area = [limit(west, 180), limit(south, 90), limit(east, 180), limit(north, 90)].join(',');

@@ -20,13 +20,13 @@
     {
     <p class="state-sub">@t["search.minChars"]</p>
     }
-    else if (Model.Films.Count == 0 && Model.FoundCinemas.Count == 0)
+    else if (Model.Films.Count + Model.FoundCities.Count + Model.FoundCinemas.Count == 0)
     {
     <p class="state-sub" role="status">@t.Format("search.noResultsFor", ("query", Model.Query))</p>
     }
     else
     {
-    <p class="sr-only" role="status">@t.Format("search.resultCount", ("count", Model.Films.Count + Model.FoundCinemas.Count))</p>
+    <p class="sr-only" role="status">@t.Format("search.resultCount", ("count", Model.Films.Count + Model.FoundCities.Count + Model.FoundCinemas.Count))</p>
     <ul class="results" role="list">
       @foreach (var film in Model.Films)
       {
@@ -42,6 +42,16 @@
           <span class="result-poster ph" aria-hidden="true">@initial</span>
           }
           <span class="result-info"><span class="result-title">@film.Title</span><span class="result-meta">@Model.MinutesText(film)</span></span>
+          <span class="result-arrow" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+        </a>
+      </li>
+      }
+      @foreach (var city in Model.FoundCities)
+      {
+      <li>
+        <a class="result" href="@city.Url">
+          <span class="result-poster ph" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM9.5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg></span>
+          <span class="result-info"><span class="result-title">@city.Name</span><span class="result-meta">@Model.CityText(city)</span></span>
           <span class="result-arrow" aria-hidden="true"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
         </a>
       </li>

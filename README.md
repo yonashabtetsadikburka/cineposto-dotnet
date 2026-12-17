@@ -141,8 +141,8 @@ is deployed to Azure. You need Docker with the Compose plugin
    of the pages (`/api/v1/cinemas`, `films`, `showings`, `calendar`), never the
    admin endpoint. Every page is drawn on the server; the scripts only keep the
    start times right while a page stays open, turn the hero, draw the map and
-   ask `/cerca?handler=suggest` for the first results of the search box. The list
-   is searched, filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
+   ask `/cerca?handler=suggest` for the first films, cities and cinemas of the search box. The list
+   of cinemas is filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
    theme and area chosen in the header, and the cinemas followed with "Segui"
    on the home, are kept in cookies for a year. There is one area for the whole
    site: a city and a distance (15, 30 or 50 km), or all of Umbria. Home, films,

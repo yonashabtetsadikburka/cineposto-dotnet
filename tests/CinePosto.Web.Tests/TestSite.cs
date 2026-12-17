@@ -62,11 +62,12 @@ public sealed class TestSite : IAsyncDisposable
     /// answer, which the site sees as a network failure. (A closed port is not used: tests running in parallel could
     /// take it.) With <paramref name="listedOnly"/> there is a third cinema, whose showtimes are not collected. "Nebbia sul
     /// Lago" has the trailer <see cref="KnownTrailer"/> in Italian, or <paramref name="trailerKey"/> when one is given
-    /// ("" for none).
+    /// ("" for none). With <paramref name="manyCinemas"/> the search finds a large catalogue: 60 copies of a cinema, on
+    /// three pages of the list, or 250 for the map.
     /// </summary>
-    public static async Task<TestSite> StartAsync(bool apiDown = false, bool listedOnly = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null, string? trailerKey = null)
+    public static async Task<TestSite> StartAsync(bool apiDown = false, bool listedOnly = false, IDictionary<string, string?>? settings = null, DateTimeOffset? now = null, string? trailerKey = null, bool manyCinemas = false)
     {
-        WebApplication api = await StartFakeApiAsync(apiDown, listedOnly, trailerKey ?? KnownTrailer);
+        WebApplication api = await StartFakeApiAsync(apiDown, listedOnly, trailerKey ?? KnownTrailer, manyCinemas);
         string apiUrl = AddressOf(api);
 
         Dictionary<string, string?> all = new()
@@ -149,14 +150,13 @@ public sealed class TestSite : IAsyncDisposable
     }
 
     // The search of the Api, with its real rules on the cinemas of this class (and copies of them, when asked for many).
-    private static object SearchCinemas(IQueryCollection query, FakeCinema[] cinemas, FakeShowing[] showings)
+    private static object SearchCinemas(IQueryCollection query, FakeCinema[] cinemas, FakeShowing[] showings, bool many)
     {
         string? Value(string name) => query[name].FirstOrDefault();
         double? Number(string name) => Value(name) is string text ? double.Parse(text, CultureInfo.InvariantCulture) : null;
 
         CinemaSearchQuery search = new()
         {
-            Text = Value("q"),
             From = Number("lat") is double lat && Number("lon") is double lon ? (lat, lon) : null,
             RadiusKm = Number("radius"),
             Bounds = Value("bbox") is string box && box.Split(',').Select(n => double.Parse(n, CultureInfo.InvariantCulture)).ToArray() is [var west, var south, var east, var north]
@@ -165,7 +165,7 @@ public sealed class TestSite : IAsyncDisposable
             Region = Value("region"),
             Province = Value("province"),
             City = Value("city"),
-            Chain = Value("chain"),
+            Chains = Value("chain")?.Split(',') ?? [],
             WithShowingsOnly = Value("open") == "true",
             Sort = Value("sort") switch { "name" => CinemaSort.Name, "films" => CinemaSort.Films, _ => CinemaSort.Default },
             Page = int.Parse(Value("page")!, CultureInfo.InvariantCulture),
@@ -192,11 +192,9 @@ public sealed class TestSite : IAsyncDisposable
             ShowingsUpdatedAt = c.ShowingsUpdatedAt,
         })];
 
-        // "molti" stands for a large catalogue: 60 cinemas, on three pages of the list, or 250 for the map.
-        if (search.Text == "molti")
+        if (many)
         {
             domain = [.. Enumerable.Range(1, search.PageSize > 100 ? 250 : 60).Select(i => domain[0] with { Slug = $"copia-{i:00}", Name = $"Copia {i:00}" })];
-            search = search with { Text = null };
         }
 
         CinemaSearchResult result = CinemaSearch.Run(domain, programmes, search, TimeOnly.ParseExact(Value("after")!, "HH:mm", CultureInfo.InvariantCulture));
@@ -224,6 +222,7 @@ public sealed class TestSite : IAsyncDisposable
                 m.FilmCount,
                 NextTime = m.NextTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
             }),
+            result.Chains,
         };
     }
 
@@ -231,7 +230,7 @@ public sealed class TestSite : IAsyncDisposable
         app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
 
     // The Api as the site sees it: camelCase JSON, a code in every error body.
-    private static async Task<WebApplication> StartFakeApiAsync(bool dropEveryConnection, bool listedOnly, string trailerKey)
+    private static async Task<WebApplication> StartFakeApiAsync(bool dropEveryConnection, bool listedOnly, string trailerKey, bool manyCinemas)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -273,7 +272,7 @@ public sealed class TestSite : IAsyncDisposable
                 .Select(c => c with { DistanceKm = Math.Round(Math.Sqrt(Math.Pow(c.Latitude - la, 2) + Math.Pow(c.Longitude - lo, 2)) * 111, 1) })
                 .OrderBy(c => c.DistanceKm)]
             : cinemas);
-        api.MapGet("/api/v1/cinemas/search", (HttpRequest request) => SearchCinemas(request.Query, cinemas, showings));
+        api.MapGet("/api/v1/cinemas/search", (HttpRequest request) => SearchCinemas(request.Query, cinemas, showings, manyCinemas));
         api.MapGet("/api/v1/films", (string? date) => date is null or day ? new[] { film, other } : []);
         api.MapGet("/api/v1/films/{slug}", (string slug) => new[] { film, other }.FirstOrDefault(f => f.Slug == slug) is FakeFilm found
             ? Results.Ok(found)

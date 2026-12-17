@@ -1231,7 +1231,7 @@ span.film-ticket { cursor: default; }
 .other-film .poster-frame { border-radius: 10px; }
 .other-film-title { font-weight: 700; line-height: 1.25; }
 
-/* --- CINEMAS: the list, near the visitor or of a place. On wide screens "Explore" is on the left. --- */
+/* --- CINEMAS: the list, near the visitor or of a place. On wide screens the filters and "Explore" are on the left. --- */
 .cinemas-page { padding-top: 20px; }
 
 .cinemas-title {
@@ -1254,24 +1254,7 @@ span.film-ticket { cursor: default; }
   gap: 12px 8px;
 }
 
-.cinemas-search {
-  flex: 1 1 280px;
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-  max-width: 520px;
-}
-
-.cinemas-search .search-field {
-  flex: 1;
-  min-width: 0;
-  height: 48px;
-}
-
-.cinemas-tools .btn { min-height: 48px; font-size: 16px; }
-/* On phones the search has its own line, then the button of the filters and the switch share one; the filters that are
-   on are always under them. */
-.cinemas-tools .cinemas-search { flex-basis: 100%; }
+/* The button of the filters and the switch share a line; the filters that are on are always under them. */
 .cinemas-tools .cinemas-panel,
 .cinemas-tools .filter-bar { display: contents; }
 .cinemas-tools .active-filters { order: 1; flex: 1 0 100%; }
@@ -1279,23 +1262,71 @@ span.film-ticket { cursor: default; }
 .cinemas-tools .view-switch a { padding-inline: 14px; }
 .cinemas-page .cinemas-tools { margin-bottom: 24px; }
 
-/* Below 960px the filters of the list are in the panel; from there they are on the page (responsive.css). */
-.cinemas-filters { display: none; margin: 14px 0 26px; }
-
-.cinemas-filter-group { display: flex; flex-wrap: wrap; gap: 10px; }
-.cinemas-filters .filter-label { flex-basis: auto; margin-right: 4px; }
-
 .cinemas-layout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
   gap: 40px 48px;
 }
 
-.cinemas-main {
-  flex: 999 1 560px;
-  min-width: 0;
+/* Below 960px the filters of the list are in the panel; from there they are on the page (responsive.css). */
+.side-filters {
+  display: none;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
 }
+
+.side-filters h2 { margin: 0; font-family: var(--font-body); font-size: 22px; font-weight: 700; }
+
+.side-label {
+  margin: 18px 0 6px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.side-filters .text-link { margin-top: 12px; }
+.side-sorts { display: flex; flex-wrap: wrap; gap: 8px; }
+.side-sorts .chip { padding: 0 14px; font-size: 16px; }
+
+/* Looks and is announced as a check box; a button, so it works without scripts. */
+.check-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--muted);
+  border-radius: 6px;
+}
+
+.check-box svg { width: 14px; height: 14px; visibility: hidden; }
+.check-button:hover .check-text { text-decoration: underline; }
+.check-button:hover .check-box { border-color: var(--ink); }
+
+.check-button[aria-checked="true"] .check-box {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.check-button[aria-checked="true"] .check-box svg { visibility: visible; }
+
+.cinemas-main { min-width: 0; }
 
 .cinema-cards {
   display: grid;
@@ -1352,11 +1383,6 @@ span.film-ticket { cursor: default; }
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
-}
-
-.explore {
-  flex: 1 1 240px;
-  min-width: 220px;
 }
 
 .explore h2 { margin: 0 0 14px; font-family: var(--font-body); font-size: 20px; font-weight: 700; }

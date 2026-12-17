@@ -5,7 +5,8 @@ namespace CinePosto.Web.Filters;
 /// <param name="Name">The text of the choice.</param>
 /// <param name="Selected">True when it is chosen now.</param>
 /// <param name="Detail">A second line, such as where a cinema is.</param>
-public sealed record FilterChoice(string Value, string Name, bool Selected, string? Detail = null);
+/// <param name="Count">How many results it has on its own. Only for the groups drawn as rows.</param>
+public sealed record FilterChoice(string Value, string Name, bool Selected, string? Detail = null, int? Count = null);
 
 /// <summary>Choices under a title of their own inside a list, such as the cinemas of a chain.</summary>
 public sealed record FilterSection(string Title, IReadOnlyList<FilterChoice> Choices);
@@ -13,14 +14,16 @@ public sealed record FilterSection(string Title, IReadOnlyList<FilterChoice> Cho
 /// <summary>
 /// A group of the panel. With <see cref="Multiple"/> the choices are check boxes and the address carries one value for
 /// each; else they are radio buttons, one of which has an empty value. A group with <see cref="Sections"/> is a long
-/// list that can be searched instead of a row of chips.
+/// list that can be searched instead of a row of chips. With <see cref="Rows"/> each choice has its own line, with its
+/// count.
 /// </summary>
 public sealed record FilterGroup(
     string Field,
     string Title,
     IReadOnlyList<FilterChoice> Choices,
     bool Multiple = false,
-    IReadOnlyList<FilterSection>? Sections = null);
+    IReadOnlyList<FilterSection>? Sections = null,
+    bool Rows = false);
 
 /// <summary>A filter that is on, and the address of the page without it.</summary>
 public sealed record ActiveFilter(string Name, string RemoveUrl);

@@ -5,10 +5,10 @@ import { areaAddress, pinHtml, readNumbers } from '../js/mappa.js';
 
 const around = { west: 12.123456, south: 42.9, east: 12.7, north: 43.35 };
 
-test('an area keeps the filters and leaves the text, the place, the radius and the chosen cinema', () => {
+test('an area keeps the filters, with every chain, and leaves the place, the radius and the chosen cinema', () => {
   assert.equal(
-    areaAddress('?q=terni&catena=uci&oggi=1&ordina=film&raggio=50&vista=mappa&cinema=uci-perugia&area=1,2,3,4', around),
-    '/cinema?catena=uci&oggi=1&ordina=film&vista=mappa&area=12.1235,42.9,12.7,43.35');
+    areaAddress('?catena=uci&catena=the-space&oggi=1&ordina=film&raggio=50&vista=mappa&cinema=uci-perugia&area=1,2,3,4', around),
+    '/cinema?catena=uci&catena=the-space&oggi=1&ordina=film&vista=mappa&area=12.1235,42.9,12.7,43.35');
 });
 
 test('an area without filters has only the area, cut at the edges of the Earth', () => {

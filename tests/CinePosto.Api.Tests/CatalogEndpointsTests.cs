@@ -123,6 +123,18 @@ public sealed class CatalogEndpointsTests
         Assert.Null(reader.ProgrammesDay);
     }
 
+    [Fact]
+    public async Task SearchCinemasAsync_TakesMoreChains_AndCountsEachOfThem()
+    {
+        FakeReader reader = new() { Cinemas = [Terni, Perugia] };
+
+        IResult result = await CatalogEndpoints.SearchCinemasAsync(reader, new CinemaSearchParameters { Chain = "uci,independent" }, CancellationToken.None);
+
+        CinemaSearchDto dto = ((Ok<CinemaSearchDto>)result).Value!;
+        Assert.Equal("uci-perugia", Assert.Single(dto.Items).Cinema.Slug);
+        Assert.Equal([new("uci", 1), new("the-space", 1), new("independent", 0)], dto.Chains);
+    }
+
     public static TheoryData<string, string> WrongValues() => new()
     {
         { "date=22/09/2026", "invalid_date" },
@@ -133,6 +145,8 @@ public sealed class CatalogEndpointsTests
         { "bbox=12,42,13", "invalid_bbox" },
         { "bbox=13,42,12,43", "invalid_bbox" },
         { "chain=odeon", "invalid_chain" },
+        { "chain=uci,", "invalid_chain" },
+        { "chain=uci,odeon", "invalid_chain" },
         { "open=forse", "invalid_open" },
         { "sort=city", "invalid_sort" },
         { "page=0", "invalid_page" },

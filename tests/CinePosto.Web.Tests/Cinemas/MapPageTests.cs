@@ -40,10 +40,9 @@ public sealed partial class MapPageTests(SiteFixture fixture) : IClassFixture<Si
     }
 
     [Fact]
-    public async Task TheFilters_KeepTheArea_ANewTextAndTheListLeaveIt()
+    public async Task TheFilters_KeepTheArea_AndTheListLeavesIt()
     {
-        string body = await PageAsync($"/cinema?vista=mappa&catena=uci&area={AroundPerugia}");
-        string search = Part(body, "<form class=\"cinemas-search\"");
+        string body = await PageAsync($"/cinema?vista=mappa&catena=uci&catena=the-space&area={AroundPerugia}");
         string filters = Part(body[body.IndexOf("id=\"filtersPanel\"", StringComparison.Ordinal)..], "<form method=\"get\"");
 
         Assert.Contains($"name=\"area\" value=\"{AroundPerugia}\"", filters);
@@ -54,10 +53,9 @@ public sealed partial class MapPageTests(SiteFixture fixture) : IClassFixture<Si
         // The order is of the list only.
         Assert.DoesNotContain("name=\"ordina\"", filters);
         Assert.Contains("aria-label=\"Rimuovi il filtro UCI\"", body);
-        Assert.Contains("name=\"vista\" value=\"mappa\"", search);
-        Assert.Contains("name=\"catena\" value=\"uci\"", search);
-        Assert.DoesNotContain("name=\"area\"", search);
-        Assert.Contains("<a href=\"/cinema?catena=uci\">Elenco</a>", body);
+        Assert.Contains("name=\"catena\" value=\"the-space\" checked=\"checked\"", filters);
+        Assert.DoesNotContain("cinemas-search", body);
+        Assert.Contains("<a href=\"/cinema?catena=uci&amp;catena=the-space\">Elenco</a>", body);
     }
 
     [Fact]
@@ -76,13 +74,15 @@ public sealed partial class MapPageTests(SiteFixture fixture) : IClassFixture<Si
 
         Assert.Empty(Rows(body));
         Assert.Contains("Nessun cinema in quest’area", body);
-        Assert.Contains("href=\"/cinema?area=8%2C45%2C9%2C46&amp;vista=mappa\">Azzera ricerca e filtri</a>", body);
+        Assert.Contains("href=\"/cinema?area=8%2C45%2C9%2C46&amp;vista=mappa\">Azzera i filtri</a>", body);
     }
 
     [Fact]
     public async Task TooManyCinemas_AreCut_AndThePageSaysSo()
     {
-        string body = await PageAsync("/cinema?vista=mappa&q=molti");
+        await using TestSite site = await TestSite.StartAsync(manyCinemas: true);
+
+        (_, string body, _) = await site.GetAsync("/cinema?vista=mappa&raggio=tutti");
 
         Assert.Equal(200, Rows(body).Count);
         Assert.Contains("Ne vedi 200 su 250", body);

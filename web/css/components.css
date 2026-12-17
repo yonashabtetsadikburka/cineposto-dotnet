@@ -640,5 +640,10 @@ a.result-title {
 .choice-row-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .choice-row-name { font-weight: 700; }
 .choice-row-detail { color: var(--muted); font-size: 14px; }
+/* Choices with a line each and how many results they have. */
+.choice-group.is-rows { gap: 0; }
+.is-rows .choice-row { flex: 1 1 100%; min-height: 44px; }
+.check-text { flex: 1 1 auto; min-width: 0; }
+.choice-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .choice-none { margin: 0; color: var(--muted); }
 .choice-none:not(:empty) { padding: 12px 0; }
