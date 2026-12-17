@@ -86,6 +86,7 @@ User accounts, ticket purchase or payments, ratings and reviews, price data, nat
 | NFR-13 | Data quality | The same film shown in several cinemas appears once (matched on normalized title). Missing fields are stored as null. Enrichment data never overwrites data from the cinema source. |
 | NFR-14 | Reproducibility | Azure infrastructure is described as code (Bicep) and versioned in the repository. |
 | NFR-15 | Accessibility | The web UI aims at WCAG 2.1 AA for contrast, keyboard navigation and labels (Should). |
+| NFR-16 | Use without a connection | The site can be installed as an app. Without a connection it shows only pages saved on the same day (Rome time), with a notice that gives the time they were saved, so old showtimes never look current. Searches are not saved. |
 
 ## 6. Data requirements
 

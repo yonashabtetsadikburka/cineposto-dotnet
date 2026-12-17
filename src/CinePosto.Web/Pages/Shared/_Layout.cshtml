@@ -24,8 +24,11 @@
   }
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="/assets/icon_lens.svg" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <!-- With the cookies: the manifest is in the language of the visitor. -->
+  <link rel="manifest" href="@CinePosto.Web.SiteManifest.Path" crossorigin="use-credentials" />
   <!-- The color of the browser bar: /js/app.js keeps it in step when the theme changes. -->
-  <meta name="theme-color" content="@(light ? "#F6F3EE" : "#0C0B0B")" />
+  <meta name="theme-color" content="@CinePosto.Web.SiteManifest.PageColor(site.Preferences.Theme)" />
   <!-- Fonts are served by the app itself: the browser never asks a font service for them. -->
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/css/variables.css" />
@@ -166,6 +169,14 @@
     <!-- Says what happened to "near me". Always in the page, so screen readers announce its changes. -->
     <p class="location-status container" id="locationStatus" role="status"></p>
   </header>
+
+  <!-- Shown only by the service worker (/sw.js), which looks for this id and "hidden", on a page it saved today. -->
+  <div class="offline-notice" id="offlineNotice" hidden>
+    <div class="container">
+      <p>@t.Format("offline.saved", ("time", site.DrawnAt))</p>
+      <a class="btn btn-small" href="">@t["offline.retry"]</a>
+    </div>
+  </div>
 
   <main id="main" class="site-main" tabindex="-1">
     @RenderBody()

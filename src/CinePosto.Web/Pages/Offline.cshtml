@@ -1,0 +1,11 @@
+@page "/senza-rete"
+@model OfflineModel
+@{
+    var t = Model.T;
+}
+<div class="container state error-page">
+  <h1 class="state-title">@t["offline.title"]</h1>
+  <p class="state-sub">@t["offline.text"]</p>
+  <!-- The service worker shows this page at the address the visitor asked for: an empty address opens that one again. -->
+  <a class="btn primary" href="">@t["offline.retry"]</a>
+</div>

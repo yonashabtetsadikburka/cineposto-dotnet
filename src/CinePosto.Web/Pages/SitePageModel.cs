@@ -58,7 +58,7 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     public string? Description { get; protected set; }
 
     /// <summary>Search engines may index the page: only when the settings allow it, and only a page that was found.</summary>
-    public bool AllowIndexing => settings.AllowIndexing && Response.StatusCode == StatusCodes.Status200OK;
+    public virtual bool AllowIndexing => settings.AllowIndexing && Response.StatusCode == StatusCodes.Status200OK;
 
     /// <summary>The canonical address of the page, without its query, or <see langword="null"/> without a public address.</summary>
     public string? CanonicalUrl => settings.PublicBaseUrl is null || Response.StatusCode != StatusCodes.Status200OK
@@ -136,6 +136,8 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
         Followed = SitePreferences.ReadFollowed(Request);
         T = translations.For(Preferences.Language);
         Title = T["app.title"];
+        TimeProvider clock = HttpContext.RequestServices.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+        DrawnAt = RomeClock.InRome(clock.GetUtcNow()).Time;
         try
         {
             Cinemas = await Catalog.GetCinemasAsync(cancellationToken);
@@ -150,7 +152,6 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
 
         if (Cinemas.Select(c => c.ShowingsUpdatedAt).OfType<DateTimeOffset>().Cast<DateTimeOffset?>().Max() is DateTimeOffset latest)
         {
-            TimeProvider clock = HttpContext.RequestServices.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
             (DateOnly day, string time) = RomeClock.InRome(latest);
             FooterUpdated = day == RomeClock.Now(clock).Date
                 ? T.Format("footer.updatedToday", ("time", time))
@@ -159,5 +160,11 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     }
 
     /// <summary>"Orari aggiornati oggi alle 03:00.": the last update of the showtimes, for the footer of every page.</summary>
-    public string? FooterUpdated { get; private set; }
+    public string? FooterUpdated { get; protected set; }
+
+    /// <summary>
+    /// The time in Rome at which the page was drawn (<c>HH:mm</c>), for the notice that only a copy saved by the service
+    /// worker shows.
+    /// </summary>
+    public string DrawnAt { get; private set; } = string.Empty;
 }

@@ -159,6 +159,16 @@ is deployed to Azure. You need Docker with the Compose plugin
    by the app itself (`web/assets/fonts`, SIL Open Font License), so no font
    service is called.
 
+   The site can be installed as an app. `/manifest.webmanifest` is drawn by the
+   server in the language of the visitor, and the icons in `web/assets/icons` are
+   made from `brand/icon_app.svg`. The service worker (`web/sw.js`) keeps a copy
+   of the files, of the film images and of the pages opened today, never of the
+   searches. With a connection pages and files always come from the network.
+   Without one, a page saved today is shown with a notice that says when it was
+   saved; any other address shows `/senza-rete`. Browsers run service workers only
+   over HTTPS, or on `localhost`. A new script, style or font must be added to
+   `PRECACHE` in `web/sw.js`: a test checks it.
+
    The map (`/cinema?vista=mappa`) is drawn by Leaflet, also served by the app
    (`web/vendor`). Only its images come from outside: the browser asks them from
    the public server of OpenStreetMap, under its
