@@ -150,6 +150,36 @@ public sealed class RetryHandlerTests
         Assert.Empty(clock.Delays);
     }
 
+    [Fact]
+    public async Task TheBodyAndItsHeaders_ArriveAsTheyWere()
+    {
+        ScriptedHandler inner = new(_ => new HttpResponseMessage { Content = new StringContent("{\"città\":1}", System.Text.Encoding.UTF8, "application/json") });
+        (HttpClient http, _) = Client(inner);
+
+        using HttpResponseMessage response = await http.GetAsync(Url);
+
+        Assert.Equal("{\"città\":1}", await response.Content.ReadAsStringAsync());
+        Assert.Equal("application/json; charset=utf-8", response.Content.Headers.ContentType?.ToString());
+        Assert.Equal(12, response.Content.Headers.ContentLength);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAnswerOverTheLimit_IsAFailedRequest_WhateverLengthItSays(bool saysItsLength)
+    {
+        ScriptedHandler inner = new(_ =>
+        {
+            HttpResponseMessage response = new() { Content = new StreamContent(new MemoryStream(new byte[101])) };
+            response.Content.Headers.ContentLength = saysItsLength ? 101 : null;
+            return response;
+        });
+        (HttpClient http, _) = Client(inner);
+        http.MaxResponseContentBufferSize = 100;
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => http.GetAsync(Url));
+    }
+
     private static (HttpClient Http, RecordingClock Clock) Client(
         ScriptedHandler inner, TimeSpan? attemptTimeout = null, string[]? noRetryHosts = null) =>
         Client(inner, out _, attemptTimeout, noRetryHosts);

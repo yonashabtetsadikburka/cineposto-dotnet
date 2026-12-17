@@ -5,7 +5,8 @@ namespace CinePosto.Scraper;
 /// <summary>
 /// Retries the requests of the live mode that failed for a passing reason (NFR-04): up to <see cref="MaxAttempts"/>
 /// attempts, waiting <see cref="FirstWait"/> and then twice as long. Only reads (GET and HEAD) are retried, after a
-/// network error, a timeout of the attempt, or a status 408, 500, 502, 503 or 504.
+/// network error, a timeout of the attempt, or a status 408, 500, 502, 503 or 504. The timeout of an attempt covers the
+/// body too (<see cref="DeadlineContent"/>): a body that is late or breaks is an error for whoever reads it, not a retry.
 /// </summary>
 /// <remarks>
 /// A site that refuses a request (401, 403, 429) is never asked again during the run: its later requests fail at once,
@@ -78,7 +79,8 @@ internal sealed class RetryHandler : DelegatingHandler
         for (int attempt = 1; ; attempt++)
         {
             bool last = attempt == attempts;
-            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            bool handedOver = false;
             timeout.CancelAfter(_attemptTimeout);
             try
             {
@@ -89,12 +91,12 @@ internal sealed class RetryHandler : DelegatingHandler
                     {
                         _refusingHosts.TryAdd(host, response.StatusCode);
                     }
-
-                    return response;
                 }
 
                 if (last || !Passing.Contains(response.StatusCode))
                 {
+                    response.Content = new DeadlineContent(response.Content, timeout);
+                    handedOver = true;
                     return response;
                 }
 
@@ -110,9 +112,16 @@ internal sealed class RetryHandler : DelegatingHandler
                         new TimeoutException(ex.Message, ex));
                 }
             }
-            catch (HttpRequestException) when (!last)
+            catch (HttpRequestException ex) when (!last && ex.InnerException is not AddressNotAllowedException)
             {
                 // A network error: the next attempt may get through.
+            }
+            finally
+            {
+                if (!handedOver)
+                {
+                    timeout.Dispose();
+                }
             }
 
             await Task.Delay(wait, _clock, cancellationToken).ConfigureAwait(false);

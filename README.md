@@ -235,11 +235,16 @@ Notes:
 - **Failed requests are tried again in live mode** (NFR-04): up to 3
   attempts, waiting 2 and then 4 seconds, only for reads that failed for a
   passing reason (a network error, a timeout, or a status 408, 500, 502, 503 or
-  504). `SCRAPER_HTTP_TIMEOUT_SECONDS` is the timeout of each attempt. A site
+  504). `SCRAPER_HTTP_TIMEOUT_SECONDS` is the timeout of each attempt, body
+  included; a body that is late or breaks is a failure and is not asked again in
+  the same pass. A page larger than 10 MB is a failure too. A site
   that refuses a request (401, 403 or 429) gets no other request for the rest of
   the run. The cinemas that failed without any film are run once more, 5 minutes
   after the first pass, so a live run that has failures lasts at least 5 minutes
   longer. The Space is never retried (requirements, section 9).
+- **Only public addresses are contacted in live mode**: a link, a redirect or an
+  image address that leads to this machine, to a private network or to the
+  services of a cloud platform is not followed. Proxy settings are ignored.
 - **Failures are kept in the `scrape_failures` table** (FR-11): the cinema, when,
   the pass, the phase, the type of error, the address and a detail. They are
   deleted after 90 days.
