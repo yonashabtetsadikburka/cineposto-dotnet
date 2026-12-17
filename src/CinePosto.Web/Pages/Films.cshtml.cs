@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace CinePosto.Web.Pages;
 
 /// <summary>
-/// Every film showing on a day, drawn here, with filters by genre, city and cinema and two orders. The filters are a
-/// form sent with GET, so every choice has its address and works without scripts.
+/// Every film showing on a day in the area of the visitor, drawn here, with filters by genre and cinema and two orders.
+/// The filters are a form sent with GET, so every choice has its address and works without scripts.
 /// </summary>
 public sealed class FilmsModel(CatalogClient catalog, Translations translations, WebSettings settings, TimeProvider clock)
     : SitePageModel(catalog, translations, settings)
@@ -30,9 +30,9 @@ public sealed class FilmsModel(CatalogClient catalog, Translations translations,
     /// <summary>The days of the bar: the week from today, plus the day shown when it is outside it (old data).</summary>
     public IReadOnlyList<DateOnly> Days { get; private set; } = [];
 
-    public FilmList List { get; private set; } = new([], [], [], [], new FilmListQuery());
+    public FilmList List { get; private set; } = new([], [], [], new FilmListQuery());
 
-    public async Task<IActionResult> OnGetAsync(string? giorno, string? genere, string? citta, string? cinema, string? ordina, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(string? giorno, string? genere, string? cinema, string? ordina, CancellationToken cancellationToken)
     {
         await PrepareAsync(cancellationToken);
         Title = PageTitle(T["page.films"]);
@@ -59,7 +59,7 @@ public sealed class FilmsModel(CatalogClient catalog, Translations translations,
 
             IReadOnlyList<FilmInfo> films = [.. (await Catalog.GetFilmsAsync(date, cancellationToken)).Select(f => f with { Title = DisplayTitle.Of(f.Title, Culture) })];
             IReadOnlyList<ShowingInfo> showings = await Catalog.GetShowingsAsync(date, cancellationToken);
-            List = FilmList.Build(films, showings, Cinemas, date, new FilmListQuery(Blank(genere), Blank(citta), Blank(cinema), Blank(ordina) ?? FilmListQuery.ByTitle), Culture);
+            List = FilmList.Build(films, showings, Area.Within(Cinemas), date, new FilmListQuery(Blank(genere), Blank(cinema), Blank(ordina) ?? FilmListQuery.ByTitle), Culture);
         }
         catch (CatalogUnavailableException)
         {
@@ -91,9 +91,8 @@ public sealed class FilmsModel(CatalogClient catalog, Translations translations,
     public string DayLabel(DateOnly day) =>
         day == Now.Date ? T.Format("home.todayLong", ("date", RomeClock.LongDate(day, Culture))) : RomeClock.LongDate(day, Culture);
 
-    /// <summary>"Film in sala oggi, martedì 22 settembre".</summary>
     /// <summary>
-    /// The count with the area it covers: "22 film in tutta l'Umbria", "8 film a Perugia", or "3 film, Cinema Zenith".
+    /// The count with what it covers: "22 film in tutta l’Umbria", "8 film a Perugia e dintorni", or "3 film, Cinema Zenith".
     /// </summary>
     public string CountText
     {
@@ -105,12 +104,11 @@ public sealed class FilmsModel(CatalogClient catalog, Translations translations,
                 return T.Format("films.countCinema", ("count", count), ("cinema", cinema.Name));
             }
 
-            return List.Query.City is string city
-                ? T.Format("films.countCity", ("count", count), ("city", city))
-                : T.Format("films.countRegion", ("count", count));
+            return T.Format("films.count", ("count", count), ("area", AreaInline));
         }
     }
 
+    /// <summary>"Film in sala oggi, martedì 22 settembre".</summary>
     public string Heading(DateOnly day) => T.Format("films.heading", ("day", day == Now.Date
         ? T.Format("home.todayInline", ("date", RomeClock.LongDate(day, Culture)))
         : RomeClock.LongDate(day, Culture)));
@@ -121,7 +119,6 @@ public sealed class FilmsModel(CatalogClient catalog, Translations translations,
         [
             ("giorno", day == DefaultDate ? null : Iso(day)),
             ("genere", query.Genre),
-            ("citta", query.City),
             ("cinema", query.Cinema),
             ("ordina", query.Sort == FilmListQuery.ByTitle ? null : query.Sort),
         ];

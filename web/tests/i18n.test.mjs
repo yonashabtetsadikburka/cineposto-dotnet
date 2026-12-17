@@ -103,7 +103,7 @@ test('loadLanguage switches the current language and locale', async () => {
   assert.equal(getLanguage(), 'en');
   assert.equal(getLocale(), 'en-GB');
   assert.equal(t('nav.films'), 'Films');
-  assert.equal(t('films.countRegion', { count: 2 }), '2 films in the whole of Umbria');
+  assert.equal(t('films.count', { count: 2, area: t('area.inlineRegion') }), '2 films in all of Umbria');
   await loadLanguage('it', loader);
   assert.equal(t('nav.films'), 'Film');
   assert.equal(t('film.summaryShowings', { count: 1 }), '1 spettacolo');

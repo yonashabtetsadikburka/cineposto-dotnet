@@ -143,12 +143,14 @@ is deployed to Azure. You need Docker with the Compose plugin
    start times right while a page stays open, turn the hero, draw the map and
    ask `/cerca?handler=suggest` for the first results of the search box. The list
    is searched, filtered and paged by the API (`/api/v1/cinemas/search`). The page is in Italian by default; the language,
-   theme and city chosen in the header, and the cinemas followed with "Segui"
-   on the home, are kept in cookies for a year. The home shows the films of the
-   cinemas within 30 km of the city, what starts within two hours within 15 km,
-   and the nearest cinemas. Until a
-   city is chosen, the pages use the largest city of the region (Perugia) and
-   say so. "Vicino a me" first explains why, then asks the browser for the
+   theme and area chosen in the header, and the cinemas followed with "Segui"
+   on the home, are kept in cookies for a year. There is one area for the whole
+   site: a city and a distance (15, 30 or 50 km), or all of Umbria. Home, films,
+   film and cinemas show only what is in it, and every count names it; the
+   address never carries it. Until something is chosen, the area is 30 km around
+   the largest city of the region (Perugia), and the pages say so. The home also
+   shows what starts within two hours within 15 km. "Usa la mia posizione", in
+   the location panel, first explains why, then asks the browser for the
    position; the server turns it into the nearest city with cinemas and keeps
    only that city, never the position. Distances are measured from the middle
    of the cinemas of the city and computed by the API

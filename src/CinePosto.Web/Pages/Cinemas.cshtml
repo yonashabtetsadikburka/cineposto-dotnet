@@ -1,6 +1,7 @@
 @page "/cinema"
 @model CinemasModel
 @using CinePosto.Web.Cinemas
+@using CinePosto.Web.Preferences
 @{
     var t = Model.T;
     var query = Model.Query;
@@ -41,7 +42,7 @@
         }
     }
 
-    // The search, "use my position" and the switch: the same for the list and the map.
+    // The search and the switch: the same for the list and the map.
     void Tools()
     {
         <form class="cinemas-search" data-swap="search" method="get" action="@Model.PlacePath" role="search" aria-label="@t["cinemas.searchLabel"]">
@@ -53,11 +54,6 @@
           </label>
           <button type="submit" class="btn">@t["cinemas.searchSubmit"]</button>
         </form>
-        @* Shown by the script, which asks the browser for the position only when it is pressed. *@
-        <button type="button" class="btn near-button" data-near-me="@Model.NearUrl" hidden>
-          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></svg>
-          @t["cinemas.useMyPosition"]
-        </button>
         ViewSwitch();
     }
 
@@ -211,11 +207,6 @@ else
       </label>
       <button type="submit" class="btn">@t["cinemas.searchSubmit"]</button>
     </form>
-    <!-- Shown by the script, which asks the browser for the position only when it is pressed. -->
-    <button type="button" class="btn near-button" data-near-me hidden>
-      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></svg>
-      @t["cinemas.useMyPosition"]
-    </button>
     @{ ViewSwitch(); }
   </div>
 
@@ -294,8 +285,8 @@ else
         }
         @if (Model.Radius is int radius && Model.Result.OutsideRadius > 0)
         {
-            int wider = CinemaListQuery.Wider(radius);
-        <a class="btn" href="@Model.Address(query with { Radius = wider, Page = 1 })">@(wider == CinemaListQuery.Everywhere ? t["cinemas.showEverywhere"] : t.Format("cinemas.widen", ("km", wider)))</a>
+            int wider = SiteArea.Wider(radius);
+        @await Html.PartialAsync("_AreaButton", new AreaButton(SiteArea.RadiusText(wider), wider == SiteArea.WholeRegion ? t["area.showRegion"] : t.Format("cinemas.widen", ("km", wider)), Model.AreaReturnUrl))
         }
       </div>
     </div>

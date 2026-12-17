@@ -115,9 +115,6 @@ public static class HomeModel
     /// <summary>Up to this many minutes the hero counts down. Further away it names the time.</summary>
     public const int CountdownLimitMinutes = 120;
 
-    /// <summary>The films of the home are those of the cinemas up to this distance from the zone.</summary>
-    public const double ZoneKm = 30;
-
     /// <summary>"Tra poco vicino a te" takes the cinemas up to this distance.</summary>
     public const double SoonKm = 15;
 
@@ -135,10 +132,6 @@ public static class HomeModel
 
     /// <summary>Where the evening starts, in minutes after midnight (18:00).</summary>
     public const int EveningStartsAt = 18 * 60;
-
-    /// <summary>The cinemas of the zone: those that the Api measured at most <paramref name="km"/> away.</summary>
-    public static IReadOnlyList<CinemaInfo> Within(IReadOnlyList<CinemaInfo> cinemas, double km = ZoneKm) =>
-        [.. cinemas.Where(c => c.DistanceKm is double d && d <= km)];
 
     /// <summary>True when a start time is in the band.</summary>
     public static bool InBand(Ticket ticket, TimeBand band) => band switch

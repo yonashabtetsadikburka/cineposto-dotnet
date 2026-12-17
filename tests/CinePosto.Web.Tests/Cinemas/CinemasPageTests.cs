@@ -41,23 +41,35 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
     }
 
     [Fact]
-    public async Task WithACity_TheListStartsAt30Km_AndCanBeWidened()
+    public async Task TheListIsTheArea_AndCanBeWidened_ForEveryPage()
     {
-        string near = await PageAsync("/cinema", InPerugia);
+        string near = await PageAsync("/cinema?catena=indipendenti", InPerugia);
         Assert.Contains("Cinema vicino a Perugia</h1>", near);
-        Assert.Contains(">1 cinema entro 30 km</p>", near);
-        Assert.Equal(["UCI Cinemas Perugia"], Names(near));
-        Assert.Contains("href=\"/cinema?raggio=50\">Allarga la ricerca a 50 km</a>", near);
-        Assert.Matches("<a href=\"/cinema\\?raggio=tutti\">Italia</a>", near);
+        Assert.Contains(">0 cinema entro 30 km da Perugia</p>", near);
+        // Not a link: the new distance is remembered. The filters stay.
+        Assert.Contains("<input type=\"hidden\" name=\"ritorno\" value=\"/cinema?catena=indipendenti\" />", near);
+        Assert.Contains("name=\"raggio\" value=\"50\">Allarga la ricerca a 50 km</button>", near);
 
-        string wider = await PageAsync("/cinema?raggio=50", InPerugia);
-        Assert.Contains(">2 cinema entro 50 km</p>", wider);
+        string wider = await PageAsync("/cinema", InPerugia + "; cp_radius=50");
+        Assert.Contains(">2 cinema entro 50 km da Perugia</p>", wider);
         Assert.Equal(["UCI Cinemas Perugia", "Cinema Castello"], Names(wider));
         Assert.DoesNotContain("Allarga la ricerca", wider);
+    }
 
+    [Fact]
+    public async Task TheWholeRegion_IsAnAreaToo_AndItalyIsBrowsing()
+    {
+        string region = await PageAsync("/cinema", InPerugia + "; cp_radius=tutta");
+        Assert.Contains("Umbria, tutti i cinema</h1>", region);
+        Assert.Contains(">2 cinema in tutta l’Umbria, distanze da Perugia</p>", region);
+        Assert.Contains("<span aria-current=\"page\">Umbria</span>", region);
+
+        Assert.Matches("<a href=\"/cinema\\?raggio=tutti\">Italia</a>", await PageAsync("/cinema", InPerugia));
         string all = await PageAsync("/cinema?raggio=tutti", InPerugia);
         Assert.Contains("Tutti i cinema</h1>", all);
         Assert.Contains(">2 cinema</p>", all);
+        // A new area leaves the list of Italy, which it would not change.
+        Assert.Contains("name=\"ritorno\" value=\"/cinema\" />", all);
     }
 
     [Fact]
@@ -156,15 +168,6 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
         (HttpStatusCode status, _, _) = await site.GetAsync("/cinema");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
-    }
-
-    [Theory]
-    [InlineData(30, 50)]
-    [InlineData(50, 100)]
-    [InlineData(100, CinemaListQuery.Everywhere)]
-    public void TheRadius_GrowsUntilThereIsNone(int radius, int wider)
-    {
-        Assert.Equal(wider, CinemaListQuery.Wider(radius));
     }
 
     private async Task<string> PageAsync(string path, string? cookie = null)

@@ -20,7 +20,7 @@ public sealed partial class MapPageTests(SiteFixture fixture) : IClassFixture<Si
 
         Assert.Equal(["uci-perugia"], Rows(body));
         Assert.Matches("<a class=\"map-row\" href=\"/cinema/uci-perugia\" data-cinema=\"uci-perugia\" data-name=\"UCI Cinemas Perugia\" data-lat=\"43\\.[0-9]+\" data-lon=\"12\\.[0-9]+\">", body);
-        Assert.Contains(">1 cinema entro 30 km</p>", body);
+        Assert.Contains(">1 cinema entro 30 km da Perugia</p>", body);
         Assert.Contains("<span class=\"ticket is-next\" aria-hidden=\"true\">15:20</span>", body);
         Assert.Matches("href=\"https://www\\.google\\.com/maps/dir/\\?api=1&amp;destination=43\\.[0-9]+,12\\.[0-9]+\"", body);
         Assert.Matches("data-from=\"43\\.[0-9]+,12\\.[0-9]+\"", body);

@@ -1,0 +1,6 @@
+@* Widens the one area of the site. It is a form and not a link, because the area is a choice that is remembered. *@
+@model AreaButton
+<form class="area-button" method="post" action="/preferenze">
+  <input type="hidden" name="ritorno" value="@Model.ReturnUrl" />
+  <button type="submit" class="btn" name="raggio" value="@Model.Radius">@Model.Text</button>
+</form>

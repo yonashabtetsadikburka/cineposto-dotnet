@@ -256,3 +256,72 @@ public sealed class ZoneTests
         Assert.Equal(0, Zone.Kilometres(new CinePosto.Web.Catalog.GeoPoint(43.1, 12.4), new CinePosto.Web.Catalog.GeoPoint(43.1, 12.4)));
     }
 }
+
+public sealed class SiteAreaTests
+{
+    private static readonly CinePosto.Web.Catalog.CinemaInfo[] Cinemas =
+    [
+        Cinema("perugia", "Perugia", 43.11),
+        Cinema("vicino", "Corciano", 43.11 + Degrees(29.9)),
+        Cinema("appena-fuori", "Gubbio", 43.11 + Degrees(30.1)),
+        Cinema("terni", "Terni", 43.11 - Degrees(64)),
+        Cinema("arezzo", "Arezzo", 43.11 + Degrees(49), "toscana"),
+    ];
+
+    [Theory]
+    [InlineData(15, "perugia")]
+    [InlineData(30, "perugia,vicino")]
+    [InlineData(50, "perugia,vicino,appena-fuori,arezzo")]
+    [InlineData(SiteArea.WholeRegion, "perugia,vicino,appena-fuori,terni")]
+    public void TheArea_IsTheDistanceFromTheCity_OrItsRegion(int radius, string expected)
+    {
+        SiteArea area = SiteArea.Around(Cinemas, "Perugia", radius);
+
+        Assert.Equal(expected, string.Join(',', area.Within(Cinemas).Select(c => c.Slug)));
+        Assert.Equal(radius == SiteArea.WholeRegion ? null : radius, area.LimitKm);
+    }
+
+    [Fact]
+    public void WithoutACity_TheAreaHasNoLimit()
+    {
+        SiteArea area = SiteArea.Around([], string.Empty, 30);
+
+        Assert.True(area.IsWholeRegion);
+        Assert.Equal(Cinemas.Length, area.Within(Cinemas).Count);
+    }
+
+    [Theory]
+    [InlineData("15", 15)]
+    [InlineData("30", 30)]
+    [InlineData("50", 50)]
+    [InlineData("tutta", SiteArea.WholeRegion)]
+    [InlineData("0", null)]
+    [InlineData("31", null)]
+    [InlineData("-30", null)]
+    [InlineData("30 ", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ARadius_IsOneOfThoseOffered(string? text, int? expected)
+    {
+        Assert.Equal(expected, SiteArea.ParseRadius(text));
+        if (expected is int radius)
+        {
+            Assert.Equal(text, SiteArea.RadiusText(radius));
+        }
+    }
+
+    [Theory]
+    [InlineData(15, 30)]
+    [InlineData(30, 50)]
+    [InlineData(50, SiteArea.WholeRegion)]
+    public void TheArea_GrowsUntilItIsTheRegion(int radius, int wider)
+    {
+        Assert.Equal(wider, SiteArea.Wider(radius));
+    }
+
+    // Kilometres along a meridian, as degrees of latitude.
+    private static double Degrees(double km) => km / 111.195;
+
+    private static CinePosto.Web.Catalog.CinemaInfo Cinema(string slug, string city, double lat, string region = "umbria") =>
+        new(slug, $"Cinema {city}", city, Latitude: lat, Longitude: 12.39, RegionSlug: region);
+}

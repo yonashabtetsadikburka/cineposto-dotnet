@@ -29,7 +29,8 @@ public sealed class SiteSettingsTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, searchStatus);
         Assert.Equal(HttpStatusCode.OK, infoStatus);
         // Without the cities the header names the region, the only choice it has.
-        Assert.Contains("<option value=\"\" selected>Umbria</option>", infoBody);
+        Assert.Contains("<span class=\"city-name\">Umbria</span>", infoBody);
+        Assert.DoesNotContain("id=\"areaPanel\"", infoBody);
         Assert.Equal(HttpStatusCode.BadGateway, proxyStatus);
         Assert.Equal("{\"code\":\"api_unavailable\"}", proxyBody);
     }

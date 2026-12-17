@@ -52,8 +52,11 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     /// <summary>The cinemas of the page.</summary>
     public CinemaSearchInfo Result { get; private set; } = new(0, 0, []);
 
-    /// <summary>How far the list looks, or null when it has no limit.</summary>
-    public int? Radius { get; private set; }
+    /// <summary>True when the list is the area of the visitor, not a place, a search or a part of the map.</summary>
+    public bool ShowsArea { get; private set; }
+
+    /// <summary>How far the list looks, or null when it has no limit of distance.</summary>
+    public int? Radius => ShowsArea ? Area.LimitKm : null;
 
     /// <summary>The path of the place, or of the whole list.</summary>
     public string PlacePath { get; private set; } = ListPath;
@@ -128,10 +131,8 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             Query = Query with { Area = MapArea.Around(wanted.Latitude, wanted.Longitude) };
         }
 
-        // A place and an area have their own limits, and a text is looked for everywhere.
-        Radius = ReferencePoint is null || place is not null || Query.Area is not null || Query.Text is not null || Query.Radius == CinemaListQuery.Everywhere
-            ? null
-            : Query.Radius ?? CinemaListQuery.Radii[0];
+        // A place and a part of the map have their own limits, and a text is looked for everywhere.
+        ShowsArea = place is null && Query is { Area: null, Text: null, Everywhere: false };
 
         RomeNow now = RomeClock.Now(clock);
         try
@@ -143,7 +144,7 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
                     From = ReferencePoint,
                     RadiusKm = Radius,
                     Bounds = Query.Area?.ToString(),
-                    Region = regione,
+                    Region = regione ?? (ShowsArea && Area.IsWholeRegion ? Area.RegionSlug : null),
                     Province = provincia,
                     City = citta,
                     Chain = Query.Chain == CinemaListQuery.Independents ? "independent" : Query.Chain,
@@ -173,7 +174,9 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     public string Address(CinemaListQuery query) => Address(query, IsMap);
 
     /// <summary>The address of the list or of the map with the given query, in the same place.</summary>
-    public string Address(CinemaListQuery query, bool map)
+    public string Address(CinemaListQuery query, bool map) => Address(PlacePath, query, map);
+
+    private static string Address(string path, CinemaListQuery query, bool map)
     {
         IEnumerable<(string Name, string Value)> fields = (map ? query : query with { Area = null }).Fields();
         if (map)
@@ -182,7 +185,7 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
         }
 
         string text = string.Join('&', fields.Select(f => $"{f.Name}={Uri.EscapeDataString(f.Value)}"));
-        return text.Length > 0 ? $"{PlacePath}?{text}" : PlacePath;
+        return text.Length > 0 ? $"{path}?{text}" : path;
     }
 
     /// <summary>
@@ -199,8 +202,8 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
     /// <summary>The address of this view without the search and the filters.</summary>
     public string ResetUrl => Address(new CinemaListQuery(Area: Query.Area));
 
-    /// <summary>The same view around the visitor: where "use my position" leads.</summary>
-    public string NearUrl => IsMap ? $"{ListPath}?vista={MapView}" : ListPath;
+    /// <summary>The same view and filters in the area of the visitor, which is what a new area changes.</summary>
+    public override string AreaReturnUrl => Address(ListPath, Query with { Text = null, Everywhere = false, Page = 1, Area = null }, IsMap);
 
     /// <summary>The directions to a cinema, in the maps application of the visitor.</summary>
     public static string DirectionsUrl(CinemaInfo cinema)
@@ -209,7 +212,10 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
         return string.Create(CultureInfo.InvariantCulture, $"https://www.google.com/maps/dir/?api=1&destination={cinema.Latitude},{cinema.Longitude}");
     }
 
-    /// <summary>"4 cinema in quest’area", "4 cinema entro 30 km", "4 cinema per “terni”" or "4 cinema".</summary>
+    /// <summary>
+    /// "4 cinema in quest’area", "4 cinema entro 30 km da Perugia", "26 cinema in tutta l’Umbria, distanze da Perugia",
+    /// "4 cinema per “terni”" or "4 cinema".
+    /// </summary>
     public string Summary
     {
         get
@@ -225,8 +231,10 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
             }
 
             return Radius is int km
-                ? T.Format("cinemas.countWithin", ("count", Result.Total), ("km", km))
-                : T.Format("cinemas.count", ("count", Result.Total));
+                ? T.Format("cinemas.countWithin", ("count", Result.Total), ("km", km), ("city", City))
+                : ShowsArea && City.Length > 0
+                    ? T.Format("cinemas.countRegion", ("count", Result.Total), ("city", City))
+                    : T.Format("cinemas.count", ("count", Result.Total));
         }
     }
 
@@ -282,20 +290,25 @@ public sealed class CinemasModel(CatalogClient catalog, Translations translation
                 : hasProvince ? T.Format("cinemas.titleProvince", ("name", place.Province!))
                 : T.Format("cinemas.titleRegion", ("name", place.Region!));
         }
-        else if (Query.Radius == CinemaListQuery.Everywhere || ReferencePoint is null)
+        else if (Query.Everywhere || ReferencePoint is null)
         {
             crumbs[0] = crumbs[0] with { Current = true };
             Heading = T["cinemas.titleAll"];
         }
         else
         {
+            bool region = Area.IsWholeRegion && near?.RegionSlug is not null;
             if (near?.RegionSlug is not null)
             {
-                crumbs.Add(new(near.Region!, $"{ListPath}/{near.RegionSlug}", 0, false));
+                crumbs.Add(new(near.Region!, $"{ListPath}/{near.RegionSlug}", 0, region));
             }
 
-            crumbs.Add(new(City, ListPath, 0, true));
-            Heading = T.Format("cinemas.titleNear", ("name", City));
+            if (!region)
+            {
+                crumbs.Add(new(City, ListPath, 0, true));
+            }
+
+            Heading = region ? T.Format("cinemas.titleRegion", ("name", near!.Region!)) : T.Format("cinemas.titleNear", ("name", City));
         }
 
         Crumbs = crumbs;

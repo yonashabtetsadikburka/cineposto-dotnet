@@ -19,11 +19,11 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
         string body = await PageAsync("/film");
 
         Assert.Contains("<h1 class=\"films-heading\">Film in sala oggi, martedì 22 settembre</h1>", body);
-        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film in tutta l’Umbria</p>", body);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film a Perugia e dintorni</p>", body);
         // By title; capital letters are written as a sentence.
         Assert.Equal(["Il gatto del faro", "Nebbia sul Lago"], CardTitles(body));
         Assert.Contains("<a class=\"card\" href=\"/film/nebbia-sul-lago\">", body);
-        Assert.Contains("<span class=\"film-meta\">2 cinema</span>", body);
+        Assert.Contains("<span class=\"film-meta\">1 cinema</span>", body);
         Assert.Contains("<a class=\"day\" href=\"/film\" aria-label=\"Oggi, martedì 22 settembre\" aria-current=\"date\">", body);
         Assert.Contains("<a class=\"day\" href=\"/film?giorno=2026-09-23\" aria-label=\"mercoledì 23 settembre\">", body);
         Assert.Contains("<option value=\"Giallo\">Giallo</option>", body);
@@ -34,16 +34,32 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
     [Fact]
     public async Task TheFilters_AreInTheAddress_AndEachCanBeRemoved()
     {
-        string body = await PageAsync("/film?citta=Citt%C3%A0+di+Castello&ordina=durata");
+        string body = await PageAsync("/film?genere=Giallo&cinema=uci-perugia&ordina=durata");
 
         Assert.Equal(["Nebbia sul Lago"], CardTitles(body));
-        Assert.Contains("<span class=\"film-meta\">1 cinema</span>", body);
-        Assert.Contains("<option value=\"Città di Castello\" selected=\"selected\">Città di Castello</option>", body);
+        Assert.Contains("<option value=\"uci-perugia\" selected=\"selected\">UCI Cinemas Perugia</option>", body);
         Assert.Contains("<option value=\"durata\" selected=\"selected\">Durata</option>", body);
-        // Only the cinemas of the city can be chosen.
-        Assert.DoesNotContain("<option value=\"uci-perugia\"", body);
-        Assert.Contains("<a class=\"filter-chip\" href=\"/film?ordina=durata\" aria-label=\"Togli il filtro Città: Città di Castello\">", body);
+        Assert.Contains("<a class=\"filter-chip\" href=\"/film?cinema=uci-perugia&amp;ordina=durata\" aria-label=\"Togli il filtro Genere: Giallo\">", body);
         Assert.Contains("<a class=\"clear-all\" href=\"/film?ordina=durata\">Pulisci tutto</a>", body);
+    }
+
+    [Fact]
+    public async Task TheAreaChosen_IsInTheSubtitle_InTheCount_AndInTheCinemasOffered()
+    {
+        string castello = await PageAsync("/film", "cp_city=Citt%C3%A0%20di%20Castello; cp_radius=15");
+        Assert.Contains("<p class=\"section-sub\">A Città di Castello e dintorni, entro 15 km. Per cambiare zona usa la località in alto.</p>", castello);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">1 film a Città di Castello e dintorni</p>", castello);
+        Assert.DoesNotContain("<option value=\"uci-perugia\"", castello);
+        // The city is chosen at the top only.
+        Assert.DoesNotContain("<label>Città", castello);
+
+        string region = await PageAsync("/film", "cp_radius=tutta");
+        Assert.Contains("<p class=\"section-sub\">In tutta l’Umbria. Per cambiare zona usa la località in alto.</p>", region);
+        Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film in tutta l’Umbria</p>", region);
+        Assert.Contains("<span class=\"film-meta\">2 cinema</span>", region);
+
+        string english = await PageAsync("/film", "cp_lang=en");
+        Assert.Contains(">2 films in and around Perugia</p>", english);
     }
 
     [Fact]
@@ -103,9 +119,9 @@ public sealed partial class FilmsPageTests(SiteFixture fixture) : IClassFixture<
     [GeneratedRegex("<span class=\"card-title\">(.*?)</span>")]
     private static partial Regex CardTitle();
 
-    private async Task<string> PageAsync(string path)
+    private async Task<string> PageAsync(string path, string? cookie = null)
     {
-        (HttpStatusCode status, string body, _) = await Site.GetAsync(path);
+        (HttpStatusCode status, string body, _) = await Site.GetAsync(path, cookie);
         Assert.Equal(HttpStatusCode.OK, status);
         return body;
     }

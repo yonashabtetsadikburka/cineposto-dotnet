@@ -372,7 +372,6 @@
 
 /* ===== HOME: starting soon near you ===== */
 .section-soon { padding-top: 32px; }
-.section-soon h2 { margin-bottom: 16px; }
 
 .soon-cards {
   display: grid;
@@ -671,7 +670,7 @@
 .films-page { padding-top: 20px; }
 
 .films-heading {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1.15;
   text-wrap: balance;
@@ -1245,6 +1244,16 @@ span.film-ticket { cursor: default; }
 
 .btn-more:hover { text-decoration: none; border-color: var(--ink); }
 
+.film-outside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+}
+
+.film-outside p { margin: 0; color: var(--muted); }
+
 .showtimes-empty { margin-top: 18px; }
 
 .other-films { margin-top: 64px; }
@@ -1311,8 +1320,6 @@ span.film-ticket { cursor: default; }
 /* On phones the switch takes its own line and the filters scroll sideways, so the first cinema is not far down. */
 .cinemas-tools .view-switch { flex: 1 0 100%; }
 .cinemas-tools .view-switch a { flex: 1; justify-content: center; }
-.near-button svg { width: 18px; height: 18px; }
-.near-button[hidden] { display: none; }
 
 .cinemas-filters { margin: 14px 0 26px; }
 

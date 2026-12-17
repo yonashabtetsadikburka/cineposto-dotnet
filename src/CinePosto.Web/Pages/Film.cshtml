@@ -163,7 +163,18 @@
         <h2 id="orariTitle">@t["film.showtimes"]</h2>
         @if (shows.Date is not DateOnly date)
         {
+            if (Model.CinemasOutside > 0)
+            {
+        <div class="state showtimes-empty">
+          <p class="state-title">@t.Format("film.notInArea", ("area", Model.AreaInline))</p>
+          <p class="state-sub">@t.Format("film.elsewhere", ("count", Model.CinemasOutside))</p>
+          @await Html.PartialAsync("_AreaButton", new AreaButton(CinePosto.Web.Preferences.SiteArea.WholeRegionText, t["area.showRegion"], Model.AreaReturnUrl + "#orari"))
+        </div>
+            }
+            else
+            {
         <p class="empty-text">@t["film.noShowings"]</p>
+            }
         }
         else
         {
@@ -279,6 +290,13 @@
             {
         <a class="btn-more" href="@Model.Link(showAll: false)">@t["film.showFewer"]</a>
             }
+        }
+        @if (Model.CinemasOutside > 0)
+        {
+        <div class="film-outside">
+          <p>@t.Format("film.outside", ("count", Model.CinemasOutside))</p>
+          @await Html.PartialAsync("_AreaButton", new AreaButton(CinePosto.Web.Preferences.SiteArea.WholeRegionText, t["area.showRegion"], Model.AreaReturnUrl + "#orari"))
+        </div>
         }
         }
       </section>

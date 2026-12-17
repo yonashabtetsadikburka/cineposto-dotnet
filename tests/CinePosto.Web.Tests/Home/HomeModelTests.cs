@@ -413,15 +413,6 @@ public sealed class HomeModelTests
             row.Times.Select(t => (t.Time, t.Url)));
     }
 
-    [Fact]
-    public void TheZone_IsTheCinemasUpTo30Km_AndNeedsADistance()
-    {
-        CinemaInfo[] measured = [Uno with { DistanceKm = 0 }, Due with { DistanceKm = 30 }, Tre with { DistanceKm = 30.1 }];
-
-        Assert.Equal(["uno", "due"], HomeModel.Within(measured).Select(c => c.Slug));
-        Assert.Empty(HomeModel.Within(Cinemas));
-    }
-
     [Theory]
     [InlineData("17:59", TimeBand.Afternoon, true)]
     [InlineData("18:00", TimeBand.Afternoon, false)]

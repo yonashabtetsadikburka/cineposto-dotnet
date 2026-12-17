@@ -1,0 +1,77 @@
+@* The one choice of the area: a city and how far around it, or the whole region. The pill opens a native popover, so it
+   opens, closes with Esc or a click outside, and posts its form without scripts; /js/panels.js places it under the pill
+   and keeps aria-expanded. *@
+@model SitePageModel
+@using CinePosto.Web.Preferences
+@{
+    var t = Model.T;
+
+    void Pill()
+    {
+        <svg class="icon city-pin" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5" stroke-width="2"/></svg>
+        <span class="city-name">@Model.LocationLabel</span>
+    }
+}
+@if (Model.Cities.Count == 0)
+{
+<span class="control city-control">
+  @{ Pill(); }
+</span>
+}
+else
+{
+<button type="button" class="control city-control" id="areaButton" popovertarget="areaPanel" aria-expanded="false" aria-controls="areaPanel" aria-label="@Model.LocationButtonLabel">
+  @{ Pill(); }
+  <svg class="icon city-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 9l6 6 6-6"/></svg>
+</button>
+<div class="panel area-panel" id="areaPanel" popover role="dialog" aria-labelledby="areaTitle" tabindex="-1" autofocus>
+  <div class="panel-head">
+    <h2 id="areaTitle">@t["area.title"]</h2>
+    <button type="button" class="control panel-close" popovertarget="areaPanel" popovertargetaction="hide" aria-label="@t["area.close"]">
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- "Use my location": shown by the script, which asks the browser only after the visitor read why and confirmed. The
+       server turns the position into the nearest city and keeps only that. -->
+  <button type="button" class="btn area-near" id="nearButton" aria-expanded="false" aria-controls="nearConsent" hidden>
+    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><g stroke-linecap="round" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></svg>
+    @t["area.useMyPosition"]
+  </button>
+  <div class="near-consent" id="nearConsent" hidden>
+    <p>@t["location.why"]</p>
+    <div class="near-consent-actions">
+      <button type="button" class="btn" data-near-confirm>@t["location.confirm"]</button>
+      <button type="button" class="btn btn-quiet" data-near-cancel>@t["location.cancel"]</button>
+    </div>
+  </div>
+  <p class="location-status" id="locationStatus" role="status"></p>
+  <form id="nearForm" method="post" action="/preferenze" hidden>
+    <input type="hidden" name="ritorno" value="@Model.AreaReturnUrl" />
+    <input type="hidden" name="lat" />
+    <input type="hidden" name="lon" />
+  </form>
+
+  <form class="area-form" method="post" action="/preferenze">
+    <input type="hidden" name="ritorno" value="@Model.AreaReturnUrl" />
+    <label class="area-city">@t["area.city"]
+      <select id="citySelect" name="citta">
+        @foreach (string city in Model.Cities)
+        {
+        <option value="@city" selected="@(city == Model.City)">@city</option>
+        }
+      </select>
+    </label>
+    <fieldset class="choice-group">
+      <legend>@t["area.distance"]</legend>
+      @foreach (int km in SiteArea.Radii)
+      {
+      <label class="choice"><input type="radio" name="raggio" value="@SiteArea.RadiusText(km)" checked="@(Model.Area.LimitKm == km)" /><span>@t.Format("area.within", ("km", km))</span></label>
+      }
+      <label class="choice"><input type="radio" name="raggio" value="@SiteArea.WholeRegionText" checked="@Model.Area.IsWholeRegion" /><span>@t["area.wholeRegion"]</span></label>
+    </fieldset>
+    <p class="area-note">@t["area.note"]</p>
+    <button type="submit" class="btn primary">@t["area.apply"]</button>
+  </form>
+</div>
+}

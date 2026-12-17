@@ -78,6 +78,20 @@
   .menu-panel { display: none !important; }
   .header-pref { display: contents !important; }
   .city-control { gap: 8px; max-width: 12em; padding: 0 14px 0 16px; }
+  .city-control .city-pin { display: inline-block; }
+
+  /* js/panels.js sets the place; without it the panel is at the top right, under the header. */
+  .panel {
+    inset: var(--panel-top, 80px) auto auto var(--panel-left, calc(100vw - 396px));
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(80vh, var(--panel-height, 80vh));
+    border-width: 1px;
+    border-radius: 16px;
+    padding: 14px 20px 20px;
+  }
+
+  .panel::backdrop { background: var(--scrim-none); }
+  .panel:popover-open { animation: none; }
 
   .cinemas-tools .view-switch { flex: 0 0 auto; margin-left: auto; }
   .cinemas-filter-group,

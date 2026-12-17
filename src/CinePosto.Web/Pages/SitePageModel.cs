@@ -12,7 +12,7 @@ namespace CinePosto.Web.Pages;
 /// </summary>
 public abstract class SitePageModel(CatalogClient catalog, Translations translations, WebSettings settings) : PageModel
 {
-    /// <summary>Language, theme and city of the visitor.</summary>
+    /// <summary>Language, theme and area of the visitor.</summary>
     public SitePreferences Preferences { get; private set; } = new(Translations.DefaultLanguage, SitePreferences.Dark, string.Empty);
 
     /// <summary>The texts in the language of the visitor.</summary>
@@ -24,20 +24,39 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
     /// <summary>The cities that have a cinema, in alphabetical order. Empty when the Api could not be read.</summary>
     public IReadOnlyList<string> Cities { get; private set; } = [];
 
-    /// <summary>True when the visitor chose a city that still has a cinema. Until then the header invites them to.</summary>
+    /// <summary>True when the visitor chose a city that still has a cinema.</summary>
     public bool HasChosenCity => Cities.Contains(Preferences.City, StringComparer.Ordinal);
 
+    /// <summary>True when the visitor chose the area: a city or a radius. Until then the header invites them to.</summary>
+    public bool HasChosenArea => HasChosenCity || Preferences.Radius is not null;
+
     /// <summary>
-    /// The zone of the page: the chosen city, else the default one (<see cref="Zone.DefaultCity"/>), never the whole of
+    /// The city of the area: the chosen one, else the default one (<see cref="Zone.DefaultCity"/>), never the whole of
     /// Italy. Empty only when the cinemas could not be read.
     /// </summary>
     public string City => HasChosenCity ? Preferences.City : Zone.DefaultCity(Cinemas);
 
-    /// <summary>Where distances are measured from: the middle of the cinemas of the city of the zone.</summary>
-    public GeoPoint? ReferencePoint => Zone.CenterOf(Cinemas, City);
+    /// <summary>The area of the visitor: the same one on every page.</summary>
+    public SiteArea Area { get; private set; } = new(string.Empty, SiteArea.DefaultRadius, null, null);
 
-    /// <summary>What the location control of the header says: the city, or the region when the cinemas are unknown.</summary>
-    public string LocationLabel => City.Length > 0 ? City : T["topbar.allRegionShort"];
+    /// <summary>Where distances are measured from: the middle of the cinemas of the city of the area.</summary>
+    public GeoPoint? ReferencePoint => Area.Center;
+
+    /// <summary>What the location control of the header shows: the city, or the region when the area is all of it.</summary>
+    public string LocationLabel => Area.IsWholeRegion ? T["topbar.allRegionShort"] : City;
+
+    /// <summary>"Cambia località, ora Perugia, entro 30 km": the name of the location control for screen readers.</summary>
+    public string LocationButtonLabel => T.Format("topbar.areaNow", ("area", Area.LimitKm is int km
+        ? T.Format("area.label", ("city", City), ("km", km))
+        : T["area.wholeRegion"]));
+
+    /// <summary>"a Perugia e dintorni" or "in tutta l’Umbria": the area inside a sentence, after a number.</summary>
+    public string AreaInline => Area.IsWholeRegion ? T["area.inlineRegion"] : T.Format("area.inline", ("city", City));
+
+    /// <summary>"A Perugia e dintorni, entro 30 km." or "In tutta l’Umbria.": the area under a title.</summary>
+    public string AreaSentence => Area.LimitKm is int km
+        ? T.Format("area.sentence", ("city", City), ("km", km))
+        : T["area.sentenceRegion"];
 
     /// <summary>The culture of the language of the visitor, for names of days and for sorting.</summary>
     public System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(Preferences.Language == "en" ? "en-GB" : "it-IT");
@@ -70,6 +89,9 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
 
     /// <summary>The address of this page, escaped: where the forms of the header come back to.</summary>
     public string ReturnUrl => Request.Path.ToUriComponent() + Request.QueryString.ToUriComponent();
+
+    /// <summary>Where the choice of an area comes back to: this page, unless it shows something the area does not change.</summary>
+    public virtual string AreaReturnUrl => ReturnUrl;
 
     /// <summary>The catalog of the Api.</summary>
     protected CatalogClient Catalog { get; } = catalog;
@@ -149,6 +171,7 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
 
         Cities = [.. Cinemas.Select(c => c.City).Where(c => !string.IsNullOrEmpty(c)).Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Create(Culture, ignoreCase: false))];
+        Area = SiteArea.Around(Cinemas, City, Preferences.Radius ?? SiteArea.DefaultRadius);
 
         if (Cinemas.Select(c => c.ShowingsUpdatedAt).OfType<DateTimeOffset>().Cast<DateTimeOffset?>().Max() is DateTimeOffset latest)
         {

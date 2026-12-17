@@ -4,7 +4,6 @@
     var t = site.T;
     bool light = site.Preferences.Theme == CinePosto.Web.Preferences.SitePreferences.Light;
     string otherLanguage = site.Preferences.Language == "it" ? "en" : "it";
-    string cityLabel = site.LocationLabel;
     string? Current(string section) => site.Section == section ? "page" : null;
 }
 <!DOCTYPE html>
@@ -73,35 +72,7 @@
           <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </button>
 
-        <!-- A real select, drawn as a pill: it lies on top of the name, invisible but usable. The script sends the form on change. -->
-        <form class="city-form" method="post" action="/preferenze">
-          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
-          <label class="control city-control">
-            <span class="sr-only">@t.Format("topbar.cityNow", ("city", cityLabel))</span>
-            <svg class="icon city-pin" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5" stroke-width="2"/></svg>
-            <span class="city-name" aria-hidden="true">@cityLabel</span>
-            <svg class="icon city-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 9l6 6 6-6"/></svg>
-            <select id="citySelect" name="citta" data-near-label="@t["topbar.nearMe"]">
-              @if (site.Cities.Count == 0)
-              {
-              <option value="" selected>@t["topbar.allRegionShort"]</option>
-              }
-              @foreach (string city in site.Cities)
-              {
-              <option value="@city" selected="@(city == site.City)">@city</option>
-              }
-            </select>
-          </label>
-          <noscript><button type="submit" class="control control-text">@t["topbar.citySubmit"]</button></noscript>
-        </form>
-
-        <!-- "Near me": sent by the script only after the visitor read why and the browser gave a position. The server keeps
-             only the nearest city. -->
-        <form class="near-form" id="nearForm" method="post" action="/preferenze" hidden>
-          <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
-          <input type="hidden" name="lat" />
-          <input type="hidden" name="lon" />
-        </form>
+        @await Html.PartialAsync("_AreaPanel", site)
 
         <form class="pref-form header-pref" method="post" action="/preferenze">
           <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
@@ -143,22 +114,13 @@
         </form>
       </div>
     </div>
-    <!-- Before the browser asks for the position, the visitor reads what it is for, and can say no. -->
-    <div class="near-consent container" id="nearConsent" hidden>
-      <p>@t["location.why"]</p>
-      <div class="near-consent-actions">
-        <button type="button" class="btn btn-small" data-near-confirm>@t["location.confirm"]</button>
-        <button type="button" class="btn btn-small btn-quiet" data-near-cancel>@t["location.cancel"]</button>
-      </div>
-    </div>
-    @if (!site.HasChosenCity && site.City.Length > 0)
+    @if (!site.HasChosenArea && site.City.Length > 0)
     {
-    <!-- First visit: the page shows the default city, and says so. Any choice removes this row. -->
+    <!-- First visit: the page shows the area of the default city, and says so. Any choice removes this row. -->
     <div class="zone-invite container" id="zoneInvite">
       <p>@t.Format("location.invite", ("city", site.City))</p>
       <div class="zone-invite-actions">
-        <label class="btn btn-small" for="citySelect">@t["location.choose"]</label>
-        <button type="button" class="btn btn-small" data-near-me="@site.ReturnUrl" hidden>@t["topbar.nearMe"]</button>
+        <button type="button" class="btn btn-small" popovertarget="areaPanel" aria-expanded="false" aria-controls="areaPanel">@t["location.choose"]</button>
         <form method="post" action="/preferenze">
           <input type="hidden" name="ritorno" value="@site.ReturnUrl" />
           <button type="submit" class="btn btn-small btn-quiet" name="citta" value="@site.City">@t.Format("location.keep", ("city", site.City))</button>
@@ -166,8 +128,6 @@
       </div>
     </div>
     }
-    <!-- Says what happened to "near me". Always in the page, so screen readers announce its changes. -->
-    <p class="location-status container" id="locationStatus" role="status"></p>
   </header>
 
   <!-- Shown only by the service worker (/sw.js), which looks for this id and "hidden", on a page it saved today. -->

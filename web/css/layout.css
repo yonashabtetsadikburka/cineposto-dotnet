@@ -139,8 +139,7 @@
   box-shadow: none;
 }
 
-.search-field:focus-within,
-.city-control:focus-within {
+.search-field:focus-within {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -157,7 +156,7 @@
 }
 
 /* The forms are only a wrapper of their button: the buttons line up as if the forms were not there. */
-.site-controls form { display: contents; }
+.site-controls > form { display: contents; }
 
 .control {
   flex: 0 0 auto;
@@ -198,7 +197,6 @@
   gap: 4px;
   max-width: 9.5em;
   padding: 0 8px 0 12px;
-  cursor: pointer;
 }
 
 .city-control .city-pin { display: none; }
@@ -211,28 +209,6 @@
 }
 
 .city-control .city-chevron { flex: 0 0 auto; width: 16px; height: 16px; }
-
-.city-control select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-  /* 16px keeps phones from zooming in when the list opens. */
-  font-size: 16px;
-}
-
-.city-control select:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.city-control option {
-  background: var(--surf);
-  color: var(--ink);
-}
 
 .theme-control svg { width: 22px; height: 22px; }
 
@@ -248,17 +224,7 @@ svg.menu-icon-close,
 
 .site-header.is-menu-open svg.menu-icon-close { display: inline-block; }
 
-/* What happened to "near me". Empty most of the time, but always there, so that its changes are announced. */
-.location-status {
-  margin: 0;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.location-status:not(:empty) { padding-top: 6px; padding-bottom: 10px; }
-
-/* Rows under the header bar: why we ask for the position, and the invitation of the first visit. */
-.near-consent,
+/* The row under the header bar: the invitation of the first visit. */
 .zone-invite {
   display: flex;
   flex-wrap: wrap;
@@ -270,12 +236,8 @@ svg.menu-icon-close,
   font-size: 15px;
 }
 
-.near-consent[hidden] { display: none; }
-
-.near-consent p,
 .zone-invite p { margin: 0; }
 
-.near-consent-actions,
 .zone-invite-actions {
   display: flex;
   flex-wrap: wrap;

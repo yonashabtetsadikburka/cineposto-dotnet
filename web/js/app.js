@@ -1,10 +1,11 @@
 // Runs on every page. The server draws the whole page at its own address (src/CinePosto.Web/Pages) and says in
 // <body data-page> which page it is; this module adds what needs a script there, and runs what every page shares:
-// the header (search, menu, city, theme) and broken images.
+// the header (search, menu, location, theme) and broken images.
 // The language is the one of <html lang>: changing it is a form sent to the server, which draws the page again.
 import { enhanceHome, enhanceSchedule } from './home.js';
 import { enhanceFilm } from './film.js';
 import { enhanceMap } from './mappa.js';
+import { bindPanels } from './panels.js';
 import { bindPosterFit, replaceWithPlaceholder } from './poster.js';
 import { t, loadLanguage, pickLanguage } from './i18n.js';
 import { registerServiceWorker, reloadWhenOnline, themeOfCookies } from './pwa.js';
@@ -104,46 +105,24 @@ const stickies = new ResizeObserver(measureStickies);
 stickies.observe(header);
 if (dayBar) stickies.observe(dayBar);
 
-// ---- Location: a city, or "near me". The select sends its form at once; the server remembers the city. ----
-// "Near me" asks the browser for the position only when the visitor picks it, never on load, and only after a short
-// text says what it is for. The server receives it rounded, once, and keeps only the nearest city with cinemas.
-const citySelect = document.getElementById('citySelect');
+// ---- Location: the panel of the area. Its form works without this script, which only adds "use my location". ----
+// The browser is asked for the position only when the visitor picks it, never on load, and only after a short text says
+// what it is for. The server receives it rounded, once, and keeps only the nearest city with cinemas.
+const nearButton = document.getElementById('nearButton');
+const nearConsent = document.getElementById('nearConsent');
 const nearForm = document.getElementById('nearForm');
 const locationStatus = document.getElementById('locationStatus');
-const nearConsent = document.getElementById('nearConsent');
-let nearReturn = null;
-let nearOpener = null;
-const NEAR_ME = '__vicino';
-let chosenLocation = citySelect.value;
 
-if ('geolocation' in navigator && !citySelect.querySelector(`option[value="${NEAR_ME}"]`)) {
-  citySelect.prepend(new Option(citySelect.dataset.nearLabel, NEAR_ME));
+function setConsentOpen(open) {
+  nearConsent.hidden = !open;
+  nearButton.setAttribute('aria-expanded', String(open));
+  if (open) {
+    locationStatus.textContent = '';
+    nearConsent.querySelector('[data-near-confirm]').focus();
+  } else {
+    nearButton.focus();
+  }
 }
-
-// The text first; the browser asks for the position only after "Use my location".
-function offerPosition(returnTo, opener) {
-  nearReturn = returnTo;
-  nearOpener = opener;
-  locationStatus.textContent = '';
-  nearConsent.hidden = false;
-  nearConsent.querySelector('[data-near-confirm]').focus();
-}
-
-function closeConsent({ restore }) {
-  nearConsent.hidden = true;
-  if (restore) citySelect.value = chosenLocation;
-  (nearOpener && document.contains(nearOpener) ? nearOpener : citySelect).focus();
-}
-
-nearConsent.querySelector('[data-near-confirm]').addEventListener('click', () => {
-  if (nearReturn) nearForm.elements.ritorno.value = nearReturn;
-  closeConsent({ restore: false });
-  askPosition();
-});
-nearConsent.querySelector('[data-near-cancel]').addEventListener('click', () => closeConsent({ restore: true }));
-nearConsent.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { e.stopPropagation(); closeConsent({ restore: true }); }
-});
 
 function askPosition() {
   locationStatus.textContent = t('topbar.nearMeWorking');
@@ -152,25 +131,19 @@ function askPosition() {
     nearForm.elements.lon.value = position.coords.longitude.toFixed(2);
     nearForm.requestSubmit();
   }, () => {
-    // Refused or not available: the previous choice stays, and the visitor is told why nothing changed.
-    citySelect.value = chosenLocation;
+    // Refused or not available: the area stays as it was, and the visitor is told why nothing changed.
     locationStatus.textContent = t('topbar.nearMeDenied');
   }, { maximumAge: 10 * 60 * 1000, timeout: 15 * 1000 });
 }
 
-// "Use my location" of the cinemas page: the same question, asked only when it is pressed.
-if ('geolocation' in navigator) {
-  for (const button of document.querySelectorAll('[data-near-me]')) {
-    button.hidden = false;
-    // The page comes back around the visitor, not to the place or the area it was showing.
-    button.addEventListener('click', () => offerPosition(button.dataset.nearMe, button));
-  }
+// The panel is not there when the cinemas could not be read.
+if (nearButton && 'geolocation' in navigator) {
+  nearButton.hidden = false;
+  nearButton.addEventListener('click', () => setConsentOpen(nearConsent.hidden));
+  nearConsent.querySelector('[data-near-confirm]').addEventListener('click', () => { setConsentOpen(false); askPosition(); });
+  nearConsent.querySelector('[data-near-cancel]').addEventListener('click', () => setConsentOpen(false));
 }
-
-citySelect.addEventListener('change', () => {
-  if (citySelect.value === NEAR_ME) offerPosition(null, citySelect);
-  else citySelect.form.requestSubmit();
-});
+bindPanels();
 
 // ---- Theme: switched without reloading; the same cookie as the form, so the server draws the next page in it. ----
 function paintTheme() {
