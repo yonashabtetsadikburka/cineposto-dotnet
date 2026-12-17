@@ -115,6 +115,7 @@ public static class WebApp
         app.MapHealthChecks("/health");
         app.MapApiProxy();
         app.MapFilmImages();
+        app.MapSiteManifest();
         app.MapPost("/preferenze", (Delegate)SitePreferences.SaveAsync);
         app.MapRazorPages();
         return app;

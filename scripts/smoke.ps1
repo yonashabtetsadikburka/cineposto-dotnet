@@ -244,6 +244,9 @@ function Invoke-Smoke {
     Test-Data 'italian texts' 30 '/i18n/it.json' '"nav.home"'
     Test-Data 'english texts' 30 '/i18n/en.json' '"nav.home"'
     Test-Data 'tmdb logo' 30 '/assets/tmdb.svg' '<svg'
+    Test-Data 'app manifest' 30 '/manifest.webmanifest' '"display":"standalone"'
+    Test-Data 'service worker' 30 '/sw.js' 'const PRECACHE'
+    Test-Data 'page without a connection' 32 '/senza-rete' 'data-page="offline"'
     $tests = Get-Http '/tests/i18n.test.mjs'
     if ($tests.Status -ne '404') { Stop-Smoke 31 'web' "the frontend tests are served by the web app (status $($tests.Status))" $tests.Body }
     Write-Pass 'frontend tests are not shipped in the image'

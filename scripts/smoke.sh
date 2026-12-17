@@ -217,6 +217,9 @@ expect_data "web script" 30 /js/app.js "enhanceHome"
 expect_data "italian texts" 30 /i18n/it.json '"nav.home"'
 expect_data "english texts" 30 /i18n/en.json '"nav.home"'
 expect_data "tmdb logo" 30 /assets/tmdb.svg "<svg"
+expect_data "app manifest" 30 /manifest.webmanifest '"display":"standalone"'
+expect_data "service worker" 30 /sw.js "const PRECACHE"
+expect_data "page without a connection" 32 /senza-rete 'data-page="offline"'
 get /tests/i18n.test.mjs
 [ "$HTTP_STATUS" = "404" ] || fail 31 web "the frontend tests are served by the web app (status $HTTP_STATUS)" "$HTTP_BODY"
 pass "frontend tests are not shipped in the image"

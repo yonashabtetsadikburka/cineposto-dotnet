@@ -7,6 +7,7 @@ import { enhanceFilm } from './film.js';
 import { enhanceMap } from './mappa.js';
 import { bindPosterFit, replaceWithPlaceholder } from './poster.js';
 import { t, loadLanguage, pickLanguage } from './i18n.js';
+import { registerServiceWorker, reloadWhenOnline, themeOfCookies } from './pwa.js';
 import { esc } from './util.js';
 
 const view = document.getElementById('view');
@@ -319,11 +320,18 @@ async function fetchMessages(language) {
 }
 
 async function start() {
+  // A page saved for later can be in the theme of before: the cookie has the last choice.
+  const theme = themeOfCookies(document.cookie);
+  const changed = theme !== null && theme !== document.documentElement.dataset.theme;
+  if (changed) document.documentElement.dataset.theme = theme;
   try {
     await loadLanguage(pickLanguage(document.documentElement.lang), fetchMessages);
   } catch {
     // Without translations the keys are shown as they are, which is visible and still usable.
   }
+  if (changed) paintTheme();
   await renderPage();
 }
 start();
+reloadWhenOnline();
+registerServiceWorker();

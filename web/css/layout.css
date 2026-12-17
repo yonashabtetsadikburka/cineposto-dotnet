@@ -285,6 +285,25 @@ svg.menu-icon-close,
 
 .zone-invite-actions form { display: contents; }
 
+/* A page saved by the service worker, shown without a connection: the times can be old, so it is said first. */
+.offline-notice {
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--surf2);
+  font-size: 15px;
+}
+
+.offline-notice .container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.offline-notice p { flex: 1 1 260px; margin: 0; font-weight: 700; }
+
 /* --- Menu of phones --- */
 .menu-panel {
   padding: 4px 16px 16px;
