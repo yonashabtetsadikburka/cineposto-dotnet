@@ -308,4 +308,24 @@ public sealed class ScraperSettingsTests
         Dictionary<string, string?> map = values.ToDictionary(v => v.Name, v => v.Value);
         return name => map.GetValueOrDefault(name);
     }
+
+    [Fact]
+    public void TheShareOfTheDatabase_IsOptional_AndMustNotBeTheDatabaseItself()
+    {
+        ScraperSettings.TryParse(Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno")), out ScraperSettings? local, out _);
+        bool shared = ScraperSettings.TryParse(
+            Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("CINEPOSTO_DB_PATH", "/tmp/cineposto.db"), ("CINEPOSTO_DB_SHARE_PATH", " /share/cineposto.db ")),
+            out ScraperSettings? onShare,
+            out _);
+        bool same = ScraperSettings.TryParse(
+            Env(("SCRAPER_MODE", "live"), ("SCRAPER_CINEMAS", "clarici-foligno"), ("CINEPOSTO_DB_PATH", "/share/cineposto.db"), ("CINEPOSTO_DB_SHARE_PATH", "/share/cineposto.db")),
+            out _,
+            out string? error);
+
+        Assert.Null(local!.DatabaseSharePath);
+        Assert.True(shared);
+        Assert.Equal("/share/cineposto.db", onShare!.DatabaseSharePath);
+        Assert.False(same);
+        Assert.Contains("CINEPOSTO_DB_SHARE_PATH", error, StringComparison.Ordinal);
+    }
 }

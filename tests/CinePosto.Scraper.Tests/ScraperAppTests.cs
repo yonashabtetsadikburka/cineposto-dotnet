@@ -383,6 +383,65 @@ public sealed class ScraperAppTests : IDisposable
         Assert.All(registrations, r => Assert.Same(CinemaCatalog.Find(r.Connector.CinemaSlug), r.Cinema));
     }
 
+    [Fact]
+    public async Task Run_WithAShare_PublishesTheDatabase_AndTheNextRunStartsFromIt()
+    {
+        string share = Path.Combine(_directory, "share", "cineposto.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(share)!);
+
+        (int firstExit, string first, string firstError) = await RunAsync("settings_valid", share: share);
+        SqliteConnection.ClearAllPools();
+        File.Delete(DatabasePath); // the next run starts on a new machine
+        (int secondExit, string second, _) = await RunAsync("settings_valid", share: share);
+
+        Assert.Equal(0, firstExit);
+        Assert.Equal(string.Empty, firstError);
+        Assert.Contains("database share empty, starting a new database", first);
+        Assert.Contains("database published to share bytes=", first);
+        Assert.Equal(0, secondExit);
+        Assert.Contains("database taken from share", second);
+        Assert.Contains("backdrops films=0 found=0 not_found=0 failed=0", second); // what the first run found was kept
+        Assert.Equal(AllCinemas, await ReadInfoAsync(CopyOf(share)));
+        Assert.Equal(AllCinemas, await ReadInfoAsync(CopyOf(SharedDatabaseFile.PreviousOf(share))));
+    }
+
+    [Fact]
+    public async Task Run_WithAShareThatIsNotMounted_StopsBeforeOpeningTheDatabase()
+    {
+        string share = Path.Combine(_directory, "not-mounted", "cineposto.db");
+
+        (int exit, string output, string error) = await RunAsync("settings_valid", share: share);
+
+        Assert.Equal(ScraperApp.ExitDatabase, exit);
+        Assert.StartsWith("Database share error: DirectoryNotFoundException", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("cinema=", output);
+        Assert.False(File.Exists(DatabasePath));
+    }
+
+    [Fact]
+    public async Task Run_WhenOnlyThePreviousFileIsOnTheShare_DoesNotPublishAnEmptyDatabase()
+    {
+        string share = Path.Combine(_directory, "share", "cineposto.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(share)!);
+        await File.WriteAllTextAsync(SharedDatabaseFile.PreviousOf(share), "kept");
+
+        (int exit, _, string error) = await RunAsync("settings_valid", share: share);
+
+        Assert.Equal(ScraperApp.ExitDatabase, exit);
+        Assert.StartsWith("Database share error: IOException", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(share));
+        Assert.Equal("kept", await File.ReadAllTextAsync(SharedDatabaseFile.PreviousOf(share)));
+    }
+
+    // Reads a file of the share through a copy, so the file itself is not changed.
+    private string CopyOf(string path)
+    {
+        string copy = Path.Combine(_directory, "check", Guid.NewGuid().ToString("N") + ".db");
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(path, copy);
+        return copy;
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
@@ -393,7 +452,7 @@ public sealed class ScraperAppTests : IDisposable
     }
 
     private async Task<(int Exit, string Output, string Error)> RunAsync(
-        string fixture, string uciFixture = "eight_day_window", string theSpaceFixture = "eight_day_window", string? token = null, string? cinemas = null, string pagesFixture = "window")
+        string fixture, string uciFixture = "eight_day_window", string theSpaceFixture = "eight_day_window", string? token = null, string? cinemas = null, string pagesFixture = "window", string? share = null)
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -407,7 +466,8 @@ public sealed class ScraperAppTests : IDisposable
                 ("SCRAPER_PAGES_FIXTURES_DIR", FixtureTests.PageFixtureDirectory(pagesFixture)),
                 ("SCRAPER_TMDB_FIXTURES_DIR", FixtureTests.TmdbFixtureDirectory("window")),
                 ("TMDB_READ_TOKEN", token),
-                ("CINEPOSTO_DB_PATH", DatabasePath)),
+                ("CINEPOSTO_DB_PATH", DatabasePath),
+                ("CINEPOSTO_DB_SHARE_PATH", share)),
             output,
             error,
             TimeProvider.System,
@@ -415,9 +475,9 @@ public sealed class ScraperAppTests : IDisposable
         return (exit, output.ToString(), error.ToString());
     }
 
-    private async Task<DatasetInfo> ReadInfoAsync()
+    private async Task<DatasetInfo> ReadInfoAsync(string? path = null)
     {
-        await using CinePostoDbContext db = CinePostoDatabase.CreateContext(DatabasePath);
+        await using CinePostoDbContext db = CinePostoDatabase.CreateContext(path ?? DatabasePath);
         await DatabaseInitializer.MigrateAsync(db, CancellationToken.None);
         return await new SqliteShowtimeStore(db).GetDatasetInfoAsync(CancellationToken.None);
     }

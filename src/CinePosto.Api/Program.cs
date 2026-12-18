@@ -21,18 +21,45 @@ if (!AdminOptions.IsValidToken(adminToken))
 }
 
 string databasePath = builder.Configuration["CINEPOSTO_DB_PATH"] ?? "cineposto.db";
+string? sharePath = builder.Configuration[DatabaseShare.SharePathKey];
 
 builder.Services.AddSingleton(new AdminOptions(adminToken!));
-builder.Services.AddCinePostoPersistence(databasePath);
+
+// ADR 0005: with a share, the Api reads a local copy of the shared file and checks the share for a newer one.
+DatabaseCopyResult? firstCopy = null;
+if (string.IsNullOrWhiteSpace(sharePath))
+{
+    builder.Services.AddCinePostoPersistence(databasePath);
+}
+else
+{
+    if (DatabaseShare.ReadCheckInterval(builder.Configuration[DatabaseShare.CheckSecondsKey], out string? intervalError) is not TimeSpan interval)
+    {
+        Console.Error.WriteLine(intervalError);
+        return 1;
+    }
+
+    DatabaseCopy copy = new(sharePath.Trim(), databasePath);
+    firstCopy = await copy.RefreshAsync(CancellationToken.None);
+    builder.Services.AddCinePostoPersistence(copy);
+    builder.Services.AddHostedService(provider =>
+        new DatabaseShareRefresher(copy, interval, provider.GetRequiredService<ILogger<DatabaseShareRefresher>>()));
+}
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 WebApplication app = builder.Build();
 
 // Create the database or apply pending migrations before serving traffic.
-using (IServiceScope scope = app.Services.CreateScope())
+if (firstCopy is null)
 {
+    using IServiceScope scope = app.Services.CreateScope();
     CinePostoDbContext db = scope.ServiceProvider.GetRequiredService<CinePostoDbContext>();
     await DatabaseInitializer.MigrateAsync(db, app.Lifetime.ApplicationStopping);
+}
+else
+{
+    // The copy is migrated when it is taken.
+    DatabaseShare.Log(app.Logger, firstCopy);
 }
 
 app.MapHealthChecks("/health");

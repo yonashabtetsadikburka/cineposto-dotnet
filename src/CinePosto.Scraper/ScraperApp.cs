@@ -16,7 +16,7 @@ namespace CinePosto.Scraper;
 
 /// <summary>
 /// Entry point logic of the scraper. Exit codes: 0 success, 1 a cinema failed without producing films,
-/// 2 invalid configuration, 3 database error, 130 cancelled.
+/// 2 invalid configuration, 3 database error (the share of the database included), 130 cancelled.
 /// </summary>
 internal static class ScraperApp
 {
@@ -143,6 +143,22 @@ internal static class ScraperApp
 
         try
         {
+            // ADR 0005: the database of the share is copied here first. A share that cannot be read stops the run, so an
+            // empty database never replaces the one on the share.
+            if (settings.DatabaseSharePath is string share)
+            {
+                try
+                {
+                    bool taken = await SharedDatabaseFile.TakeAsync(share, settings.DatabasePath, cancellationToken).ConfigureAwait(false);
+                    await output.WriteLineAsync(taken ? "database taken from share" : "database share empty, starting a new database").ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    await error.WriteLineAsync($"Database share error: {ex.GetType().Name}: {ex.Message}").ConfigureAwait(false);
+                    return ExitDatabase;
+                }
+            }
+
             await using CinePostoDbContext db = CinePostoDatabase.CreateContext(settings.DatabasePath);
             try
             {
@@ -207,6 +223,21 @@ internal static class ScraperApp
             // Last, so that the wide images found above are kept in the same run.
             ImageDownloader images = new(httpClient, settings.Mode == ScraperMode.Fixtures ? TimeSpan.Zero : null, clock);
             await new ImageEnricher(store, images, clock, output, ConnectorRegistry.FactsOnlyImageSources).RunAsync(cancellationToken).ConfigureAwait(false);
+
+            // Also after a cinema failed: the others were updated, and the failure log is in the database too.
+            if (settings.DatabaseSharePath is string target)
+            {
+                try
+                {
+                    long bytes = await SharedDatabaseFile.PublishAsync(settings.DatabasePath, target, cancellationToken).ConfigureAwait(false);
+                    await output.WriteLineAsync($"database published to share bytes={bytes}").ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+                {
+                    await error.WriteLineAsync($"Database share error: {ex.GetType().Name}: {ex.Message}").ConfigureAwait(false);
+                    return ExitDatabase;
+                }
+            }
 
             return exitCode;
         }
