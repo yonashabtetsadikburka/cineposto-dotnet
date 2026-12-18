@@ -11,7 +11,8 @@ public sealed record WebSettings(
     string MapTileUrl,
     int PageRequestsPerMinute = WebSettings.DefaultPageRequestsPerMinute,
     IReadOnlyList<IPNetwork>? TrustedProxies = null,
-    bool TrustAnyProxy = false)
+    bool TrustAnyProxy = false,
+    IReadOnlyList<IPNetwork>? CdnNetworks = null)
 {
     /// <summary>Address of the Api, such as <c>http://api:8080</c>. Required.</summary>
     public const string ApiBaseUrlKey = "CINEPOSTO_API_BASE_URL";
@@ -51,6 +52,13 @@ public sealed record WebSettings(
     /// pass for another address.
     /// </summary>
     public const string TrustedProxiesKey = "CINEPOSTO_TRUSTED_PROXIES";
+
+    /// <summary>
+    /// The networks of a content delivery network in front of the proxies (Cloudflare), separated by commas. When the
+    /// address a trusted proxy gives is in them, the address of the visitor is the one before it in
+    /// <c>X-Forwarded-For</c>, which the network added. Optional, and only with <see cref="TrustedProxiesKey"/>.
+    /// </summary>
+    public const string CdnNetworksKey = "CINEPOSTO_CDN_NETWORKS";
 
     /// <summary>Reads the settings. Returns <see langword="null"/> and an error message when one is missing or wrong.</summary>
     public static WebSettings? Read(IConfiguration configuration, out string? error)
@@ -101,7 +109,21 @@ public sealed record WebSettings(
             return null;
         }
 
-        return new WebSettings(api, publicBase, allowIndexing, tiles, pagesPerMinute, proxies, anyProxy);
+        string? cdnText = configuration[CdnNetworksKey];
+        List<IPNetwork> cdn = [];
+        if (!string.IsNullOrWhiteSpace(cdnText) && (!TryReadNetworks(cdnText, cdn) || cdn.Count == 0))
+        {
+            error = $"{CdnNetworksKey} must be addresses and networks (such as 173.245.48.0/20) separated by commas.";
+            return null;
+        }
+
+        if (cdn.Count > 0 && !anyProxy && proxies.Count == 0)
+        {
+            error = $"{CdnNetworksKey} needs {TrustedProxiesKey}: the address of the network is given by the proxy in front of the site.";
+            return null;
+        }
+
+        return new WebSettings(api, publicBase, allowIndexing, tiles, pagesPerMinute, proxies, anyProxy, cdn);
     }
 
     private static bool TryReadProxies(string? text, out List<IPNetwork> proxies, out bool any)
@@ -119,15 +141,21 @@ public sealed record WebSettings(
             return true;
         }
 
+        return TryReadNetworks(text, proxies) && proxies.Count > 0;
+    }
+
+    // Addresses (one network each) and networks separated by commas.
+    private static bool TryReadNetworks(string text, List<IPNetwork> networks)
+    {
         foreach (string part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             if (IPAddress.TryParse(part, out IPAddress? address) && !part.Contains('/', StringComparison.Ordinal))
             {
-                proxies.Add(new IPNetwork(address, address.GetAddressBytes().Length * 8));
+                networks.Add(new IPNetwork(address, address.GetAddressBytes().Length * 8));
             }
             else if (IPNetwork.TryParse(part, out IPNetwork network))
             {
-                proxies.Add(network);
+                networks.Add(network);
             }
             else
             {
@@ -135,7 +163,7 @@ public sealed record WebSettings(
             }
         }
 
-        return proxies.Count > 0;
+        return true;
     }
 
     private static bool IsTileUrl(string text) =>

@@ -56,6 +56,8 @@ services:
       CINEPOSTO_PAGE_REQUESTS_PER_MINUTE: ${CINEPOSTO_PAGE_REQUESTS_PER_MINUTE:-}
       # The proxies whose X-Forwarded-For and X-Forwarded-Proto are believed. Empty: none, as on a local run.
       CINEPOSTO_TRUSTED_PROXIES: ${CINEPOSTO_TRUSTED_PROXIES:-}
+      # The networks of a CDN in front of those proxies (Cloudflare). Empty: none, as on a local run.
+      CINEPOSTO_CDN_NETWORKS: ${CINEPOSTO_CDN_NETWORKS:-}
     depends_on:
       api:
         condition: service_healthy

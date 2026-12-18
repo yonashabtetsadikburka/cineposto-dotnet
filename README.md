@@ -416,6 +416,15 @@ This section describes the plan. None of it is implemented yet.
   Without the setting those headers are ignored. `CINEPOSTO_PUBLIC_BASE_URL`
   must be set too: it gives the canonical links and the link to the film in
   the calendar reminders, which never use the `Host` header of the request.
+- **Cloudflare.** In front of the ingress, Cloudflare is the address the
+  ingress sees. `CINEPOSTO_CDN_NETWORKS`, the networks Cloudflare publishes
+  (https://www.cloudflare.com/ips/), makes the site take the address before it
+  in `X-Forwarded-For`, which Cloudflare added: the visitor. A request that does
+  not come from those networks keeps its own address, so nobody can pass for
+  another by writing the header. The ingress also accepts only those networks,
+  so the site cannot be reached around Cloudflare. In Cloudflare, Rocket
+  Loader, Email Obfuscation and the automatic Web Analytics stay off: they add
+  scripts that the Content Security Policy blocks.
 - **Network.** The platform terminates HTTPS and uses `/health` of each app as
   the health probe. `WEB_PORT` and `API_ADMIN_PORT` only change the ports
   published on your machine.
