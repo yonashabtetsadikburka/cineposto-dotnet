@@ -56,14 +56,12 @@ public sealed class LiveHandlerTests
         // The clock records the wait before a retry and ends it at once. No timeout of the client: on a busy machine
         // finding "localhost" alone can take more than a second.
         RecordingClock clock = new();
-        Probe probe = new(ScraperApp.CreateLiveHandler());
-        RetryHandler retries = new(probe, TimeSpan.FromSeconds(10), clock, []);
+        RetryHandler retries = new(ScraperApp.CreateLiveHandler(), TimeSpan.FromSeconds(10), clock, []);
         using HttpClient client = new(retries) { Timeout = Timeout.InfiniteTimeSpan };
 
         HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(
             () => client.GetAsync($"http://{host}:{((IPEndPoint)server.LocalEndpoint).Port}/")).WaitAsync(TimeSpan.FromSeconds(30));
 
-        Assert.True(clock.Delays.Count == 0, string.Join(" || ", probe.Seen));
         Assert.IsType<AddressNotAllowedException>(error.InnerException);
         Assert.Empty(clock.Delays);
         Assert.False(server.Pending());
@@ -117,17 +115,6 @@ public sealed class LiveHandlerTests
         _ = await stream.ReadAsync(new byte[4096]);
         await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(answer));
         return connection;
-    }
-
-    private sealed class Probe(HttpMessageHandler inner) : DelegatingHandler(inner)
-    {
-        public List<string> Seen { get; } = [];
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var w = System.Diagnostics.Stopwatch.StartNew();
-            try { return await base.SendAsync(request, cancellationToken); }
-            catch (Exception ex) { Seen.Add($"{w.ElapsedMilliseconds}ms {ex.GetType().Name}: {ex.Message} -> {ex.InnerException?.GetType().Name}: {ex.InnerException?.Message} -> {ex.InnerException?.InnerException?.GetType().Name}"); throw; }
-        }
     }
 
     // Answers one request on one connection and closes it: returns the method and the Cookie header of the request.
