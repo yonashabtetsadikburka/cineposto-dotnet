@@ -25,7 +25,7 @@ public sealed partial class CinemaPageTests(SiteFixture fixture) : IClassFixture
         Assert.Contains("<a href=\"/cinema/umbria/perugia/perugia\">Perugia</a>", body);
         Assert.Contains("<span aria-current=\"page\">UCI Cinemas Perugia</span>", body);
         Assert.Contains("<h1 class=\"cinema-page-title\">UCI Cinemas Perugia</h1>", body);
-        Assert.Contains("<img src=\"/assets/uci.png\"", body);
+        Assert.Matches("<img src=\"/v/[0-9a-f]{12}/assets/uci\\.png\"", body);
         Assert.Contains("<p>Perugia, nella tua città</p>", body);
         // The website once, under the films: each time is already the link to its own ticket page.
         Assert.DoesNotContain("small-link\" href=\"https://ucicinemas.it\"", body);

@@ -60,15 +60,15 @@
 @section Head {
   @if (Model.IsMap)
   {
-  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/vendor/leaflet.markercluster/MarkerCluster.css" />
+  <link rel="stylesheet" href="@Assets.Url("/vendor/leaflet/leaflet.css")" />
+  <link rel="stylesheet" href="@Assets.Url("/vendor/leaflet.markercluster/MarkerCluster.css")" />
   }
 }
 @section Scripts {
   @if (Model.IsMap)
   {
-  <script src="/vendor/leaflet/leaflet.js"></script>
-  <script src="/vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script src="@Assets.Url("/vendor/leaflet/leaflet.js")"></script>
+  <script src="@Assets.Url("/vendor/leaflet.markercluster/leaflet.markercluster.js")"></script>
   }
 }
 @if (Model.IsMap)

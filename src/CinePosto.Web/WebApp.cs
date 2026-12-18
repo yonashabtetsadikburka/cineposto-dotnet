@@ -58,6 +58,8 @@ public static class WebApp
         Uri apiBase = new(web.ApiBaseUrl.ToString().TrimEnd('/') + "/");
         builder.Services.AddSingleton(web);
         builder.Services.AddSingleton(Translations.Load(webRootPath));
+        StaticAssets assets = StaticAssets.FromFolder(webRootPath);
+        builder.Services.AddSingleton(assets);
         builder.Services.AddMemoryCache();
         // Pages, styles, scripts and data are compressed; images already are. Also over HTTPS: the pages carry no secret
         // (no token, no cookie value) that an attacker could guess from the size of a compressed answer.
@@ -101,6 +103,11 @@ public static class WebApp
         string contentSecurityPolicy = SecurityHeaders.ContentSecurityPolicy(web.MapTileUrl);
         app.Use((context, next) =>
         {
+            assets.Strip(context);
+            return next(context);
+        });
+        app.Use((context, next) =>
+        {
             IHeaderDictionary headers = context.Response.Headers;
             headers.XContentTypeOptions = "nosniff";
             SecurityHeaders.AddTo(headers, contentSecurityPolicy);
@@ -123,9 +130,21 @@ public static class WebApp
         app.UseStaticFiles(new StaticFileOptions
         {
             FileProvider = new PhysicalFileProvider(webRootPath),
-            // Files are revalidated on every load (they carry an ETag), so a new version is never hidden behind a
-            // cached one.
-            OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+            // A file of the current version, under /v/{version}/, is kept for a year: a new version has a new address.
+            // At its plain address it is checked on every load (it carries an ETag), so it is never out of date.
+            OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = StaticAssets.CacheControlOf(context.Context),
+        });
+
+        // Only files live under /v/{version}/: a page or an unknown file there is not found.
+        app.Use((context, next) =>
+        {
+            if (StaticAssets.IsVersioned(context))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            }
+
+            return next(context);
         });
 
         // After the static files, which are not counted.

@@ -10,7 +10,10 @@ const MAX_PAGES = 40;
 const MAX_IMAGES = 150;
 const OFFLINE_PAGE = '/senza-rete';
 const IMAGE_PATH = '/immagini/';
-const ASSET_PATHS = ['/css/', '/js/', '/assets/', '/i18n/', '/vendor/'];
+const ASSET_PATHS = ['/css/', '/js/', '/assets/', '/i18n/', '/vendor/', '/v/'];
+// The pages ask for the files of their version, /v/<version>/css/base.css; the copy is kept under /css/base.css, so a
+// page of any version finds it without a connection and the copies of old versions do not pile up.
+const VERSIONED = /^\/v\/[^/]+(?=\/)/;
 
 // Saved at once, so the first page without a connection has its styles, scripts, fonts and texts.
 const PRECACHE = [
@@ -112,7 +115,7 @@ async function answerPage(event, url) {
 }
 
 async function answerAsset(event, url) {
-  const address = url.pathname + url.search;
+  const address = url.pathname.replace(VERSIONED, '') + url.search;
   let response;
   try {
     response = await fetch(event.request);
