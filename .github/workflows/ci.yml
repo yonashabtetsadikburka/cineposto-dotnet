@@ -102,6 +102,9 @@ jobs:
         run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
 
       # The source label links each package to this repository. The names are in lower case, as the registry wants.
+      # Each image is one plain manifest: without --provenance=false and --sbom=false, Docker 29 adds attestation
+      # manifests in a list, which the registry refused (denied). BuildKit pushes the image itself (--push), as the
+      # official actions do, instead of docker push.
       - name: Build and push the images
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
@@ -111,10 +114,12 @@ jobs:
               --file "src/CinePosto.$project/Dockerfile" \
               --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --provenance=false \
+              --sbom=false \
               --tag "$image:$GITHUB_SHA" \
               --tag "$image:main" \
+              --push \
               .
-            docker push --all-tags "$image"
           done
 
       - name: Log out of the registry
