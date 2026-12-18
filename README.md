@@ -389,12 +389,11 @@ This section describes the plan. None of it is implemented yet.
 
 - **Secrets.** `ADMIN_TOKEN` and any API key come from Azure Key Vault, not
   from `.env`. The app reads them from environment variables in both cases.
-- **Database.** The SQLite file in a Docker volume is for local runs only.
-  SQLite on a network file share (Azure Files) is not reliable because of file
-  locking, and two instances cannot safely share one file, so Azure needs a
-  managed database. It is not decided yet (see ADR 0003). The Domain does not
-  depend on it, but the EF Core migrations will probably be generated again for
-  the new provider.
+- **Database.** It stays SQLite (ADR 0005). The file is kept on an Azure
+  Files share, but nobody opens it there: the Scraper copies it to its own
+  disk, updates it and puts it back whole; the Api reads a local copy and
+  takes the newer file every few minutes. No managed database and no new
+  migrations.
 - **Scraper.** It becomes a scheduled job (at least every 24 hours) in `live`
   mode, not a command run by hand. The fixtures mount is not used.
 - **Images.** CI builds them without pushing. In Azure they are pushed to a
