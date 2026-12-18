@@ -27,47 +27,51 @@ a day. The storage account, the vault and the logs cost a few cents a month.
 ## Stages
 
 The deployment runs three times, because each stage needs something put in by
-hand first. The commands are for Git Bash, from the root of the repository,
+hand first. The commands are for PowerShell, from the root of the repository,
 after `az login`. The images must be public on `ghcr.io` before the stage
-`apps`.
+`apps`. An environment variable set with `$env:` lasts until the window is
+closed: in a new window, set the ones of the stage again.
 
 Once, before everything:
 
-```bash
-for p in Microsoft.App Microsoft.OperationalInsights Microsoft.Storage Microsoft.KeyVault Microsoft.ManagedIdentity; do
-  az provider register --namespace "$p"
-done
+```powershell
+foreach ($p in 'Microsoft.App', 'Microsoft.OperationalInsights', 'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.ManagedIdentity') {
+  az provider register --namespace $p
+}
 az group create --name rg-cineposto --location italynorth -o none
-export CINEPOSTO_ADMIN_PRINCIPAL_ID=$(az ad signed-in-user show --query id -o tsv)
+$env:CINEPOSTO_ADMIN_PRINCIPAL_ID = az ad signed-in-user show --query id -o tsv
 ```
 
 ### 1. `vault`
 
-```bash
-CINEPOSTO_STAGE=vault az deployment group create -g rg-cineposto \
-  -p infra/main.bicepparam --query properties.outputs
+To see what would be made, without making it, use `what-if` in place of
+`create`.
+
+```powershell
+$env:CINEPOSTO_STAGE = 'vault'
+az deployment group create -g rg-cineposto -p infra/main.bicepparam --query properties.outputs
 ```
 
 Then put the secrets in the vault named by `vaultName`. `-o none` keeps the
 value out of the terminal:
 
-```bash
-VAULT=<vaultName>
-az keyvault secret set --vault-name "$VAULT" -n admin-token -o none \
-  --value "$(openssl rand -base64 36)"
-read -rsp "TMDB read token: " TMDB_TOKEN; echo
-az keyvault secret set --vault-name "$VAULT" -n tmdb-read-token -o none --value "$TMDB_TOKEN"
-unset TMDB_TOKEN
+```powershell
+$vault = '<vaultName>'
+$bytes = [byte[]]::new(36); [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+az keyvault secret set --vault-name $vault -n admin-token -o none --value ([Convert]::ToBase64String($bytes))
+$tmdb = Read-Host 'TMDB read token' -AsSecureString
+az keyvault secret set --vault-name $vault -n tmdb-read-token -o none --value ([Net.NetworkCredential]::new('', $tmdb).Password)
+Remove-Variable bytes, tmdb
 ```
 
 Without a TMDB token, set `useTmdbToken = false` in `main.bicepparam`.
 
 ### 2. `apps`
 
-```bash
-export CINEPOSTO_SCRAPER_CINEMAS=<slugs separated by commas>
-CINEPOSTO_STAGE=apps az deployment group create -g rg-cineposto \
-  -p infra/main.bicepparam --query properties.outputs
+```powershell
+$env:CINEPOSTO_STAGE = 'apps'
+$env:CINEPOSTO_SCRAPER_CINEMAS = '<slugs separated by commas>'
+az deployment group create -g rg-cineposto -p infra/main.bicepparam --query properties.outputs
 ```
 
 Then, at Cloudflare:
@@ -79,18 +83,20 @@ Then, at Cloudflare:
    `cineposto.burkasolutions.dev`, 15 years. Save the certificate as
    `origin.pem` and the private key as `origin.key`, outside the repository
    (`.gitignore` refuses them anyway).
-3. Put them in the vault as one file, then delete the files:
+3. Put them in the vault as one file, then delete the files. OpenSSL comes with
+   Git for Windows:
 
-```bash
-openssl pkcs12 -export -in origin.pem -inkey origin.key -out origin.pfx -passout pass:
-az keyvault certificate import --vault-name "$VAULT" -n origin-certificate -f origin.pfx -o none
-rm origin.pem origin.key origin.pfx
+```powershell
+& 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -export -in origin.pem -inkey origin.key -out origin.pfx -passout pass:
+az keyvault certificate import --vault-name $vault -n origin-certificate -f origin.pfx -o none
+Remove-Item origin.pem, origin.key, origin.pfx
 ```
 
 ### 3. `domain`
 
-```bash
-CINEPOSTO_STAGE=domain az deployment group create -g rg-cineposto -p infra/main.bicepparam -o none
+```powershell
+$env:CINEPOSTO_STAGE = 'domain'
+az deployment group create -g rg-cineposto -p infra/main.bicepparam -o none
 ```
 
 Then, at Cloudflare:
@@ -102,14 +108,14 @@ Then, at Cloudflare:
 
 The first data comes from a run started by hand:
 
-```bash
+```powershell
 az containerapp job start -n cineposto-scraper -g rg-cineposto
 ```
 
 ## Later deployments
 
-Run the stage `domain` again, with `CINEPOSTO_IMAGE_TAG` set to the tag of the
-images and the same `CINEPOSTO_SCRAPER_CINEMAS`.
+Run the stage `domain` again, with `$env:CINEPOSTO_IMAGE_TAG` set to the tag of
+the images and the same `$env:CINEPOSTO_SCRAPER_CINEMAS`.
 
 ## To check on the first deployment
 
