@@ -215,16 +215,4 @@ public sealed class RetryHandlerTests
             return step(cancellationToken);
         }
     }
-
-    /// <summary>Records the waits and ends them at once.</summary>
-    private sealed class RecordingClock : TimeProvider
-    {
-        public List<TimeSpan> Delays { get; } = [];
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            Delays.Add(dueTime);
-            return System.CreateTimer(callback, state, TimeSpan.Zero, period);
-        }
-    }
 }
