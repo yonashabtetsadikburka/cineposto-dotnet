@@ -56,7 +56,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         Assert.Matches(new Regex("<a href=\"/cinema\\?vista=mappa\" aria-current=\"page\">Mappa</a>"), map);
         // The map library is loaded only by the map view.
         Assert.DoesNotContain("leaflet.js", list);
-        Assert.Contains("<script src=\"/vendor/leaflet/leaflet.js\">", map);
+        Assert.Matches("<script src=\"/v/[0-9a-f]{12}/vendor/leaflet/leaflet\\.js\">", map);
         // It is served by the app, not by someone else.
         Assert.DoesNotContain("unpkg", map);
     }
@@ -529,7 +529,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
             (_, string body, _) = await Site.GetAsync(path, cookie);
             string footer = body[body.IndexOf("<footer", StringComparison.Ordinal)..];
 
-            Assert.Contains("src=\"/assets/tmdb.svg\" alt=\"TMDB\"", footer);
+            Assert.Matches("src=\"/v/[0-9a-f]{12}/assets/tmdb\\.svg\" alt=\"TMDB\"", footer);
             Assert.Contains(WebUtility.HtmlDecode(expected), WebUtility.HtmlDecode(footer));
         }
     }

@@ -4,7 +4,7 @@
 <span class="cinema-avatar chain-@(Model.Chain ?? "independent")" aria-hidden="true">
   @if (logo is not null)
   {
-  <img src="@logo.Path" alt="" width="48" height="48" loading="lazy" class="@(logo.Plate is null ? null : "logo-on-" + logo.Plate)" />
+  <img src="@Assets.Url(logo.Path)" alt="" width="48" height="48" loading="lazy" class="@(logo.Plate is null ? null : "logo-on-" + logo.Plate)" />
   }
   else
   {

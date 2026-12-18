@@ -70,7 +70,7 @@ function start() {
 const saved = (worker) => [...(worker.stores.get('cp-pages-v1')?.entries.keys() ?? [])].map((url) => url.slice(ORIGIN.length));
 
 test('every style of the layout, every script and every font is saved at once', () => {
-  const styles = [...layout.matchAll(/rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  const styles = [...layout.matchAll(/rel="stylesheet" href="@Assets\.Url\("([^"]+)"\)"/g)].map((m) => m[1]);
   const scripts = readdirSync(new URL('../js/', import.meta.url)).map((f) => `/js/${f}`);
   const fonts = readdirSync(new URL('../assets/fonts/', import.meta.url)).filter((f) => f.endsWith('.woff2')).map((f) => `/assets/fonts/${f}`);
   assert.ok(styles.length > 0 && fonts.length > 0);
@@ -182,6 +182,18 @@ test('files come from the network, and from the copy without it', async () => {
   worker.site.down = true;
   assert.equal(await (await worker.ask('/css/base.css')).text(), 'two');
   await assert.rejects(worker.ask('/css/unknown.css'));
+});
+
+test('a file of a version is kept at its plain address, and opens without a connection in any version', async () => {
+  const worker = start();
+  worker.site.answer = () => new Response('new');
+  assert.equal(await (await worker.ask('/v/abc123/css/base.css')).text(), 'new');
+  assert.deepEqual(worker.site.asked, ['/v/abc123/css/base.css']);
+  const kept = [...worker.stores.get('cp-static-v1').entries.keys()].map((url) => url.slice(ORIGIN.length));
+  assert.deepEqual(kept, ['/css/base.css']);
+  worker.site.down = true;
+  assert.equal(await (await worker.ask('/v/old999/css/base.css')).text(), 'new');
+  assert.equal(await (await worker.ask('/css/base.css')).text(), 'new');
 });
 
 test('a film image is asked once, and a missing one is not kept', async () => {

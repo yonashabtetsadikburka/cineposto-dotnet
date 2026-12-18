@@ -202,6 +202,13 @@ is deployed to Azure. You need Docker with the Compose plugin
    and `/health` are not counted. Bodies are at most 16 KB.
    `CINEPOSTO_PAGE_REQUESTS_PER_MINUTE` changes the limits.
 
+   Answers are compressed (Brotli or gzip), except images. The pages ask for
+   styles, scripts and images at `/v/<version>/...` (`StaticAssets.cs`), where
+   the version is a hash of the files of `web/`: those answers may be kept for a
+   year, by browsers and by Cloudflare, and a release that changes any file gets
+   new addresses. At their plain address the files are checked on every load.
+   The service worker keeps its offline copy under the plain address.
+
    The position of each cinema is stored in the catalog, and the searches use
    only that. No geocoding service is called. If a new cinema ever needs one,
    use a script that runs once, under the
