@@ -1799,14 +1799,6 @@ span.film-ticket { cursor: default; }
 .info-page ul { margin: 0 0 12px; padding-left: 1.2em; }
 .info-lead { color: var(--muted); font-size: 19px !important; }
 
-.info-draft {
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surf2);
-  font-size: 15px !important;
-}
-
 .info-table-wrap { overflow-x: auto; margin: 0 0 12px; }
 .info-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .info-table th,
