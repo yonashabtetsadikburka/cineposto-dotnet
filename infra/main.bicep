@@ -159,7 +159,7 @@ resource adminManagesVault 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
-resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = if (withApps) {
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = if (withApps) {
   name: '${name}-env'
   location: location
   identity: {
@@ -176,6 +176,9 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = if (withAp
         sharedKey: logs.listKeys().primarySharedKey
       }
     }
+    // Not Express: Express has no Azure Files, no jobs, no custom domains and no Key Vault references, and a new
+    // environment without a mode may be made Express.
+    environmentMode: 'WorkloadProfiles'
     workloadProfiles: [
       {
         name: 'Consumption'
@@ -186,7 +189,7 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = if (withAp
 }
 
 // The Api only reads the share; the Scraper writes it.
-resource shareToRead 'Microsoft.App/managedEnvironments/storages@2025-01-01' = if (withApps) {
+resource shareToRead 'Microsoft.App/managedEnvironments/storages@2026-07-01' = if (withApps) {
   parent: environment
   name: 'share-read'
   properties: {
@@ -199,7 +202,7 @@ resource shareToRead 'Microsoft.App/managedEnvironments/storages@2025-01-01' = i
   }
 }
 
-resource shareToWrite 'Microsoft.App/managedEnvironments/storages@2025-01-01' = if (withApps) {
+resource shareToWrite 'Microsoft.App/managedEnvironments/storages@2026-07-01' = if (withApps) {
   parent: environment
   name: 'share-write'
   properties: {
@@ -213,7 +216,7 @@ resource shareToWrite 'Microsoft.App/managedEnvironments/storages@2025-01-01' = 
 }
 
 // The Origin Certificate of Cloudflare, read from the vault by the identity.
-resource certificate 'Microsoft.App/managedEnvironments/certificates@2025-01-01' = if (withDomain) {
+resource certificate 'Microsoft.App/managedEnvironments/certificates@2026-07-01' = if (withDomain) {
   parent: environment
   name: certificateName
   location: location
@@ -252,7 +255,7 @@ var localDatabase = '/tmp/cineposto.db'
 var sharedDatabase = '/share/cineposto.db'
 var shareMountOptions = 'uid=${appUser},gid=${appUser},dir_mode=0750,file_mode=0640'
 
-resource api 'Microsoft.App/containerApps@2025-01-01' = if (withApps) {
+resource api 'Microsoft.App/containerApps@2026-07-01' = if (withApps) {
   name: apiName
   location: location
   identity: {
@@ -332,7 +335,7 @@ resource api 'Microsoft.App/containerApps@2025-01-01' = if (withApps) {
   ]
 }
 
-resource web 'Microsoft.App/containerApps@2025-01-01' = if (withApps) {
+resource web 'Microsoft.App/containerApps@2026-07-01' = if (withApps) {
   name: '${name}-web'
   location: location
   properties: {
@@ -410,7 +413,7 @@ resource web 'Microsoft.App/containerApps@2025-01-01' = if (withApps) {
   ]
 }
 
-resource scraper 'Microsoft.App/jobs@2025-01-01' = if (withApps) {
+resource scraper 'Microsoft.App/jobs@2026-07-01' = if (withApps) {
   name: '${name}-scraper'
   location: location
   identity: {
