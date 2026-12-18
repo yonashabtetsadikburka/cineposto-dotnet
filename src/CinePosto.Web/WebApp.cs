@@ -5,6 +5,7 @@ using CinePosto.Web.Texts;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.WebEncoders;
 
@@ -58,6 +59,15 @@ public static class WebApp
         builder.Services.AddSingleton(web);
         builder.Services.AddSingleton(Translations.Load(webRootPath));
         builder.Services.AddMemoryCache();
+        // Pages, styles, scripts and data are compressed; images already are. Also over HTTPS: the pages carry no secret
+        // (no token, no cookie value) that an attacker could guess from the size of a compressed answer.
+        builder.Services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<BrotliCompressionProvider>();
+            options.Providers.Add<GzipCompressionProvider>();
+            options.MimeTypes = [.. ResponseCompressionDefaults.MimeTypes, "image/svg+xml", "application/manifest+json", "text/calendar"];
+        });
         // The Api is an internal service: its requests never go through a proxy. Without this, the first request of the
         // app waits for the proxy of the system to be detected, which on Windows can take as long as the timeout.
         static HttpMessageHandler Direct() => new SocketsHttpHandler { UseProxy = false };
@@ -85,6 +95,7 @@ public static class WebApp
         WebApplication app = builder.Build();
 
         UseForwardedHeaders(app, web);
+        app.UseResponseCompression();
         app.UseExceptionHandler("/errore/500");
         app.UseStatusCodePagesWithReExecute("/errore/{0}");
         string contentSecurityPolicy = SecurityHeaders.ContentSecurityPolicy(web.MapTileUrl);
