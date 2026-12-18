@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted · 2026-11-25
+Accepted · 2026-11-25. The production database is decided in ADR 0005.
 
 ## Context
 
@@ -18,7 +18,7 @@ Nothing should be deployed to Azure before the whole system has been run and tes
 - Configuration comes from environment variables. The admin token has no default value: the Api refuses to start without a usable one. No secret is stored in the images or in the repository.
 - `scripts/smoke.sh` and `scripts/smoke.ps1` run the whole setup and check it. CI runs the smoke test on every pull request.
 
-This decision is about local runs. **The production database is not decided here.**
+This decision is about local runs. **The production database is not decided here** (see ADR 0005).
 
 ## Alternatives considered
 
