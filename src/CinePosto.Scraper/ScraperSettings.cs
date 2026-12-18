@@ -25,6 +25,12 @@ internal sealed record ScraperSettings
 
     public required string DatabasePath { get; init; }
 
+    /// <summary>
+    /// <c>CINEPOSTO_DB_SHARE_PATH</c>: the database file on a file share (ADR 0005), or <see langword="null"/>. When set,
+    /// the file is copied to <see cref="DatabasePath"/> before the run, replacing it, and put back after.
+    /// </summary>
+    public string? DatabaseSharePath { get; init; }
+
     /// <summary>Slugs of the cinemas of the run, or <see langword="null"/> for all of them (fixtures mode only).</summary>
     public IReadOnlySet<string>? Cinemas { get; init; }
 
@@ -140,12 +146,22 @@ internal sealed record ScraperSettings
         }
 
         string? databasePath = getVariable("CINEPOSTO_DB_PATH");
+        databasePath = string.IsNullOrWhiteSpace(databasePath) ? "cineposto.db" : databasePath;
+        string? sharePath = getVariable("CINEPOSTO_DB_SHARE_PATH");
+        sharePath = string.IsNullOrWhiteSpace(sharePath) ? null : sharePath.Trim();
+        if (sharePath is not null && string.Equals(Path.GetFullPath(sharePath), Path.GetFullPath(databasePath), StringComparison.OrdinalIgnoreCase))
+        {
+            error = "CINEPOSTO_DB_SHARE_PATH must be another file than CINEPOSTO_DB_PATH: SQLite must not be opened on the share.";
+            return false;
+        }
+
         string? userAgent = getVariable("SCRAPER_USER_AGENT");
 
         settings = new ScraperSettings
         {
             Mode = mode,
-            DatabasePath = string.IsNullOrWhiteSpace(databasePath) ? "cineposto.db" : databasePath,
+            DatabasePath = databasePath,
+            DatabaseSharePath = sharePath,
             Cinemas = cinemas,
             ClariciFixturesDirectory = clariciFixturesDirectory,
             UciFixturesDirectory = uciFixturesDirectory,

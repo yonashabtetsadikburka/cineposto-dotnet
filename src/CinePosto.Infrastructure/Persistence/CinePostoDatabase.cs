@@ -22,6 +22,23 @@ public static class CinePostoDatabase
         }.ToString();
     }
 
+    /// <summary>
+    /// Builds a read-only SQLite connection string, for the copy of the database that the Api reads (ADR 0005). The file
+    /// must exist and be in rollback journal mode.
+    /// </summary>
+    public static string BuildReadOnlyConnectionString(string databasePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+
+        return new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadOnly,
+            DefaultTimeout = BusyTimeoutSeconds,
+            ForeignKeys = true,
+        }.ToString();
+    }
+
     /// <summary>Creates context options for the given database file path.</summary>
     public static DbContextOptions<CinePostoDbContext> CreateOptions(string databasePath)
     {

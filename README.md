@@ -393,7 +393,13 @@ This section describes the plan. None of it is implemented yet.
   Files share, but nobody opens it there: the Scraper copies it to its own
   disk, updates it and puts it back whole; the Api reads a local copy and
   takes the newer file every few minutes. No managed database and no new
-  migrations.
+  migrations. `CINEPOSTO_DB_SHARE_PATH` is the file on the share, in both the
+  Scraper and the Api; `CINEPOSTO_DB_PATH` is then the local copy, on the disk
+  of the container. `CINEPOSTO_DB_SHARE_CHECK_SECONDS` (default 300) sets how
+  often the Api looks for a newer file. If the share cannot be read, the
+  Scraper stops with exit code 3 instead of starting from an empty database,
+  and the Api keeps serving the copy it has. Without `CINEPOSTO_DB_SHARE_PATH`
+  both open `CINEPOSTO_DB_PATH` directly, as in Docker Compose.
 - **Scraper.** It becomes a scheduled job (at least every 24 hours) in `live`
   mode, not a command run by hand. The fixtures mount is not used.
 - **Images.** CI builds them without pushing. In Azure they are pushed to a

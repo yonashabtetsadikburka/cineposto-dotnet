@@ -16,6 +16,25 @@ public static class ServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
 
         services.AddDbContext<CinePostoDbContext>(options => options.UseSqlite(CinePostoDatabase.BuildConnectionString(databasePath)));
+        return services.AddStores();
+    }
+
+    /// <summary>
+    /// Registers the stores over the local copy of a shared database (ADR 0005). Each context opens the copy in use when it
+    /// is created, so a request started before a refresh ends on the copy it began with.
+    /// </summary>
+    public static IServiceCollection AddCinePostoPersistence(this IServiceCollection services, DatabaseCopy copy)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(copy);
+
+        services.AddSingleton(copy);
+        services.AddDbContext<CinePostoDbContext>((provider, options) => options.UseSqlite(provider.GetRequiredService<DatabaseCopy>().ConnectionString));
+        return services.AddStores();
+    }
+
+    private static IServiceCollection AddStores(this IServiceCollection services)
+    {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<SqliteShowtimeStore>();
         services.AddScoped<IShowtimeReader>(provider => provider.GetRequiredService<SqliteShowtimeStore>());
