@@ -409,8 +409,11 @@ This section describes the plan. None of it is implemented yet.
   both open `CINEPOSTO_DB_PATH` directly, as in Docker Compose.
 - **Scraper.** It becomes a scheduled job (at least every 24 hours) in `live`
   mode, not a command run by hand. The fixtures mount is not used.
-- **Images.** CI builds them without pushing. In Azure they are pushed to a
-  registry from the pipeline.
+- **Images.** On pull requests CI builds them without pushing. On `main`,
+  once the tests and the smoke test pass, the job `publish-images` pushes them
+  to `ghcr.io/yonashabtetsadikburka/cineposto-{api,web,scraper}`, tagged with
+  the commit and `main`. The packages must be public, so that Azure pulls them
+  without a password.
 - **Two apps.** The web app is the only public one. The API is reached by the
   web app over the internal network, and its admin endpoint is never public.
   See ADR 0004.

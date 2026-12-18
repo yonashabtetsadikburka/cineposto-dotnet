@@ -76,3 +76,47 @@ jobs:
       # The script prints the logs of the failing service itself, then removes its containers and volume.
       - name: Smoke test
         run: bash scripts/smoke.sh
+
+  # After the tests and the smoke test pass on main, the three images go to the GitHub Container Registry, where
+  # Azure takes them (infra/README.md). Tags: the commit, and main. Never for pull requests, whose code is not
+  # reviewed yet and may come from a fork. Only plain docker is used, with the token of this run.
+  publish-images:
+    name: Publish the images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - build-and-test
+      - docker-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Log in to the GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      # The source label links each package to this repository. The names are in lower case, as the registry wants.
+      - name: Build and push the images
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for project in Api Web Scraper; do
+            image="ghcr.io/$owner/cineposto-${project,,}"
+            docker build \
+              --file "src/CinePosto.$project/Dockerfile" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$image:$GITHUB_SHA" \
+              --tag "$image:main" \
+              .
+            docker push --all-tags "$image"
+          done
+
+      - name: Log out of the registry
+        if: always()
+        run: docker logout ghcr.io
