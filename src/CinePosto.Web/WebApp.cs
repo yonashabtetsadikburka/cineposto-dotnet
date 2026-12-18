@@ -151,5 +151,41 @@ public static class WebApp
         }
 
         app.UseForwardedHeaders(options);
+        if (web.CdnNetworks is { Count: > 0 } cdn)
+        {
+            app.Use((context, next) =>
+            {
+                VisitorBehindCdn(context, cdn);
+                return next(context);
+            });
+        }
+    }
+
+    // The proxy gave the address that reached it. When that is a node of the content delivery network, the visitor is
+    // the address before it, which the network added; X-Forwarded-For keeps only the entries the proxy did not use.
+    // Anyone who reaches the proxy without the network is the last address himself, so he cannot pass for another.
+    internal static void VisitorBehindCdn(HttpContext context, IReadOnlyList<System.Net.IPNetwork> cdn)
+    {
+        System.Net.IPAddress? node = context.Connection.RemoteIpAddress;
+        if (node is null)
+        {
+            return;
+        }
+
+        System.Net.IPAddress plain = node.IsIPv4MappedToIPv6 ? node.MapToIPv4() : node;
+        if (!cdn.Any(network => network.Contains(plain)))
+        {
+            return;
+        }
+
+        string? last = string.Join(',', context.Request.Headers["X-Forwarded-For"].ToArray())
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .LastOrDefault();
+        if (last is not null
+            && (System.Net.IPAddress.TryParse(last, out System.Net.IPAddress? visitor)
+                || (System.Net.IPEndPoint.TryParse(last, out System.Net.IPEndPoint? endPoint) && (visitor = endPoint.Address) is not null)))
+        {
+            context.Connection.RemoteIpAddress = visitor;
+        }
     }
 }

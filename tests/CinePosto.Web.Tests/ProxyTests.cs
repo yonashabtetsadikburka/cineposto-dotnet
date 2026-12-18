@@ -11,13 +11,17 @@ public sealed class ProxyTests
 {
     private const string Reminder = "/promemoria/ics?film=nebbia-sul-lago&spettacolo=uci-perugia/2026-09-22/21:00&avviso=60";
 
-    private static Task<TestSite> StartAsync(string? proxies, string? publicUrl = null) =>
+    private static Task<TestSite> StartAsync(string? proxies, string? publicUrl = null, string? cdn = null) =>
         TestSite.StartAsync(settings: new Dictionary<string, string?>
         {
             [WebSettings.PageRequestsPerMinuteKey] = "10",
             [WebSettings.TrustedProxiesKey] = proxies,
             [WebSettings.PublicBaseUrlKey] = publicUrl,
+            [WebSettings.CdnNetworksKey] = cdn,
         });
+
+    // The nodes of the content delivery network in these tests: a documentation range.
+    private const string Cdn = "203.0.113.0/24, 2001:db8:cd::/48";
 
     [Theory]
     [InlineData(null, false, 0)]
@@ -59,6 +63,74 @@ public sealed class ProxyTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, await GetAsync(site, "/privacy-e-cookie", "203.0.113.1"));
         Assert.Equal(HttpStatusCode.OK, await GetAsync(site, "/privacy-e-cookie", "203.0.113.2"));
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData("203.0.113.0/24", 1)]
+    [InlineData("203.0.113.0/24, 2001:db8:cd::/48 ,198.51.100.9", 3)]
+    public void TheNetworksOfACdn_AreOptional(string? value, int networks)
+    {
+        WebSettings? settings = WebSettings.Read(Configuration("any", value), out string? error);
+
+        Assert.Null(error);
+        Assert.Equal(networks, settings!.CdnNetworks?.Count ?? 0);
+    }
+
+    [Theory]
+    [InlineData("any", "cloudflare")]
+    [InlineData("any", ",")]
+    [InlineData("any", "203.0.113.0/40")]
+    [InlineData(null, "203.0.113.0/24")]
+    public void TheNetworksOfACdn_MustBeNetworks_AndNeedATrustedProxy(string? proxies, string value)
+    {
+        Assert.Null(WebSettings.Read(Configuration(proxies, value), out string? error));
+        Assert.Contains(WebSettings.CdnNetworksKey, error);
+    }
+
+    [Fact]
+    public async Task BehindACdn_EachVisitorHasItsOwnLimit_WhicheverNodeTheyCameThrough()
+    {
+        await using TestSite site = await StartAsync("127.0.0.1", cdn: Cdn);
+
+        for (int i = 0; i < 10; i++)
+        {
+            // What the visitor wrote, then the visitor as the network saw them, then the node as the proxy saw it.
+            Assert.Equal(HttpStatusCode.OK, await GetAsync(site, "/privacy-e-cookie", $"10.9.9.9, 198.51.100.7, 203.0.113.{i}"));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await GetAsync(site, "/privacy-e-cookie", "198.51.100.7, 203.0.113.200"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await GetAsync(site, "/privacy-e-cookie", "198.51.100.7, 2001:db8:cd::1"));
+        Assert.Equal(HttpStatusCode.OK, await GetAsync(site, "/privacy-e-cookie", "198.51.100.8, 203.0.113.1"));
+    }
+
+    [Fact]
+    public async Task WithoutTheCdn_TheAddressWrittenByTheVisitorIsIgnored()
+    {
+        await using TestSite site = await StartAsync("127.0.0.1", cdn: Cdn);
+
+        for (int i = 0; i < 10; i++)
+        {
+            // Not a node of the network: the address before it is the visitor's own writing.
+            Assert.Equal(HttpStatusCode.OK, await GetAsync(site, "/privacy-e-cookie", $"198.51.100.{i}, 192.0.2.50"));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await GetAsync(site, "/privacy-e-cookie", "198.51.100.99, 192.0.2.50"));
+    }
+
+    [Theory]
+    [InlineData("203.0.113.5")]
+    [InlineData("not-an-address, 203.0.113.5")]
+    public async Task ANodeOfTheCdn_WithoutAVisitorBeforeIt_CountsAsItself(string forwardedFor)
+    {
+        await using TestSite site = await StartAsync("127.0.0.1", cdn: Cdn);
+
+        for (int i = 0; i < 10; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, await GetAsync(site, "/privacy-e-cookie", forwardedFor));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await GetAsync(site, "/privacy-e-cookie", "203.0.113.5"));
     }
 
     [Fact]
@@ -131,9 +203,10 @@ public sealed class ProxyTests
         return (await site.Client.SendAsync(request)).StatusCode;
     }
 
-    private static IConfiguration Configuration(string? proxies) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    private static IConfiguration Configuration(string? proxies, string? cdn = null) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         [WebSettings.ApiBaseUrlKey] = "http://api:8080",
         [WebSettings.TrustedProxiesKey] = proxies,
+        [WebSettings.CdnNetworksKey] = cdn,
     }).Build();
 }
