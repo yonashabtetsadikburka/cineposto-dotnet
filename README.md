@@ -435,8 +435,10 @@ This section describes the plan. None of it is implemented yet.
 - **Network.** The platform terminates HTTPS and uses `/health` of each app as
   the health probe. `WEB_PORT` and `API_ADMIN_PORT` only change the ports
   published on your machine.
-- **Infrastructure.** Everything is described in Bicep under `infra/`, which
-  is still empty.
+- **Infrastructure.** Everything is described in Bicep under `infra/`:
+  Azure Container Apps, the share of the database, Key Vault and the
+  certificate of Cloudflare. [`infra/README.md`](infra/README.md) has the
+  steps of a deployment.
 
 ## Roadmap
 

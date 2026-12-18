@@ -438,3 +438,8 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Certificates and keys (the Origin Certificate of Cloudflare goes to Key Vault, never here)
+*.pem
+*.key
+*.pfx
