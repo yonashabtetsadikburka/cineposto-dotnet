@@ -57,7 +57,10 @@ internal static class PublicAddress
     /// </summary>
     public static async ValueTask<Stream> ConnectAsync(DnsEndPoint host, Func<IPAddress, bool> isAllowed, CancellationToken cancellationToken)
     {
-        IPAddress[] allowed = [.. (await Dns.GetHostAddressesAsync(host.Host, cancellationToken).ConfigureAwait(false)).Where(isAllowed)];
+        IPAddress[] addresses = IsLocalhost(host.Host)
+            ? [IPAddress.Loopback, IPAddress.IPv6Loopback]
+            : await Dns.GetHostAddressesAsync(host.Host, cancellationToken).ConfigureAwait(false);
+        IPAddress[] allowed = [.. addresses.Where(isAllowed)];
         if (allowed.Length == 0)
         {
             throw new AddressNotAllowedException($"{host.Host} has no public address.");
@@ -82,6 +85,17 @@ internal static class PublicAddress
                 throw;
             }
         }
+    }
+
+    /// <summary>
+    /// True for <c>localhost</c> and the names under it: they always mean this machine (RFC 6761), so they are never
+    /// looked up. A lookup could fail for a moment and be tried again, or be answered by a resolver with another address.
+    /// </summary>
+    private static bool IsLocalhost(string host)
+    {
+        string name = host.TrimEnd('.');
+        return name.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
     }
 }
 
