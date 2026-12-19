@@ -112,6 +112,19 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Fact]
+    public async Task OnlyTheImagesOfTheFirstSlide_ComeFirst()
+    {
+        (_, string body, _) = await Site.GetAsync("/");
+
+        MatchCollection first = Regex.Matches(body, "<img[^>]*fetchpriority=\"high\"[^>]*>");
+        int secondSlide = body.IndexOf("data-slide-index=\"1\"", StringComparison.Ordinal);
+
+        Assert.NotEmpty(first);
+        Assert.All(first, image => Assert.Contains("loading=\"eager\"", image.Value, StringComparison.Ordinal));
+        Assert.True(secondSlide < 0 || first[^1].Index < secondSlide);
+    }
+
+    [Fact]
     public async Task ThePrivacyPage_ListsEveryCookieOfTheSite_AndTheMap()
     {
         (_, string body, _) = await Site.GetAsync("/privacy-e-cookie");

@@ -42,12 +42,12 @@
       <div class="hero-media">
         @if (film.Backdrop is not null)
         {
-        <img class="hero-art" src="@film.Backdrop" alt="" loading="@(i == 0 ? "eager" : "lazy")" />
+        <img class="hero-art" src="@film.Backdrop" alt="" loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" />
         }
         else
         {
-        <img class="hero-art is-blurred" src="@film.Poster" alt="" loading="@(i == 0 ? "eager" : "lazy")" />
-        <img class="hero-poster" src="@film.Poster" alt="" loading="@(i == 0 ? "eager" : "lazy")" />
+        <img class="hero-art is-blurred" src="@film.Poster" alt="" loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" />
+        <img class="hero-poster" src="@film.Poster" alt="" loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" />
         }
       </div>
       }

@@ -49,6 +49,26 @@ public sealed partial class StaticAssetsTests(SiteFixture fixture) : IClassFixtu
     }
 
     [Fact]
+    public async Task ThePreloadedFonts_AreTheFilesTheStylesheetAsksFor()
+    {
+        string prefix = await PrefixAsync();
+        (_, string home, _) = await Site.GetAsync("/");
+        (_, string fonts, _) = await Site.GetAsync(prefix + "/css/fonts.css");
+
+        string[] preloaded = [.. PreloadedFont().Matches(home).Select(m => m.Groups[1].Value)];
+
+        Assert.Equal(2, preloaded.Length);
+        foreach (string url in preloaded)
+        {
+            // fonts.css sits in {prefix}/css/ and names the fonts as ../assets/fonts/…: the same address, so one download.
+            Assert.StartsWith(prefix + "/assets/fonts/", url, StringComparison.Ordinal);
+            Assert.Contains($"url('../assets/fonts/{Path.GetFileName(url)}')", fonts, StringComparison.Ordinal);
+            (HttpStatusCode status, _, _) = await Site.GetAsync(url);
+            Assert.Equal(HttpStatusCode.OK, status);
+        }
+    }
+
+    [Fact]
     public async Task AFileOfAnotherVersion_IsTheCurrentFile_ButNotKept()
     {
         (HttpStatusCode status, string body, HttpResponseMessage response) = await Site.GetAsync("/v/000000000000/css/base.css");
@@ -110,4 +130,7 @@ public sealed partial class StaticAssetsTests(SiteFixture fixture) : IClassFixtu
 
     [GeneratedRegex("href=\"(/v/[0-9a-f]+)/css/base\\.css\"")]
     private static partial Regex Prefix();
+
+    [GeneratedRegex("<link rel=\"preload\" href=\"([^\"]+)\" as=\"font\" type=\"font/woff2\" crossorigin")]
+    private static partial Regex PreloadedFont();
 }
