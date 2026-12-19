@@ -20,14 +20,12 @@ public sealed class LiveHandlerTests
         server.Start();
         string root = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}";
 
+        // Each connection is served on its own, and one that closes without a request is left alone: the pool of the
+        // client may open a connection it never uses, and a server that took exactly three connections in a row then
+        // stopped, so the next request waited until the timeout of the client.
         List<(string Method, string? Cookie)> received = [];
-        Task serving = Task.Run(async () =>
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                received.Add(await AnswerJsonAsync(server, """{"result": []}""", setCookie: i == 0 ? "guest=abc123; Path=/; HttpOnly" : null));
-            }
-        });
+        using CancellationTokenSource stop = new();
+        Task serving = ServeJsonAsync(server, """{"result": []}""", "guest=abc123; Path=/; HttpOnly", received, stop.Token);
 
         TheSpaceOptions options = TheSpaceOptions.Corciano with
         {
@@ -38,6 +36,7 @@ public sealed class LiveHandlerTests
         DateOnly day = new(2026, 9, 22);
 
         ScrapeResult result = await new TheSpaceConnector(client, options).ScrapeAsync(day, [day, day.AddDays(1)], CancellationToken.None);
+        await stop.CancelAsync();
         await serving.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Empty(result.Errors);
@@ -49,12 +48,13 @@ public sealed class LiveHandlerTests
     [Theory]
     [InlineData("127.0.0.1")]
     [InlineData("localhost")]
+    [InlineData("site.localhost")]
     public async Task LiveHandler_DoesNotContactThisMachine_AndDoesNotTryAgain(string host)
     {
         using TcpListener server = new(IPAddress.Loopback, 0);
         server.Start();
-        // The clock records the wait before a retry and ends it at once. No timeout of the client: on a busy machine
-        // finding "localhost" alone can take more than a second.
+        // The clock records the wait before a retry and ends it at once. The names under localhost are never looked up
+        // (PublicAddress), so no failing lookup can be tried again.
         RecordingClock clock = new();
         RetryHandler retries = new(ScraperApp.CreateLiveHandler(), TimeSpan.FromSeconds(10), clock, []);
         using HttpClient client = new(retries) { Timeout = Timeout.InfiniteTimeSpan };
@@ -93,14 +93,16 @@ public sealed class LiveHandlerTests
         using TcpListener site = new(IPAddress.Loopback, 0);
         site.Start();
         Task<TcpClient> serving = AnswerAsync(site, "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nhalf");
-        RetryHandler retries = new(ScraperApp.CreateLiveHandler(IPAddress.IsLoopback), TimeSpan.FromMilliseconds(500), TimeProvider.System, []);
+        // The timeout of the attempt starts before the connection. On a busy runner the connection and the head took more
+        // than half a second: the attempt ended before the body and was tried again. Three seconds leave the body to end it.
+        RetryHandler retries = new(ScraperApp.CreateLiveHandler(IPAddress.IsLoopback), TimeSpan.FromSeconds(3), TimeProvider.System, []);
         using HttpClient client = new(retries) { Timeout = Timeout.InfiniteTimeSpan };
 
         Exception? error = await Record.ExceptionAsync(async () =>
         {
             using HttpResponseMessage response = await client.GetAsync($"http://127.0.0.1:{((IPEndPoint)site.LocalEndpoint).Port}/", completion);
             await response.Content.ReadAsStringAsync();
-        }).WaitAsync(TimeSpan.FromSeconds(10));
+        }).WaitAsync(TimeSpan.FromSeconds(30));
         using TcpClient open = await serving;
 
         Assert.IsType<HttpRequestException>(error);
@@ -117,10 +119,41 @@ public sealed class LiveHandlerTests
         return connection;
     }
 
-    // Answers one request on one connection and closes it: returns the method and the Cookie header of the request.
-    private static async Task<(string Method, string? Cookie)> AnswerJsonAsync(TcpListener server, string json, string? setCookie)
+    // Answers every connection until stopped, each with the JSON and Connection: close, the first answer also with the
+    // cookie. Adds the method and the Cookie header of each request to received, in the order they came.
+    private static async Task ServeJsonAsync(
+        TcpListener server, string json, string setCookie, List<(string Method, string? Cookie)> received, CancellationToken stop)
     {
-        using TcpClient connection = await server.AcceptTcpClientAsync();
+        List<Task> connections = [];
+        try
+        {
+            while (true)
+            {
+                TcpClient connection = await server.AcceptTcpClientAsync(stop);
+                connections.Add(Task.Run(async () =>
+                {
+                    using (connection)
+                    {
+                        try
+                        {
+                            await AnswerJsonAsync(connection, json, setCookie, received);
+                        }
+                        catch (IOException)
+                        {
+                            // A connection closed without a request.
+                        }
+                    }
+                }, CancellationToken.None));
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            await Task.WhenAll(connections);
+        }
+    }
+
+    private static async Task AnswerJsonAsync(TcpClient connection, string json, string setCookie, List<(string Method, string? Cookie)> received)
+    {
         NetworkStream stream = connection.GetStream();
         List<byte> read = [];
         byte[] buffer = new byte[4096];
@@ -154,14 +187,20 @@ public sealed class LiveHandlerTests
             read.AddRange(buffer.AsSpan(0, count));
         }
 
+        bool first;
+        lock (received)
+        {
+            first = received.Count == 0;
+            received.Add((head[0].Split(' ')[0], Header("Cookie")));
+        }
+
         byte[] content = System.Text.Encoding.UTF8.GetBytes(json);
         string answer = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
             + $"Content-Length: {content.Length}\r\nConnection: close\r\n"
-            + (setCookie is null ? string.Empty : $"Set-Cookie: {setCookie}\r\n")
+            + (first ? $"Set-Cookie: {setCookie}\r\n" : string.Empty)
             + "\r\n";
         await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(answer));
         await stream.WriteAsync(content);
-        return (head[0].Split(' ')[0], Header("Cookie"));
     }
 
     private static int HeadEnd(List<byte> read)
