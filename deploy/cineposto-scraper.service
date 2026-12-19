@@ -1,0 +1,14 @@
+# Collects the showtimes, then copies the database. Started by cineposto-scraper.timer; goes in /etc/systemd/system.
+# The copy runs only when the Scraper succeeds. Logs: journalctl -u cineposto-scraper.
+[Unit]
+Description=CinePosto: collect the showtimes and copy the database
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/cineposto
+ExecStart=/usr/bin/docker compose --profile jobs run --rm scraper
+ExecStartPost=/usr/bin/docker compose --profile jobs run --rm backup
+TimeoutStartSec=1h
