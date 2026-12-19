@@ -1798,6 +1798,7 @@ span.film-ticket { cursor: default; }
 .info-page p { margin: 0 0 12px; }
 .info-page ul { margin: 0 0 12px; padding-left: 1.2em; }
 .info-lead { color: var(--muted); font-size: 19px !important; }
+.info-page .info-updated { margin-top: 32px; color: var(--muted); font-size: 15px; }
 
 .info-table-wrap { overflow-x: auto; margin: 0 0 12px; }
 .info-table { width: 100%; border-collapse: collapse; font-size: 15px; }
