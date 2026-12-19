@@ -3,6 +3,7 @@
 ## Status
 
 Accepted · 2026-12-19. Replaces the Azure hosting of 2026-12-18 and the Azure Files part of ADR 0005.
+Corrected the same day: the server serves its sites with Apache, not with a Cloudflare Tunnel.
 
 ## Context
 
@@ -30,7 +31,7 @@ Keeping one copy of each app running removes the cold starts. At the Consumption
 The owner already runs an Oracle Cloud server, on the Always Free offer:
 
 - VM.Standard.A1.Flex: 2 Arm (Ampere) cores, 12 GB of memory, Ubuntu.
-- It hosts three small sites of the owner, all under the same domain, reached through a Cloudflare Tunnel.
+- It hosts three small sites of the owner, all under the same domain, served by Apache on ports 80 and 443.
 - Measured on 2026-12-19: load average 0.00, about 10 GB of memory available, 77 GB of disk free. Docker is
   installed.
 
@@ -40,8 +41,9 @@ The owner already runs an Oracle Cloud server, on the Always Free offer:
   the images that CI publishes to the GitHub Container Registry, tagged with the commit.
 - **The images are built for `linux/arm64` and `linux/amd64`**, under one tag, so the same tag runs on the server and
   on a developer machine.
-- **Cloudflare stays in front.** The web app is published only on `127.0.0.1` of the server and reached through the
-  Cloudflare Tunnel that is already there: no port is opened. The Api and the Scraper publish no port.
+- **Cloudflare stays in front.** The web app is published only on `127.0.0.1` of the server. The Apache of the
+  server forwards to it, for the networks of Cloudflare only, over a Cloudflare Origin Certificate; the DNS record is
+  proxied. The Api and the Scraper publish no port.
 - **CinePosto stays apart from the other sites on the server**: its own Compose project and Docker network, and the
   same limits as the local setup (read-only file system, no capabilities, no new privileges, a user that is not
   root), plus a memory limit for each container.
@@ -78,7 +80,8 @@ Positive:
 
 Negative:
 
-- The owner maintains the server: system updates, Docker, the tunnel, the backups.
+- The owner maintains the server: system updates, Docker, Apache, the backups. The networks of Cloudflare are
+  written in the Apache site and in the Compose file, and must follow cloudflare.com/ips.
 - CinePosto shares the machine with three other sites. A compromise of one of them could reach the others; the
   container limits reduce this but do not remove it.
 - One machine, no second copy: if the server stops, the site stops. Oracle may also reclaim an Always Free server
