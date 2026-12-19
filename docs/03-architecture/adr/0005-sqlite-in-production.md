@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted · 2026-12-18. Decides the production database that ADR 0003 left open.
+Accepted · 2026-12-18. Decides the production database that ADR 0003 left open. Since 2026-12-19 the site runs
+on one server (ADR 0006): the database stays SQLite, but the copy through Azure Files is not used.
 
 ## Context
 
