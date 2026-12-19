@@ -54,7 +54,10 @@ The owner already runs an Oracle Cloud server, on the Always Free offer:
   database is kept for 7 days.
 - **The secrets** (the admin token and the TMDB token) live in an environment file on the server, readable by the
   owner only, never in the repository.
-- **Deploys are manual**: the owner pulls the images of a commit on the server. CI gets no access to the server.
+- **Deploys follow `main`**: a systemd timer on the server pulls the images tagged `main` every 5 minutes and restarts
+  the containers only when they changed. CI publishes `main` only when all its checks pass, and gets no access to the
+  server: the server pulls. A commit in place of `main` pins a version. (Until 2026-12-19 the owner pulled each commit
+  by hand.)
 - **Azure is switched off**: once the site has run on the server for a few days, the resource group is deleted.
 - **The Bicep files are removed from the repository.** The last version is in commit `3df1783` (#119); it can be
   brought back with `git checkout 3df1783 -- infra`.

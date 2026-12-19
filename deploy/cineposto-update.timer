@@ -1,0 +1,9 @@
+# Starts cineposto-update.service every 5 minutes, so a merge on main reaches the site once its CI is green.
+[Unit]
+Description=CinePosto: look for new images every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target

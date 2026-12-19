@@ -23,7 +23,7 @@ services:
   # No published port: only the web app reaches it, on the network of the project.
   api:
     <<: *hardening
-    image: ghcr.io/yonashabtetsadikburka/cineposto-api:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    image: ghcr.io/yonashabtetsadikburka/cineposto-api:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (main or a commit)}
     environment:
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
       CINEPOSTO_DB_PATH: /data/cineposto.db
@@ -46,7 +46,7 @@ services:
   # 2026-12-19), the visitor is the address before it, which Cloudflare added.
   web:
     <<: *hardening
-    image: ghcr.io/yonashabtetsadikburka/cineposto-web:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    image: ghcr.io/yonashabtetsadikburka/cineposto-web:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (main or a commit)}
     ports:
       - "127.0.0.1:${CINEPOSTO_WEB_PORT:-8090}:8080"
     environment:
@@ -73,7 +73,7 @@ services:
   scraper:
     <<: *hardening
     profiles: ["jobs"]
-    image: ghcr.io/yonashabtetsadikburka/cineposto-scraper:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    image: ghcr.io/yonashabtetsadikburka/cineposto-scraper:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (main or a commit)}
     environment:
       SCRAPER_MODE: live
       SCRAPER_CINEMAS: ${SCRAPER_CINEMAS:-all}
@@ -93,7 +93,7 @@ services:
   backup:
     <<: *hardening
     profiles: ["jobs"]
-    image: ghcr.io/yonashabtetsadikburka/cineposto-scraper:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    image: ghcr.io/yonashabtetsadikburka/cineposto-scraper:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (main or a commit)}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
