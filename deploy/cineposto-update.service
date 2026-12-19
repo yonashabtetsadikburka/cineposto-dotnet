@@ -1,0 +1,20 @@
+# Runs the images that CI last published under the tag of CINEPOSTO_IMAGE_TAG (main), then drops the old ones.
+# Started by cineposto-update.timer; goes in /etc/systemd/system. Logs: journalctl -u cineposto-update.
+# Without a new image nothing restarts. With a commit in CINEPOSTO_IMAGE_TAG in place of main, nothing changes.
+[Unit]
+Description=CinePosto: run the latest published images
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/cineposto
+# Not while the Scraper runs: the Api would apply new migrations under an older Scraper. The next run updates.
+ExecCondition=/bin/sh -c '! systemctl is-active --quiet cineposto-scraper.service'
+# The images of the jobs too, so that the Scraper of the night runs the same commit as the Api.
+ExecStart=/usr/bin/docker compose --profile jobs pull --quiet
+ExecStart=/usr/bin/docker compose up -d --wait
+# Only the untagged images of this project: the other sites of the server are not touched.
+ExecStartPost=/usr/bin/docker image prune -f --filter label=org.opencontainers.image.source=https://github.com/yonashabtetsadikburka/cineposto-dotnet
+TimeoutStartSec=15min

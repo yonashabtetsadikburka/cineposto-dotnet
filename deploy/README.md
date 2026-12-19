@@ -7,9 +7,11 @@ shell.
 | File | Goes to | What it does |
 |---|---|---|
 | `compose.yml` | `/opt/cineposto/compose.yml` | The web app, the Api, and the Scraper and the copy of the database as jobs |
-| `.env.example` | `/opt/cineposto/.env`, filled in | The commit to run and the secrets. Never committed |
+| `.env.example` | `/opt/cineposto/.env`, filled in | The images to run and the secrets. Never committed |
 | `cineposto-scraper.service` | `/etc/systemd/system/` | One run of the Scraper, then the copy of the database |
 | `cineposto-scraper.timer` | `/etc/systemd/system/` | Starts the service every night at 04:00 UTC |
+| `cineposto-update.service` | `/etc/systemd/system/` | Pulls the images of `main`; restarts only what changed |
+| `cineposto-update.timer` | `/etc/systemd/system/` | Starts the update every 5 minutes |
 | `apache-cineposto.conf` | `/etc/apache2/sites-available/cineposto.conf` | The site on Apache: only Cloudflare, to `127.0.0.1:8090` |
 
 What stays apart from the other sites: its own Compose project (`cineposto`) and network, no port except the web app
@@ -31,12 +33,13 @@ memory, processes and logs.
    ```bash
    commit=<commit of main>
    base="https://raw.githubusercontent.com/yonashabtetsadikburka/cineposto-dotnet/$commit/deploy"
-   for file in compose.yml .env.example cineposto-scraper.service cineposto-scraper.timer; do
+   for file in compose.yml .env.example cineposto-scraper.service cineposto-scraper.timer \
+       cineposto-update.service cineposto-update.timer; do
      curl -fsSLO "$base/$file"
    done
    ```
 
-3. **Settings.** Copy the example, keep it private, fill in `CINEPOSTO_IMAGE_TAG` (the commit), `ADMIN_TOKEN`
+3. **Settings.** Copy the example, keep it private, leave `CINEPOSTO_IMAGE_TAG=main`, fill in `ADMIN_TOKEN`
    (`openssl rand -hex 32`) and `TMDB_READ_TOKEN`. Check that `CINEPOSTO_WEB_PORT` is free: `ss -tlnp` must not list it.
 
    ```bash
@@ -63,7 +66,15 @@ memory, processes and logs.
    systemctl list-timers cineposto-scraper.timer
    ```
 
-6. **Certificate between Cloudflare and the server.** In Cloudflare, SSL/TLS, Origin Server, Create Certificate,
+6. **Updates on their own** (below):
+
+   ```bash
+   sudo install -m 0644 cineposto-update.service cineposto-update.timer /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now cineposto-update.timer
+   ```
+
+7. **Certificate between Cloudflare and the server.** In Cloudflare, SSL/TLS, Origin Server, Create Certificate,
    for `cineposto.burkasolutions.dev`, in PEM. Paste the certificate and the private key into the two files; the key
    is shown once and stays readable by root only.
 
@@ -75,7 +86,7 @@ memory, processes and logs.
    sudo chmod 0600 /etc/ssl/cineposto/origin.key
    ```
 
-7. **Apache.** The site accepts only the networks of Cloudflare and forwards to the web app. Change the port in it if
+8. **Apache.** The site accepts only the networks of Cloudflare and forwards to the web app. Change the port in it if
    `CINEPOSTO_WEB_PORT` is not 8090. Without an error from `configtest`, reload:
 
    ```bash
@@ -86,7 +97,7 @@ memory, processes and logs.
    sudo systemctl reload apache2
    ```
 
-8. **DNS.** In Cloudflare, the record `cineposto` becomes an A record to the public address of the server, proxied
+9. **DNS.** In Cloudflare, the record `cineposto` becomes an A record to the public address of the server, proxied
    (orange cloud), in place of the CNAME to Azure. The rules of the hostname (SSL Full (strict), redirect to HTTPS)
    stay as they are.
 
@@ -95,21 +106,25 @@ changes, both change.
 
 ## Update
 
-Set `CINEPOSTO_IMAGE_TAG` in `.env` to the new commit, then:
+Nothing to do: CI publishes the tag `main` when all its checks pass on `main`, and within 5 minutes
+`cineposto-update.timer` pulls the images and restarts the containers whose image changed, for a few seconds. Without
+a new image nothing restarts. It waits while the Scraper runs, so the Api and the Scraper always run the same commit:
+the Api applies the migrations that the Scraper may find. It then deletes the old images of CinePosto only.
 
 ```bash
-docker compose pull
-docker compose up -d
+systemctl list-timers cineposto-update.timer
+journalctl -u cineposto-update --since today
 ```
 
-When the files of `deploy/` changed in that commit, take them again first (Install, step 2), and reinstall the systemd
-units if they changed. The Api and the Scraper always run the same commit: the Api applies the migrations that the
-Scraper may find.
+The files of `deploy/` are not updated: when a merge changes them, take them again (Install, step 2) and reinstall the
+systemd units that changed. To update at once: `sudo systemctl start cineposto-update`.
 
 ## Roll back
 
-Set `CINEPOSTO_IMAGE_TAG` back to the previous commit and run the two commands of Update. A database already migrated
-by a newer commit may not open with an older one: then restore the copy taken before (below).
+Set `CINEPOSTO_IMAGE_TAG` in `.env` to the previous commit (`git log origin/main`) and run
+`sudo systemctl start cineposto-update`. The timer then keeps that commit until `CINEPOSTO_IMAGE_TAG=main` comes back.
+A database already migrated by a newer commit may not open with an older one: then restore the copy taken before
+(below).
 
 ## Copies of the database
 
@@ -133,5 +148,6 @@ The data can also be collected again from the websites: the copies only save tha
 docker compose ps
 docker compose logs --tail 50 web api
 journalctl -u cineposto-scraper --since today
+journalctl -u cineposto-update --since today
 docker stats --no-stream $(docker compose ps -q)
 ```
