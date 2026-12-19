@@ -1,0 +1,117 @@
+# CinePosto on the server (ADR 0006): the images that CI publishes, never built here. deploy/README.md explains how to
+# install, update and roll back. The values come from .env beside this file (deploy/.env.example lists them).
+name: cineposto
+
+# The limits of every container: no write outside /tmp and the volumes, no capabilities, no new privileges, the user of
+# the image (not root), bounded logs and processes.
+x-hardening: &hardening
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 200
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # No published port: only the web app reaches it, on the network of the project.
+  api:
+    <<: *hardening
+    image: ghcr.io/yonashabtetsadikburka/cineposto-api:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
+      CINEPOSTO_DB_PATH: /data/cineposto.db
+    volumes:
+      - data:/data
+    networks:
+      - cineposto
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "dotnet", "CinePosto.Api.dll", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  # Published on 127.0.0.1 of the server only, where the Cloudflare Tunnel reads it. Nothing else reaches that port,
+  # so the proxy in front is trusted whatever its address (any): the last address of X-Forwarded-For is the visitor,
+  # added by Cloudflare.
+  web:
+    <<: *hardening
+    image: ghcr.io/yonashabtetsadikburka/cineposto-web:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    ports:
+      - "127.0.0.1:${CINEPOSTO_WEB_PORT:-8090}:8080"
+    environment:
+      CINEPOSTO_API_BASE_URL: http://api:8080
+      CINEPOSTO_PUBLIC_BASE_URL: ${CINEPOSTO_PUBLIC_BASE_URL:-https://cineposto.burkasolutions.dev}
+      CINEPOSTO_ALLOW_INDEXING: ${CINEPOSTO_ALLOW_INDEXING:-false}
+      CINEPOSTO_TRUSTED_PROXIES: any
+    networks:
+      - cineposto
+    mem_limit: 512m
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "dotnet", "CinePosto.Web.dll", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  # Run by the systemd timer (deploy/cineposto-scraper.service), not kept running.
+  scraper:
+    <<: *hardening
+    profiles: ["jobs"]
+    image: ghcr.io/yonashabtetsadikburka/cineposto-scraper:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    environment:
+      SCRAPER_MODE: live
+      SCRAPER_CINEMAS: ${SCRAPER_CINEMAS:-all}
+      TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
+      CINEPOSTO_DB_PATH: /data/cineposto.db
+      SCRAPER_USER_AGENT: ${SCRAPER_USER_AGENT:-}
+      SCRAPER_HTTP_TIMEOUT_SECONDS: ${SCRAPER_HTTP_TIMEOUT_SECONDS:-30}
+    volumes:
+      - data:/data
+    networks:
+      - cineposto
+    mem_limit: 1g
+    restart: "no"
+
+  # Copies the database into a folder of the day after each run of the Scraper, and keeps 7 days. The files of the
+  # write-ahead log go with it: together they are the whole database. The image of the Scraper is used for its shell.
+  backup:
+    <<: *hardening
+    profiles: ["jobs"]
+    image: ghcr.io/yonashabtetsadikburka/cineposto-scraper:${CINEPOSTO_IMAGE_TAG:?CINEPOSTO_IMAGE_TAG is required (the commit to run)}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        day="/backup/$$(date -u +%Y-%m-%d)"
+        mkdir -p "$$day"
+        for file in cineposto.db cineposto.db-wal cineposto.db-shm; do
+          if [ -f "/data/$$file" ]; then cp "/data/$$file" "$$day/"; fi
+        done
+        find /backup -mindepth 1 -maxdepth 1 -type d -mtime +6 -exec rm -rf {} +
+        ls -l "$$day"
+    volumes:
+      - data:/data:ro
+      - ${CINEPOSTO_BACKUP_DIR:-/opt/cineposto/backups}:/backup
+    mem_limit: 128m
+    network_mode: none
+    restart: "no"
+
+volumes:
+  data:
+
+networks:
+  cineposto:

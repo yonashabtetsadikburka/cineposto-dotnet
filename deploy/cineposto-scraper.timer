@@ -1,0 +1,10 @@
+# Starts cineposto-scraper.service every night at 04:00 UTC. A run missed while the server was off starts at boot.
+[Unit]
+Description=CinePosto: collect the showtimes every night
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
