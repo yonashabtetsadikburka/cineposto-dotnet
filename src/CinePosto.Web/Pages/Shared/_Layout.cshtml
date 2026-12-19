@@ -37,6 +37,9 @@
   }
   <!-- Fonts are served by the app itself: the browser never asks a font service for them. -->
   <link rel="stylesheet" href="@Assets.Url("/css/fonts.css")" />
+  <!-- The two faces of the first screen start downloading with the page, not after the CSS asks for them. -->
+  <link rel="preload" href="@Assets.Url("/assets/fonts/bricolage-grotesque-latin-400-normal.woff2")" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="@Assets.Url("/assets/fonts/dela-gothic-one-latin-400-normal.woff2")" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="@Assets.Url("/css/variables.css")" />
   <link rel="stylesheet" href="@Assets.Url("/css/base.css")" />
   <link rel="stylesheet" href="@Assets.Url("/css/layout.css")" />
