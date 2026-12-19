@@ -20,7 +20,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
-# Run CI on a single Ubuntu job.
+# Run CI on Ubuntu, on x86 and on Arm.
 jobs:
   build-and-test:
     name: Build and test
@@ -55,9 +55,18 @@ jobs:
 
   # Builds the Docker images without pushing them, then runs the local smoke test: the api starts, the scraper
   # fills the database from saved fixtures and the main endpoints answer. No network or secrets are used.
+  # Once on x86 and once on Arm, the processor of the server (ADR 0006), each on a runner of its own processor.
   docker-smoke:
-    name: Docker images and smoke test
-    runs-on: ubuntu-latest
+    name: Docker images and smoke test (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - name: Check out repository
@@ -78,15 +87,23 @@ jobs:
         run: bash scripts/smoke.sh
 
   # After the tests and the smoke test pass on main, the three images go to the GitHub Container Registry, where
-  # Azure takes them (infra/README.md). Tags: the commit, and main. Never for pull requests, whose code is not
+  # the server takes them (ADR 0006). Tags: the commit, and main. Never for pull requests, whose code is not
   # reviewed yet and may come from a fork. Only plain docker is used, with the token of this run.
+  # Each processor builds its own images on a runner of that processor, tagged with the commit and the processor.
   publish-images:
-    name: Publish the images
+    name: Publish the images (${{ matrix.arch }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
       - build-and-test
       - docker-smoke
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -106,6 +123,8 @@ jobs:
       # manifests in a list, which the registry refused (denied). BuildKit pushes the image itself (--push), as the
       # official actions do, instead of docker push.
       - name: Build and push the images
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           for project in Api Web Scraper; do
@@ -116,10 +135,46 @@ jobs:
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               --provenance=false \
               --sbom=false \
-              --tag "$image:$GITHUB_SHA" \
-              --tag "$image:main" \
+              --tag "$image:$GITHUB_SHA-$ARCH" \
               --push \
               .
+          done
+
+      - name: Log out of the registry
+        if: always()
+        run: docker logout ghcr.io
+
+  # Joins the images of the two processors under the tags of the commit and main: Docker on the server and on a
+  # developer machine takes the image of its own processor from the same tag.
+  publish-tags:
+    name: Publish the tags of the commit and main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - publish-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to the GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      # The list names both images; inspect prints it, so the log shows the two platforms of each tag.
+      - name: Join the images of the two processors
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for project in api web scraper; do
+            image="ghcr.io/$owner/cineposto-$project"
+            docker buildx imagetools create \
+              --tag "$image:$GITHUB_SHA" \
+              --tag "$image:main" \
+              "$image:$GITHUB_SHA-amd64" \
+              "$image:$GITHUB_SHA-arm64"
+            docker buildx imagetools inspect "$image:$GITHUB_SHA"
           done
 
       - name: Log out of the registry
