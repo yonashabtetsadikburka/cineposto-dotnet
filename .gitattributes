@@ -9,6 +9,7 @@ Dockerfile text eol=lf
 *.service text eol=lf
 *.timer text eol=lf
 deploy/.env.example text eol=lf
+deploy/*.conf text eol=lf
 # Third-party files stay byte for byte as released (web/vendor/README.md lists their checksums).
 web/vendor/leaflet/** -text
 web/vendor/leaflet.markercluster/** -text

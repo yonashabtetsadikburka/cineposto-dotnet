@@ -1,7 +1,8 @@
 # CinePosto on the server
 
-How the site runs on the owner's Oracle Cloud server (ADR 0006): Ubuntu on Arm, Docker Compose, behind the Cloudflare
-Tunnel that already serves the other sites of the server. The commands below run on the server, in its shell.
+How the site runs on the owner's Oracle Cloud server (ADR 0006): Ubuntu on Arm, Docker Compose, behind the Apache that
+already serves the other sites of the server, with Cloudflare in front. The commands below run on the server, in its
+shell.
 
 | File | Goes to | What it does |
 |---|---|---|
@@ -9,6 +10,7 @@ Tunnel that already serves the other sites of the server. The commands below run
 | `.env.example` | `/opt/cineposto/.env`, filled in | The commit to run and the secrets. Never committed |
 | `cineposto-scraper.service` | `/etc/systemd/system/` | One run of the Scraper, then the copy of the database |
 | `cineposto-scraper.timer` | `/etc/systemd/system/` | Starts the service every night at 04:00 UTC |
+| `apache-cineposto.conf` | `/etc/apache2/sites-available/cineposto.conf` | The site on Apache: only Cloudflare, to `127.0.0.1:8090` |
 
 What stays apart from the other sites: its own Compose project (`cineposto`) and network, no port except the web app
 on `127.0.0.1`, read-only containers without capabilities, run by the user of the images (uid 1654), with limits on
@@ -61,13 +63,35 @@ memory, processes and logs.
    systemctl list-timers cineposto-scraper.timer
    ```
 
-6. **Tunnel.** Add the public hostname `cineposto.burkasolutions.dev` with the service `http://127.0.0.1:8090` to the
-   tunnel of the server:
-   - tunnel managed in the dashboard: Cloudflare Zero Trust, Networks, Tunnels, the tunnel, Public Hostname, Add;
-   - tunnel managed by a local `config.yml`: add the hostname to its `ingress` list, before the final catch-all
-     rule, then `sudo systemctl restart cloudflared`.
+6. **Certificate between Cloudflare and the server.** In Cloudflare, SSL/TLS, Origin Server, Create Certificate,
+   for `cineposto.burkasolutions.dev`, in PEM. Paste the certificate and the private key into the two files; the key
+   is shown once and stays readable by root only.
 
-   An existing DNS record for the name must be removed first (the CNAME to Azure): the tunnel creates its own.
+   ```bash
+   sudo install -d -m 0750 /etc/ssl/cineposto
+   sudo nano /etc/ssl/cineposto/origin.pem
+   sudo nano /etc/ssl/cineposto/origin.key
+   sudo chmod 0644 /etc/ssl/cineposto/origin.pem
+   sudo chmod 0600 /etc/ssl/cineposto/origin.key
+   ```
+
+7. **Apache.** The site accepts only the networks of Cloudflare and forwards to the web app. Change the port in it if
+   `CINEPOSTO_WEB_PORT` is not 8090. Without an error from `configtest`, reload:
+
+   ```bash
+   curl -fsSL "$base/apache-cineposto.conf" | sudo tee /etc/apache2/sites-available/cineposto.conf > /dev/null
+   sudo a2enmod proxy proxy_http headers ssl
+   sudo a2ensite cineposto
+   sudo apache2ctl configtest
+   sudo systemctl reload apache2
+   ```
+
+8. **DNS.** In Cloudflare, the record `cineposto` becomes an A record to the public address of the server, proxied
+   (orange cloud), in place of the CNAME to Azure. The rules of the hostname (SSL Full (strict), redirect to HTTPS)
+   stay as they are.
+
+The networks of Cloudflare are written in `apache-cineposto.conf` and in `compose.yml`; when cloudflare.com/ips
+changes, both change.
 
 ## Update
 
