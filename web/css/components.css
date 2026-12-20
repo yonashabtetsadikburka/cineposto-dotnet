@@ -449,6 +449,14 @@ a.result-title {
   from { transform: translateY(40px); opacity: 0; }
 }
 
+/* Browsers without popover (Safari before 17): the attribute means nothing to them, so every panel would show in the
+   page, open, from the start. Here they stay hidden; js/panels.js opens one with is-open, over the page and the map,
+   without the backdrop, which comes from the top layer those browsers do not have. */
+@supports not selector(:popover-open) {
+  .panel[popover]:not(.is-open) { display: none; }
+  .panel.is-open { z-index: 1100; }
+}
+
 .panel-head {
   display: flex;
   align-items: center;
@@ -602,6 +610,14 @@ a.result-title {
 
 /* --- The panel of the filters: its head and its last buttons stay in view, the choices between them scroll --- */
 .filters-panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+/* The same without popover (js/panels.js): apart, since a browser drops a whole rule with a selector it does not know. */
+.filters-panel.is-open {
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
