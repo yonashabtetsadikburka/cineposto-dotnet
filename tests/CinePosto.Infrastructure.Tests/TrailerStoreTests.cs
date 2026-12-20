@@ -22,7 +22,7 @@ public sealed class TrailerStoreTests
         Film film = Assert.Single(await db.Store.GetFilmsToCheckTrailerAsync(Now, CancellationToken.None));
         Assert.Equal("Con Orari", film.Title);
 
-        await db.Store.SaveTrailerAsync(film.Id, Key, "it", Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(film.Id, Key, "it", null, Now, CancellationToken.None);
         Assert.Empty(await db.Store.GetFilmsToCheckTrailerAsync(Now, CancellationToken.None));
         Assert.Single(await db.Store.GetFilmsToCheckTrailerAsync(Now.AddHours(1), CancellationToken.None));
     }
@@ -34,11 +34,11 @@ public sealed class TrailerStoreTests
         await SaveAsync(db, Film("Nebbia sul Lago"));
         int id = (await ReadFilmAsync(db)).Id;
 
-        await db.Store.SaveTrailerAsync(id, Key, "it", Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(id, Key, "it", null, Now, CancellationToken.None);
         Film film = await ReadFilmAsync(db);
         Assert.Equal((Key, "it"), (film.TrailerKey, film.TrailerLanguage));
 
-        await db.Store.SaveTrailerAsync(id, null, null, Now.AddDays(1), CancellationToken.None);
+        await db.Store.SaveTrailerAsync(id, null, null, null, Now.AddDays(1), CancellationToken.None);
         film = await ReadFilmAsync(db);
         Assert.Equal((null, null), (film.TrailerKey, film.TrailerLanguage));
     }
@@ -55,7 +55,7 @@ public sealed class TrailerStoreTests
         await SaveAsync(db, Film("Nebbia sul Lago"));
         int id = (await ReadFilmAsync(db)).Id;
 
-        await db.Store.SaveTrailerAsync(id, key, language, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(id, key, language, null, Now, CancellationToken.None);
 
         Assert.Null((await ReadFilmAsync(db)).TrailerKey);
     }
@@ -68,8 +68,8 @@ public sealed class TrailerStoreTests
         FilmEntity[] rows = await db.Context.Films.AsNoTracking().OrderBy(f => f.Title).ToArrayAsync();
         int nuovo = rows[0].Id;
         int vecchio = rows[1].Id;
-        await db.Store.SaveTrailerAsync(vecchio, Key, "en", Now.AddDays(-31), CancellationToken.None);
-        await db.Store.SaveTrailerAsync(nuovo, Key, "it", Now.AddDays(-1), CancellationToken.None);
+        await db.Store.SaveTrailerAsync(vecchio, Key, "en", null, Now.AddDays(-31), CancellationToken.None);
+        await db.Store.SaveTrailerAsync(nuovo, Key, "it", null, Now.AddDays(-1), CancellationToken.None);
 
         int expired = await db.Store.ExpireTrailersAsync(Now.AddDays(-30), CancellationToken.None);
 
@@ -84,7 +84,7 @@ public sealed class TrailerStoreTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveAsync(db, Film("Nebbia sul Lago"));
-        await db.Store.SaveTrailerAsync((await ReadFilmAsync(db)).Id, Key, "it", Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync((await ReadFilmAsync(db)).Id, Key, "it", null, Now, CancellationToken.None);
 
         await SaveAsync(db, Film("Nebbia sul Lago"));
 

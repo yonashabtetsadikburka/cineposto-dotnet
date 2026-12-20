@@ -17,6 +17,8 @@ public sealed class CinePostoDbContext : DbContext
 
     internal DbSet<ShowingEntity> Showings => Set<ShowingEntity>();
 
+    internal DbSet<FilmAliasEntity> FilmAliases => Set<FilmAliasEntity>();
+
     internal DbSet<PosterSizeEntity> PosterSizes => Set<PosterSizeEntity>();
 
     internal DbSet<ScrapeFailureEntity> ScrapeFailures => Set<ScrapeFailureEntity>();
@@ -52,6 +54,16 @@ public sealed class CinePostoDbContext : DbContext
             // SQLite treats every null as distinct, so rows without a slug yet do not break the unique index.
             entity.Property(f => f.Slug).HasMaxLength(100);
             entity.HasIndex(f => f.Slug).IsUnique();
+            entity.HasIndex(f => f.TmdbId);
+        });
+
+        modelBuilder.Entity<FilmAliasEntity>(entity =>
+        {
+            entity.ToTable("film_aliases");
+            entity.HasKey(a => a.TitleKey);
+            entity.Property(a => a.TitleKey).HasMaxLength(300);
+            entity.HasOne(a => a.Film).WithMany().HasForeignKey(a => a.FilmId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(a => a.FilmId);
         });
 
         modelBuilder.Entity<ShowingEntity>(entity =>

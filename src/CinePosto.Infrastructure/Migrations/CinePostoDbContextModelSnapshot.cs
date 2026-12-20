@@ -75,6 +75,22 @@ namespace CinePosto.Infrastructure.Migrations
                     b.ToTable("cinemas", (string)null);
                 });
 
+            modelBuilder.Entity("CinePosto.Infrastructure.Persistence.FilmAliasEntity", b =>
+                {
+                    b.Property<string>("TitleKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FilmId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TitleKey");
+
+                    b.HasIndex("FilmId");
+
+                    b.ToTable("film_aliases", (string)null);
+                });
+
             modelBuilder.Entity("CinePosto.Infrastructure.Persistence.FilmEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -131,6 +147,9 @@ namespace CinePosto.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("TmdbId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("TrailerCheckedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -147,6 +166,8 @@ namespace CinePosto.Infrastructure.Migrations
 
                     b.HasIndex("TitleKey")
                         .IsUnique();
+
+                    b.HasIndex("TmdbId");
 
                     b.ToTable("films", (string)null);
                 });
@@ -279,6 +300,17 @@ namespace CinePosto.Infrastructure.Migrations
                     b.HasIndex("CinemaSlug", "Date");
 
                     b.ToTable("showings", (string)null);
+                });
+
+            modelBuilder.Entity("CinePosto.Infrastructure.Persistence.FilmAliasEntity", b =>
+                {
+                    b.HasOne("CinePosto.Infrastructure.Persistence.FilmEntity", "Film")
+                        .WithMany()
+                        .HasForeignKey("FilmId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Film");
                 });
 
             modelBuilder.Entity("CinePosto.Infrastructure.Persistence.ShowingEntity", b =>

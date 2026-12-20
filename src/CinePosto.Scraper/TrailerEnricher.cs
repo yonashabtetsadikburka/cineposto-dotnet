@@ -55,7 +55,7 @@ internal sealed class TrailerEnricher
             {
                 bool hasTrailer = lookup.Status == BackdropLookupStatus.Found;
                 await _store.SaveTrailerAsync(
-                    film.Id, hasTrailer ? lookup.Key : null, hasTrailer ? lookup.Language : null, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+                    film.Id, hasTrailer ? lookup.Key : null, hasTrailer ? lookup.Language : null, lookup.TmdbId, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
                 failuresInARow = 0;
                 if (hasTrailer)
                 {

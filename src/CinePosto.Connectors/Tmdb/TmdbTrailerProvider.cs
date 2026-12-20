@@ -50,10 +50,10 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
 
         try
         {
-            string? movieId = await FindMovieAsync(title, cancellationToken).ConfigureAwait(false);
-            return movieId is null
+            int? movieId = await FindMovieAsync(title, cancellationToken).ConfigureAwait(false);
+            return movieId is not { } id
                 ? new TrailerLookup(BackdropLookupStatus.NotFound)
-                : await PickTrailerAsync(movieId, cancellationToken).ConfigureAwait(false);
+                : await PickTrailerAsync(id, cancellationToken).ConfigureAwait(false) with { TmdbId = id };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -71,7 +71,7 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
     }
 
     // The id of the first result that has an image or an id, as for the backdrop; null when it has no id.
-    private async Task<string?> FindMovieAsync(string title, CancellationToken cancellationToken)
+    private async Task<int?> FindMovieAsync(string title, CancellationToken cancellationToken)
     {
         using JsonDocument search = await GetJsonAsync(_options.SearchUrl(title), cancellationToken).ConfigureAwait(false);
         JsonElement results = search.RootElement.ValueKind == JsonValueKind.Object ? Property(search.RootElement, "results") : default;
@@ -94,7 +94,7 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
             {
                 return id.ValueKind switch
                 {
-                    JsonValueKind.Number when id.TryGetInt64(out long number) && number > 0 => number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    JsonValueKind.Number when id.TryGetInt32(out int number) && number > 0 => number,
                     _ => null,
                 };
             }
@@ -103,9 +103,9 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
         return null;
     }
 
-    private async Task<TrailerLookup> PickTrailerAsync(string movieId, CancellationToken cancellationToken)
+    private async Task<TrailerLookup> PickTrailerAsync(int movieId, CancellationToken cancellationToken)
     {
-        using JsonDocument document = await GetJsonAsync(_options.VideosUrl(movieId), cancellationToken).ConfigureAwait(false);
+        using JsonDocument document = await GetJsonAsync(_options.VideosUrl(movieId.ToString(System.Globalization.CultureInfo.InvariantCulture)), cancellationToken).ConfigureAwait(false);
         JsonElement results = document.RootElement.ValueKind == JsonValueKind.Object ? Property(document.RootElement, "results") : default;
         if (results.ValueKind != JsonValueKind.Array)
         {

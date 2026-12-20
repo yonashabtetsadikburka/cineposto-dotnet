@@ -129,7 +129,7 @@ The conditions that matter here, and how CinePosto meets them:
 | Do not conceal the identity of the application | Requests carry the User-Agent of the scraper |
 | No excessive bandwidth | One lookup at a time with a pause between requests, results are cached, and a run stops asking after a refused or limited request |
 | No use with machine learning or AI applications | None |
-| If the license ends, all TMDB content must be purged | Manual: delete the `Backdrop`, `BackdropFetchedAtUtc`, `CataloguePoster`, `CatalogueTitle`, `TrailerKey`, `TrailerLanguage` and `TrailerCheckedAtUtc` values of the `films` table and the rows of the `images` table whose `Url` is on `image.tmdb.org`, or the database |
+| If the license ends, all TMDB content must be purged | Manual: delete the `Backdrop`, `BackdropFetchedAtUtc`, `CataloguePoster`, `CatalogueTitle`, `TrailerKey`, `TrailerLanguage`, `TrailerCheckedAtUtc` and `TmdbId` values of the `films` table and the rows of the `images` table whose `Url` is on `image.tmdb.org`, or the database |
 
 ### The Space Cinema (`thespacecinema.it`): not cleared
 
