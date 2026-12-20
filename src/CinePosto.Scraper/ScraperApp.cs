@@ -218,6 +218,10 @@ internal static class ScraperApp
                 await new BackdropEnricher(store, backdrops, clock, output).RunAsync(cancellationToken).ConfigureAwait(false);
                 ITrailerProvider trailers = new TmdbTrailerProvider(httpClient, tmdbToken, tmdbOptions, clock);
                 await new TrailerEnricher(store, trailers, clock, output).RunAsync(cancellationToken).ConfigureAwait(false);
+
+                // The trailers gave the ids of the catalogue: a film stored twice under two titles is one again now.
+                int merged = await store.MergeSameFilmsAsync(cancellationToken).ConfigureAwait(false);
+                await output.WriteLineAsync($"films merged={merged}").ConfigureAwait(false);
             }
 
             // Last, so that the wide images found above are kept in the same run.

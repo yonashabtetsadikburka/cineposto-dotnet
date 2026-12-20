@@ -39,10 +39,13 @@ internal static class FilmTitleKeys
     /// Gives each stored film the key of its normalized title, and makes one film of the films that are one
     /// (<see cref="TitleMatcher.AreSameFilm"/>): "Succederà questa notte", "Succedera Questa Notte" and "Succederà questa
     /// notte - VOS" were three films before the key left out accents and language versions, and "I swear" and "I SWEAR – È
-    /// PIÙ FORTE DI ME" two. The film stored first stays, with its address; it takes the showings of the others, the
-    /// details it lacks and the better written title, and the key of that title. The version in the title of a film
-    /// goes to its showings that have no language. Returns how many films were removed. Opens no transaction when there
-    /// is nothing to do.
+    /// PIÙ FORTE DI ME" two. Films with one id in the catalogue are one too when their titles have the same first part
+    /// (<see cref="TitleMatcher.AreSameCatalogueFilm"/>): "I swear" from a cinema that gives no duration. The film stored
+    /// first stays, with its address; it takes the showings of the others, the details it lacks and the better written
+    /// title, and the key of that title. The keys the films had before stay as aliases of the film kept
+    /// (<see cref="FilmAliasEntity"/>), so that the next scrape finds it. The version in the title of a film goes to its
+    /// showings that have no language. Returns how many films were removed. Opens no transaction when there is nothing
+    /// to do.
     /// </summary>
     public static async Task<int> MergeDuplicatesAsync(CinePostoDbContext db, CancellationToken cancellationToken)
     {
@@ -59,6 +62,7 @@ internal static class FilmTitleKeys
         }
 
         // The keys are unique: they are freed first, so that no film takes the key of another before it changes.
+        Dictionary<FilmEntity, string> keysBefore = outdated.SelectMany(g => g).ToDictionary(f => f, f => f.TitleKey);
         foreach (FilmEntity film in outdated.SelectMany(g => g))
         {
             film.TitleKey = "#" + film.Id.ToString(CultureInfo.InvariantCulture);
@@ -115,16 +119,26 @@ internal static class FilmTitleKeys
                 kept.Description ??= film.Description;
                 kept.Director ??= film.Director;
                 kept.DurationMinutes ??= film.DurationMinutes;
+                kept.TmdbId ??= film.TmdbId;
                 if (kept.GenresJson == "[]")
                 {
                     kept.GenresJson = film.GenresJson;
                 }
 
+                // The other titles of the film removed find the film kept.
+                await db.FilmAliases.Where(a => a.FilmId == film.Id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.FilmId, kept.Id), cancellationToken).ConfigureAwait(false);
                 db.Films.Remove(film);
                 removed++;
             }
 
             kept.TitleKey = TitleNormalizer.Key(kept.TitleNormalized);
+
+            // So do the keys the films had, but the one the film kept has now.
+            foreach (string key in group.Select(f => keysBefore[f]).Where(k => k != kept.TitleKey).Distinct(StringComparer.Ordinal))
+            {
+                await FilmAliases.RememberAsync(db, key, kept, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -154,6 +168,23 @@ internal static class FilmTitleKeys
                         {
                             Join(same[a], same[b]);
                         }
+                    }
+                }
+            }
+        }
+
+        // One id in the catalogue: the films are compared only with the films of the same id.
+        foreach (int[] same in Enumerable.Range(0, films.Count).Where(i => films[i].TmdbId is not null)
+                     .GroupBy(i => films[i].TmdbId).Select(g => g.ToArray()))
+        {
+            for (int a = 0; a < same.Length; a++)
+            {
+                for (int b = a + 1; b < same.Length; b++)
+                {
+                    FilmEntity x = films[same[a]], y = films[same[b]];
+                    if (TitleMatcher.AreSameCatalogueFilm(x.TitleNormalized, x.TmdbId, y.TitleNormalized, y.TmdbId))
+                    {
+                        Join(same[a], same[b]);
                     }
                 }
             }

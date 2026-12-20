@@ -44,6 +44,29 @@ public class TitleMatcherTests
         Assert.False(TitleMatcher.AreSameFilm(b, durationB, directorB, a, durationA, directorA));
     }
 
+    // Not in the legacy code: the cases are written here, as for AreSameFilm.
+    [Theory]
+    [InlineData("I swear", 1100100, "I Swear - È più forte di me", 1100100)]
+    [InlineData("I swear", 1100100, "I SWEAR – È PIÙ FORTE DI ME (VOS)", 1100100)]
+    [InlineData("Avengers: Doomsday", 1003596, "Avengers", 1003596)]
+    public void AreSameCatalogueFilm_OneIdAndOneFirstPart(string a, int? idA, string b, int? idB)
+    {
+        Assert.True(TitleMatcher.AreSameCatalogueFilm(a, idA, b, idB));
+        Assert.True(TitleMatcher.AreSameCatalogueFilm(b, idB, a, idA));
+    }
+
+    [Theory]
+    [InlineData("Dune", 438631, "Dune - Parte due", 693134)]
+    [InlineData("I swear", 1100100, "Giurato", 1100100)]
+    [InlineData("I swear", null, "I Swear - È più forte di me", null)]
+    [InlineData("I swear", 1100100, "I Swear - È più forte di me", null)]
+    [InlineData("Up", 14160, "Up: Altro", 14160)]
+    public void AreSameCatalogueFilm_OtherFilms(string a, int? idA, string b, int? idB)
+    {
+        Assert.False(TitleMatcher.AreSameCatalogueFilm(a, idA, b, idB));
+        Assert.False(TitleMatcher.AreSameCatalogueFilm(b, idB, a, idA));
+    }
+
     [Fact]
     public void AreEqual_IdenticalStrings_Match()
     {

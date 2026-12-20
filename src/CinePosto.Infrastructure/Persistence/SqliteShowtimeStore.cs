@@ -332,7 +332,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     }
 
     /// <inheritdoc />
-    public async Task SaveTrailerAsync(int filmId, string? key, string? language, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+    public async Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, DateTimeOffset checkedAt, CancellationToken cancellationToken)
     {
         FilmEntity film = await _db.Films.FindAsync([filmId], cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"There is no film {filmId}.");
@@ -341,7 +341,21 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         film.TrailerKey = valid ? key : null;
         film.TrailerLanguage = valid ? language : null;
         film.TrailerCheckedAtUtc = checkedAt.UtcDateTime;
+        film.TmdbId = tmdbId is > 0 ? tmdbId : null;
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Makes one film of the films that are one (<see cref="FilmTitleKeys.MergeDuplicatesAsync"/>): run after the trailers,
+    /// whose lookup gives the id of the catalogue, so that a film stored twice is one again in the same run. Returns how
+    /// many films were removed.
+    /// </summary>
+    public async Task<int> MergeSameFilmsAsync(CancellationToken cancellationToken)
+    {
+        // Every change is saved already. The rows tracked so far are let go: the merge moves showings in the database,
+        // and a showing still tracked with the film removed would be deleted with it.
+        _db.ChangeTracker.Clear();
+        return await FilmTitleKeys.MergeDuplicatesAsync(_db, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -502,6 +516,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         if (!seen.TryGetValue(key, out FilmEntity? entity))
         {
             entity = await _db.Films.FirstOrDefaultAsync(f => f.TitleKey == key, cancellationToken).ConfigureAwait(false)
+                ?? await _db.Films.FirstOrDefaultAsync(f => _db.FilmAliases.Any(a => a.TitleKey == key && a.FilmId == f.Id), cancellationToken).ConfigureAwait(false)
                 ?? await FindWithSubtitleAsync(scraped, seen, cancellationToken).ConfigureAwait(false);
             if (entity is null)
             {
@@ -529,6 +544,8 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             if (entity.TitleKey != key && !seen.Any(s => s.Key == key && s.Value != entity)
                 && !await _db.Films.AnyAsync(f => f.TitleKey == key && f.Id != entity.Id, cancellationToken).ConfigureAwait(false))
             {
+                // The other title keeps finding the film: "I swear" after the film became "I Swear - È più forte di me".
+                await FilmAliases.RememberAsync(_db, entity.TitleKey, entity, cancellationToken).ConfigureAwait(false);
                 entity.TitleKey = key;
             }
         }

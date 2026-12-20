@@ -25,6 +25,14 @@ public sealed class TrailerEnricherTests
     }
 
     [Fact]
+    public async Task Run_StoresTheIdOfTheFilm_WithOrWithoutATrailer()
+    {
+        (FakeStore store, _, _) = await RunAsync(Found with { TmdbId = 11 }, None with { TmdbId = 22 }, None);
+
+        Assert.Equal([11, 22, null], store.TmdbIds);
+    }
+
+    [Fact]
     public async Task Run_AsksOnlyTheFilmsNotCheckedToday()
     {
         (FakeStore store, _, _) = await RunAsync(Found);
@@ -77,6 +85,8 @@ public sealed class TrailerEnricherTests
     {
         public List<(int FilmId, string? Key, string? Language)> Saved { get; } = [];
 
+        public List<int?> TmdbIds { get; } = [];
+
         public DateTimeOffset? CheckedBefore { get; private set; }
 
         public Task<int> ExpireTrailersAsync(DateTimeOffset confirmedBefore, CancellationToken cancellationToken) => Task.FromResult(0);
@@ -88,9 +98,10 @@ public sealed class TrailerEnricherTests
                 Enumerable.Range(1, films).Select(id => new Film { Id = id, Title = $"Film {id}", TitleNormalized = $"Film {id}" }).ToList());
         }
 
-        public Task SaveTrailerAsync(int filmId, string? key, string? language, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+        public Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, DateTimeOffset checkedAt, CancellationToken cancellationToken)
         {
             Saved.Add((filmId, key, language));
+            TmdbIds.Add(tmdbId);
             return Task.CompletedTask;
         }
     }

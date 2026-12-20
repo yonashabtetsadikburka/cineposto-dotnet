@@ -90,6 +90,12 @@ internal sealed class FilmEntity
     /// <summary>When TMDB last answered about the trailer (UTC), also when it had none. Null when never asked.</summary>
     public DateTime? TrailerCheckedAtUtc { get; set; }
 
+    /// <summary>
+    /// The id of the film in TMDB, found with the trailer: null when TMDB found no film for the title, or was never asked.
+    /// Two films with one id and one first part of the title are one film (<see cref="Domain.Text.TitleMatcher.AreSameCatalogueFilm"/>).
+    /// </summary>
+    public int? TmdbId { get; set; }
+
     public string? Description { get; set; }
 
     public string? Director { get; set; }
@@ -97,6 +103,20 @@ internal sealed class FilmEntity
     public int? DurationMinutes { get; set; }
 
     public string GenresJson { get; set; } = "[]";
+}
+
+/// <summary>
+/// Row of the <c>film_aliases</c> table: the key of a title under which a film was stored before it was made one with
+/// another (<see cref="FilmTitleKeys.MergeDuplicatesAsync"/>), so that the next scrape of that title finds the film kept
+/// instead of storing it again. "iswear" is the film "I Swear - È più forte di me" once the two were made one.
+/// </summary>
+internal sealed class FilmAliasEntity
+{
+    public required string TitleKey { get; set; }
+
+    public int FilmId { get; set; }
+
+    public FilmEntity? Film { get; set; }
 }
 
 /// <summary>Row of the <c>showings</c> table. Times are stored as a JSON array of <c>HH:mm</c> strings.</summary>

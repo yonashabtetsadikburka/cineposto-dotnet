@@ -16,7 +16,8 @@ public interface ITrailerStore
 
     /// <summary>
     /// Stores what the catalogue answered: the id and language of a trailer, or <see langword="null"/> when it has none
-    /// (then a trailer stored before is deleted).
+    /// (then a trailer stored before is deleted), and the id of the film in the catalogue, or <see langword="null"/>
+    /// when it found no film.
     /// </summary>
-    Task SaveTrailerAsync(int filmId, string? key, string? language, DateTimeOffset checkedAt, CancellationToken cancellationToken);
+    Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, DateTimeOffset checkedAt, CancellationToken cancellationToken);
 }

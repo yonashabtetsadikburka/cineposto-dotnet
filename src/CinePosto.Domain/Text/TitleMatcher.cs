@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace CinePosto.Domain.Text;
 
 /// <summary>Faithful port of the legacy Python title matching (parity first, see ADR 0002).</summary>
-/// <remarks><see cref="AreSameFilm"/> is not in the legacy code.</remarks>
+/// <remarks><see cref="AreSameFilm"/> and <see cref="AreSameCatalogueFilm"/> are not in the legacy code.</remarks>
 public static partial class TitleMatcher
 {
     /// <summary>The most minutes two durations of one film can differ by, from one cinema to another.</summary>
@@ -40,6 +40,24 @@ public static partial class TitleMatcher
         HashSet<string> namesA = DirectorNames(directorA);
         HashSet<string> namesB = DirectorNames(directorB);
         return namesA.Count == 0 || namesB.Count == 0 || namesA.Overlaps(namesB);
+    }
+
+    /// <summary>
+    /// Returns true when the catalogue found one film for both titles and the titles have the same first part: "I swear",
+    /// whose cinema gives no duration, and "I Swear - È più forte di me". The first part keeps two films apart when the
+    /// first result of a search was the wrong film for one of them.
+    /// </summary>
+    public static bool AreSameCatalogueFilm(string titleA, int? tmdbIdA, string titleB, int? tmdbIdB)
+    {
+        ArgumentNullException.ThrowIfNull(titleA);
+        ArgumentNullException.ThrowIfNull(titleB);
+        if (tmdbIdA is not { } a || tmdbIdB is not { } b || a != b)
+        {
+            return false;
+        }
+
+        string main = TitleNormalizer.MainKey(titleA);
+        return main.Length >= MinMainKeyLength && main == TitleNormalizer.MainKey(titleB);
     }
 
     // "Seong-ho Jang" and "Seongho Jang" are one name; "Anthony Russo, Joe Russo" are two.

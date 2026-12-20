@@ -32,7 +32,7 @@ public class TmdbTrailerProviderTests
 
         TrailerLookup lookup = await FindAsync(handler);
 
-        Assert.Equal(new TrailerLookup(BackdropLookupStatus.Found, "AAAAAAAAAAA", "it"), lookup);
+        Assert.Equal(new TrailerLookup(BackdropLookupStatus.Found, "AAAAAAAAAAA", "it", TmdbId: 42), lookup);
         Assert.Equal(Videos, handler.Requests[^1].RequestUri!.AbsoluteUri);
         Assert.Contains("include_video_language=it,en", Videos, StringComparison.Ordinal);
         Assert.All(handler.Requests, r => Assert.Equal("Bearer", r.Headers.Authorization?.Scheme));
@@ -60,7 +60,7 @@ public class TmdbTrailerProviderTests
 
         TrailerLookup lookup = await FindAsync(Answers($$"""{"results": [{{videos}}]}"""));
 
-        Assert.Equal(new TrailerLookup(BackdropLookupStatus.Found, "EnTeaser001", "en"), lookup);
+        Assert.Equal(new TrailerLookup(BackdropLookupStatus.Found, "EnTeaser001", "en", TmdbId: 42), lookup);
     }
 
     [Theory]
@@ -76,7 +76,8 @@ public class TmdbTrailerProviderTests
     {
         TrailerLookup lookup = await FindAsync(Answers($$"""{"results": [{{video}}]}"""));
 
-        Assert.Equal(new TrailerLookup(BackdropLookupStatus.NotFound), lookup);
+        // The film was found: its id comes without a trailer.
+        Assert.Equal(new TrailerLookup(BackdropLookupStatus.NotFound, TmdbId: 42), lookup);
     }
 
     [Theory]
@@ -86,7 +87,23 @@ public class TmdbTrailerProviderTests
     [InlineData("[]")]
     public async Task FindAsync_AFilmWithoutVideos_HasNoTrailer(string answer)
     {
-        Assert.Equal(BackdropLookupStatus.NotFound, (await FindAsync(Answers(answer))).Status);
+        TrailerLookup lookup = await FindAsync(Answers(answer));
+
+        Assert.Equal(BackdropLookupStatus.NotFound, lookup.Status);
+        Assert.Equal(42, lookup.TmdbId);
+    }
+
+    [Theory]
+    [InlineData("""{"results": [{"id": 0}]}""")]
+    [InlineData("""{"results": [{"id": -3}]}""")]
+    [InlineData("""{"results": [{"id": 4294967296}]}""")]
+    [InlineData("""{"results": [{"id": 4.5}]}""")]
+    public async Task FindAsync_AnIdThatIsNotAPositiveWholeNumber_IsNoFilm(string search)
+    {
+        FakeHandler handler = new(new Dictionary<string, (int, string)> { [Search] = (200, search) });
+
+        Assert.Equal(new TrailerLookup(BackdropLookupStatus.NotFound), await FindAsync(handler));
+        Assert.Single(handler.Requests);
     }
 
     [Theory]
