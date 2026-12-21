@@ -175,12 +175,10 @@
     @await Html.PartialAsync("_Filters", Model.Filters)
     <p class="films-count" aria-live="polite">@Model.FilmCountText</p>
     }
-    <p class="legend"><span class="legend-key"><span class="legend-swatch is-next" aria-hidden="true"></span>@t["home.legendNext"]</span>
+    <p class="legend"><strong class="legend-title">@t["home.legendTitle"]</strong>
+      <span class="legend-key"><span class="legend-swatch is-next" aria-hidden="true"></span>@t["home.legendNext"]</span>
       <span class="legend-key"><span class="legend-swatch" aria-hidden="true"></span>@t["home.legendLater"]</span>
-      <span>@t["home.legendStarted"]</span>@if (Model.UpdatedAt is (DateOnly updatedDay, string updatedTime))
-        {<text> </text>@(updatedDay == Model.Now.Date
-            ? t.Format("home.updatedToday", ("time", updatedTime))
-            : t.Format("home.updatedOn", ("date", Model.DayMonth(updatedDay)), ("time", updatedTime)))}</p>
+      <span>@t["home.legendStarted"]</span></p>
     @if (Model.Cards.Count == 0 && Model.ZoneHasFilms)
     {
     <div class="empty-state">

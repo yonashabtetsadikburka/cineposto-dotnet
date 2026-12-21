@@ -72,9 +72,6 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
     /// <summary>The next day with showings in the zone, when the day shown has none.</summary>
     public DateOnly? NextDate { get; private set; }
 
-    /// <summary>The oldest last update of the cinemas shown, in Rome: what "Orari aggiornati" says.</summary>
-    public (DateOnly Date, string Time)? UpdatedAt { get; private set; }
-
     /// <summary>True when the day shown is in the past: the data is out of date.</summary>
     public bool Stale => Date < Now.Date;
 
@@ -133,9 +130,6 @@ public sealed class IndexModel(CatalogClient catalog, Translations translations,
                 .Where(d => d.Day > Date && d.Cinemas.Any(inZone.Contains))
                 .Select(d => d.Day)
                 .Min();
-            HashSet<string> showing = [.. programme.SelectMany(e => e.Rows).Select(r => r.Cinema.Slug)];
-            DateTimeOffset? oldest = zone.Where(c => showing.Contains(c.Slug)).Select(c => c.ShowingsUpdatedAt).OfType<DateTimeOffset>().Cast<DateTimeOffset?>().Min();
-            UpdatedAt = oldest is DateTimeOffset moment ? RomeClock.InRome(moment) : null;
         }
         catch (CatalogUnavailableException)
         {
