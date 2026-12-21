@@ -709,7 +709,7 @@
   gap: 24px 12px;
 }
 
-/* --- FILM: detail. Poster on the left (sticky from 960px), everything else on the right. --- */
+/* --- FILM: detail. Poster on the left (sticky from 1100px, see responsive.css), everything else on the right. --- */
 .film-page { padding-top: 20px; }
 
 .crumbs {

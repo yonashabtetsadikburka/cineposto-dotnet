@@ -116,11 +116,6 @@
   .cinemas-page .cinemas-panel { display: none; }
 
   .films-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 32px 20px; }
-
-  .film-side {
-    position: sticky;
-    top: calc(var(--header-height, 0px) + 20px);
-  }
 }
 
 /* ===== Desktop ===== */
@@ -196,6 +191,13 @@
    Up to 1299px a column is too narrow for title and tickets side by side: the tickets go under the title, next to the
    poster. From 1300px they are beside a title column of 210px. */
 @media (min-width: 1100px) {
+  /* The poster of a film stays in view only when the rest is beside it: below about 1035px (with a scrollbar) the page of
+     a film is one column, and a poster that stayed would cover the showtimes scrolling under it. */
+  .film-side {
+    position: sticky;
+    top: calc(var(--header-height, 0px) + 20px);
+  }
+
   .screenings {
     columns: 2;
     column-gap: 0;
