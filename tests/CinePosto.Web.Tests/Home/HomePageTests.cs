@@ -48,7 +48,9 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
 
         Assert.Contains("<h2 id=\"filmsTitle\">In sala oggi, martedì 22 settembre</h2>", films);
         Assert.Contains("<p class=\"section-sub\">A Perugia e dintorni, entro 30 km.</p>", films);
-        Assert.Contains("Orari aggiornati oggi alle 03:00 dai siti dei cinema.", films);
+        // The key of the tickets says what it is; the time of the update is in the footer only.
+        Assert.Contains("<p class=\"legend\"><strong class=\"legend-title\">Legenda:</strong>", films);
+        Assert.DoesNotContain("Orari aggiornati", films);
         Assert.Contains("<p class=\"films-count\" aria-live=\"polite\">2 film entro 30 km da Perugia</p>", films);
         Assert.Contains("<input type=\"radio\" name=\"fascia\" value=\"\" checked=\"checked\" /><span>Tutto il giorno</span>", films);
         Assert.Contains("<input type=\"radio\" name=\"fascia\" value=\"pomeriggio\" /><span>Pomeriggio</span>", films);
@@ -59,7 +61,7 @@ public sealed partial class HomePageTests(SiteFixture fixture) : IClassFixture<S
         Assert.Contains("data-filters-apply>Mostra 2 film</button>", films);
         // The title of a card keeps two lines, cut by the style: the whole title is in the title attribute.
         Assert.Contains("<h3 class=\"film-title\"><a href=\"/film/nebbia-sul-lago\" title=\"Nebbia sul Lago\">Nebbia sul Lago</a></h3>", films);
-        Assert.Contains("<span class=\"footer-updated\">Orari aggiornati oggi alle 03:00.</span>", body);
+        Assert.Contains("<span class=\"footer-updated\">Orari aggiornati oggi alle 03:00 dai siti dei cinema.</span>", body);
         Assert.Contains("class=\"ticket is-next\" href=\"/film/nebbia-sul-lago#orari\"", films);
         // A time that has started is not in the grid, nor is the showing of Cinema Castello, out of the zone.
         Assert.DoesNotContain("data-time=\"14:10\"", films);

@@ -29,8 +29,8 @@
 
   "footer.tagline": "All of Umbria's cinemas in one place",
   "footer.artwork": "Film posters and details from TMDB.",
-  "footer.updatedToday": "Hours updated today at {time}.",
-  "footer.updatedOn": "Hours updated on {date} at {time}.",
+  "footer.updatedToday": "Hours updated today at {time} from the cinemas' websites.",
+  "footer.updatedOn": "Hours updated on {date} at {time} from the cinemas' websites.",
   "footer.disclaimer": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
 
   "page.titleFormat": "{page} — CinePosto",
@@ -115,11 +115,10 @@
   "home.todayInline": "today, {date}",
   "home.inTheaters": "In cinemas {day}",
   "home.allFilms": "See all films",
+  "home.legendTitle": "Key:",
   "home.legendNext": "Next showing",
   "home.legendLater": "Later",
   "home.legendStarted": "Showings that have started are not listed.",
-  "home.updatedToday": "Showtimes updated today at {time} from the cinemas' websites.",
-  "home.updatedOn": "Showtimes updated on {date} at {time} from the cinemas' websites.",
   "home.ticketsOnSite": "Tickets on the cinema's website",
   "home.distance": "{km} km away",
   "distance.metres": "{m} m away",

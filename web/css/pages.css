@@ -278,6 +278,9 @@
   color: var(--muted);
 }
 
+/* "Legenda:": says that what follows explains the tickets below. */
+.legend-title { color: var(--ink); font-weight: 700; }
+
 /* The two kinds of ticket, each with its name: the colour is never the only sign. */
 .legend-key {
   display: inline-flex;

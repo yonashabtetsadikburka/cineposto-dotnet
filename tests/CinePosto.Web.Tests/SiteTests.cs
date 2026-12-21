@@ -533,8 +533,8 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
     }
 
     [Theory]
-    [InlineData("cp_lang=it", "Locandine e schede dei film da TMDB. Questo sito usa le API di TMDB ma non &#xE8; approvato n&#xE9; certificato da TMDB. <span class=\"footer-updated\">Orari aggiornati oggi alle 03:00.</span>")]
-    [InlineData("cp_lang=en", "Film posters and details from TMDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. <span class=\"footer-updated\">Hours updated today at 03:00.</span>")]
+    [InlineData("cp_lang=it", "Locandine e schede dei film da TMDB. Questo sito usa le API di TMDB ma non &#xE8; approvato n&#xE9; certificato da TMDB. <span class=\"footer-updated\">Orari aggiornati oggi alle 03:00 dai siti dei cinema.</span>")]
+    [InlineData("cp_lang=en", "Film posters and details from TMDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. <span class=\"footer-updated\">Hours updated today at 03:00 from the cinemas&#x27; websites.</span>")]
     public async Task TheNoticeOfTmdb_IsInTheLanguageOfThePage(string cookie, string expected)
     {
         foreach (string path in new[] { "/", "/film", "/cinema", "/film/nebbia-sul-lago", "/cinema/uci-perugia", "/cerca", "/privacy-e-cookie" })

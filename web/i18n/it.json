@@ -29,8 +29,8 @@
 
   "footer.tagline": "Tutti i cinema d’Umbria in un posto",
   "footer.artwork": "Locandine e schede dei film da TMDB.",
-  "footer.updatedToday": "Orari aggiornati oggi alle {time}.",
-  "footer.updatedOn": "Orari aggiornati il {date} alle {time}.",
+  "footer.updatedToday": "Orari aggiornati oggi alle {time} dai siti dei cinema.",
+  "footer.updatedOn": "Orari aggiornati il {date} alle {time} dai siti dei cinema.",
   "footer.disclaimer": "Questo sito usa le API di TMDB ma non è approvato né certificato da TMDB.",
 
   "page.titleFormat": "{page} — CinePosto",
@@ -115,11 +115,10 @@
   "home.todayInline": "oggi, {date}",
   "home.inTheaters": "In sala {day}",
   "home.allFilms": "Vedi tutti i film",
+  "home.legendTitle": "Legenda:",
   "home.legendNext": "Prossimo spettacolo",
   "home.legendLater": "Più tardi",
   "home.legendStarted": "Gli spettacoli già iniziati non compaiono.",
-  "home.updatedToday": "Orari aggiornati oggi alle {time} dai siti dei cinema.",
-  "home.updatedOn": "Orari aggiornati il {date} alle {time} dai siti dei cinema.",
   "home.ticketsOnSite": "Biglietti sul sito del cinema",
   "home.distance": "a {km} km",
   "distance.metres": "a {m} m",
