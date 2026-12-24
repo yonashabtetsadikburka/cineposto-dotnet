@@ -1,5 +1,5 @@
 {
-  "app.title": "CinePosto — All of Umbria's cinemas in one place",
+  "app.title": "CinePosto - All of Umbria's cinemas in one place",
   "app.description": "All of Umbria's cinemas in one place: films and showtimes.",
   "app.skip": "Skip to content",
 
@@ -33,7 +33,7 @@
   "footer.updatedOn": "Hours updated on {date} at {time} from the cinemas' websites.",
   "footer.disclaimer": "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
 
-  "page.titleFormat": "{page} — CinePosto",
+  "page.titleFormat": "{page} - CinePosto",
   "page.films": "Films showing",
   "page.search": "Search",
   "page.map": "Cinema map",

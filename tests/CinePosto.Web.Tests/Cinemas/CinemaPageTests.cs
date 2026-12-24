@@ -18,7 +18,7 @@ public sealed partial class CinemaPageTests(SiteFixture fixture) : IClassFixture
     {
         string body = await PageAsync("/cinema/uci-perugia");
 
-        Assert.Contains("<title>UCI Cinemas Perugia — CinePosto</title>", body);
+        Assert.Contains("<title>UCI Cinemas Perugia - CinePosto</title>", body);
         Assert.Contains("data-page=\"cinema\"", body);
         Assert.Contains("<a href=\"/cinema\">Cinema</a>", body);
         Assert.Contains("<a href=\"/cinema/umbria\">Umbria</a>", body);
