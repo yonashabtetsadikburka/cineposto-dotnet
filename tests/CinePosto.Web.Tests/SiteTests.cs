@@ -67,7 +67,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         (HttpStatusCode status, string body, _) = await Site.GetAsync($"/film/{TestSite.KnownFilm}");
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains("<title>Nebbia sul Lago — CinePosto</title>", body);
+        Assert.Contains("<title>Nebbia sul Lago - CinePosto</title>", body);
         Assert.Contains($"data-slug=\"{TestSite.KnownFilm}\"", body);
         // The text of the Api is written escaped.
         Assert.Contains("content=\"Una trama &lt;inventata&gt; per i test.\"", body);
@@ -83,7 +83,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         (HttpStatusCode status, string body, _) = await Site.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains($"<title>{title} — CinePosto</title>", body);
+        Assert.Contains($"<title>{title} - CinePosto</title>", body);
         Assert.Contains($"<h1 class=\"page-title\">{title}</h1>", body);
         Assert.Contains($"<a href=\"{path}\" aria-current=\"page\">{title}</a>", body);
         Assert.Contains("data-page=\"info\"", body);
@@ -167,7 +167,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
         (HttpStatusCode status, string body, _) = await Site.GetAsync("/cinema/uci-perugia");
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains("<title>UCI Cinemas Perugia — CinePosto</title>", body);
+        Assert.Contains("<title>UCI Cinemas Perugia - CinePosto</title>", body);
         Assert.Contains("data-page=\"cinema\" data-slug=\"uci-perugia\"", body);
     }
 
@@ -231,7 +231,7 @@ public sealed partial class SiteTests(SiteFixture fixture) : IClassFixture<SiteF
 
         (_, string body, _) = await Site.GetAsync("/film", cookies);
         Assert.Contains("<html lang=\"en\" data-theme=\"light\">", body);
-        Assert.Contains("<title>Films showing — CinePosto</title>", body);
+        Assert.Contains("<title>Films showing - CinePosto</title>", body);
         Assert.Contains("<option value=\"Città di Castello\" selected=\"selected\">Città di Castello</option>", body);
         Assert.Contains("name=\"raggio\" value=\"15\" checked=\"checked\" />", body);
         Assert.Contains("aria-label=\"Change location, now Città di Castello, within 15 km\"", body);

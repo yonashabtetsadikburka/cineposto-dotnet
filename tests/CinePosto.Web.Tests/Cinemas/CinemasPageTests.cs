@@ -159,7 +159,7 @@ public sealed partial class CinemasPageTests(SiteFixture fixture) : IClassFixtur
 
         string city = await PageAsync("/cinema/umbria/perugia/citta-di-castello", InPerugia);
         Assert.Contains("Cinema a Città di Castello</h1>", city);
-        Assert.Contains("<title>Cinema a Città di Castello — CinePosto</title>", city);
+        Assert.Contains("<title>Cinema a Città di Castello - CinePosto</title>", city);
         Assert.Contains("<a href=\"/cinema/umbria/perugia\">Provincia di Perugia</a>", city);
         Assert.Contains("<span aria-current=\"page\">Città di Castello</span>", city);
         // A place is not cut by the distance from the visitor.

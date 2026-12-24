@@ -152,7 +152,7 @@ public abstract class SitePageModel(CatalogClient catalog, Translations translat
         return text.Length == 0 ? path : $"{path}?{text}";
     }
 
-    /// <summary>A title of the form "Page — CinePosto".</summary>
+    /// <summary>A title of the form "Page - CinePosto".</summary>
     protected string PageTitle(string page) => T.Format("page.titleFormat", ("page", page));
 
     /// <summary>

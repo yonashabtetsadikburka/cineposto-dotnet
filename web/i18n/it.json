@@ -1,5 +1,5 @@
 {
-  "app.title": "CinePosto — Tutti i cinema d'Umbria in un posto",
+  "app.title": "CinePosto - Tutti i cinema d'Umbria in un posto",
   "app.description": "Tutti i cinema d'Umbria in un posto: film e orari.",
   "app.skip": "Vai al contenuto",
 
@@ -33,7 +33,7 @@
   "footer.updatedOn": "Orari aggiornati il {date} alle {time} dai siti dei cinema.",
   "footer.disclaimer": "Questo sito usa le API di TMDB ma non è approvato né certificato da TMDB.",
 
-  "page.titleFormat": "{page} — CinePosto",
+  "page.titleFormat": "{page} - CinePosto",
   "page.films": "Film in sala",
   "page.search": "Cerca",
   "page.map": "Mappa dei cinema",

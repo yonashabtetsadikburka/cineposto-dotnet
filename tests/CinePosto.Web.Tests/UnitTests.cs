@@ -13,7 +13,7 @@ public sealed class TranslatorTests
     {
         Assert.Equal("Oggi", Texts.For("it")["nav.home"]);
         Assert.Equal("Today", Texts.For("en")["nav.home"]);
-        Assert.Equal("Nebbia — CinePosto", Texts.For("it").Format("page.titleFormat", ("page", "Nebbia")));
+        Assert.Equal("Nebbia - CinePosto", Texts.For("it").Format("page.titleFormat", ("page", "Nebbia")));
     }
 
     [Theory]
