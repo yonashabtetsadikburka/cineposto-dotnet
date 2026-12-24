@@ -15,7 +15,8 @@ namespace CinePosto.Connectors.Tmdb;
 /// <remarks>
 /// Only a video on YouTube with a valid id (<see cref="TrailerKey"/>) is kept: an Italian one before an English one, a
 /// trailer before a teaser, an official one before the others, then the order of the list. The video itself is never
-/// fetched: the page loads it from YouTube when the visitor asks for it.
+/// fetched: the page loads it from YouTube when the visitor asks for it. The synopsis of the film (<c>overview</c>) comes
+/// from the same search result, in the language of the search (Italian): no other request is made for it.
 /// </remarks>
 public sealed class TmdbTrailerProvider : ITrailerProvider
 {
@@ -50,10 +51,10 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
 
         try
         {
-            int? movieId = await FindMovieAsync(title, cancellationToken).ConfigureAwait(false);
+            (int? movieId, string? overview) = await FindMovieAsync(title, cancellationToken).ConfigureAwait(false);
             return movieId is not { } id
                 ? new TrailerLookup(BackdropLookupStatus.NotFound)
-                : await PickTrailerAsync(id, cancellationToken).ConfigureAwait(false) with { TmdbId = id };
+                : await PickTrailerAsync(id, cancellationToken).ConfigureAwait(false) with { TmdbId = id, Overview = overview };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -70,15 +71,15 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
         }
     }
 
-    // The id of the first result that has an image or an id, as for the backdrop; null when it has no id.
-    private async Task<int?> FindMovieAsync(string title, CancellationToken cancellationToken)
+    // The id of the first result that has an image or an id, as for the backdrop, with its synopsis; null when it has no id.
+    private async Task<(int? Id, string? Overview)> FindMovieAsync(string title, CancellationToken cancellationToken)
     {
         using JsonDocument search = await GetJsonAsync(_options.SearchUrl(title), cancellationToken).ConfigureAwait(false);
         JsonElement results = search.RootElement.ValueKind == JsonValueKind.Object ? Property(search.RootElement, "results") : default;
         if (results.ValueKind != JsonValueKind.Array)
         {
             return search.RootElement.ValueKind is JsonValueKind.Object && results.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null
-                ? null
+                ? (null, null)
                 : throw new InvalidOperationException("The search answer has no list of results.");
         }
 
@@ -92,15 +93,13 @@ public sealed class TmdbTrailerProvider : ITrailerProvider
             JsonElement id = Property(result, "id");
             if (IsTruthy(Property(result, "backdrop_path")) || IsTruthy(id))
             {
-                return id.ValueKind switch
-                {
-                    JsonValueKind.Number when id.TryGetInt32(out int number) && number > 0 => number,
-                    _ => null,
-                };
+                return id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out int number) && number > 0
+                    ? (number, Text(result, "overview")?.Trim() is { Length: > 0 } overview ? overview : null)
+                    : (null, null);
             }
         }
 
-        return null;
+        return (null, null);
     }
 
     private async Task<TrailerLookup> PickTrailerAsync(int movieId, CancellationToken cancellationToken)

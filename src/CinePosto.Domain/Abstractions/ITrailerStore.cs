@@ -8,7 +8,10 @@ namespace CinePosto.Domain.Abstractions;
 /// </summary>
 public interface ITrailerStore
 {
-    /// <summary>Deletes the trailers last confirmed before the given moment. Returns how many were deleted.</summary>
+    /// <summary>
+    /// Deletes the trailers, and the synopses of the catalogue, last confirmed before the given moment. Returns how many
+    /// trailers were deleted.
+    /// </summary>
     Task<int> ExpireTrailersAsync(DateTimeOffset confirmedBefore, CancellationToken cancellationToken);
 
     /// <summary>The films that have showings and whose trailer was never checked, or last checked before the moment given.</summary>
@@ -17,7 +20,8 @@ public interface ITrailerStore
     /// <summary>
     /// Stores what the catalogue answered: the id and language of a trailer, or <see langword="null"/> when it has none
     /// (then a trailer stored before is deleted), and the id of the film in the catalogue, or <see langword="null"/>
-    /// when it found no film.
+    /// when it found no film, and the synopsis of that film in the catalogue, or <see langword="null"/> when it has none
+    /// (then a synopsis stored before is deleted).
     /// </summary>
-    Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, DateTimeOffset checkedAt, CancellationToken cancellationToken);
+    Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, string? overview, DateTimeOffset checkedAt, CancellationToken cancellationToken);
 }

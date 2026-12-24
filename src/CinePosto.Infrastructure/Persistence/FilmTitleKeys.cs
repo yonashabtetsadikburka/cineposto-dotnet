@@ -108,11 +108,12 @@ internal static class FilmTitleKeys
                     kept.CatalogueTitle = film.CatalogueTitle;
                 }
 
-                // The trailer checked last is taken whole, with its date.
+                // The trailer checked last is taken whole, with its date and the synopsis of the same lookup.
                 if (film.TrailerCheckedAtUtc is not null && (kept.TrailerCheckedAtUtc is null || film.TrailerCheckedAtUtc > kept.TrailerCheckedAtUtc))
                 {
                     kept.TrailerKey = film.TrailerKey;
                     kept.TrailerLanguage = film.TrailerLanguage;
+                    kept.CatalogueDescription = film.CatalogueDescription;
                     kept.TrailerCheckedAtUtc = film.TrailerCheckedAtUtc;
                 }
 

@@ -142,7 +142,7 @@ public sealed class TestSite : IAsyncDisposable
         public string CitySlug => Domain.Text.Slug.From(City);
     }
 
-    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? PosterImage = null, string? BackdropImage = null, string? TrailerKey = null, string? TrailerLanguage = null);
+    private sealed record FakeFilm(int Id, string Slug, string Title, string? Description, string[] Genres, int DurationMinutes, string? PosterImage = null, string? BackdropImage = null, string? TrailerKey = null, string? TrailerLanguage = null, string? CatalogueDescription = null);
 
     private sealed record FakeShowing(int FilmId, string CinemaSlug, string Date, string[] Times, string? LanguageCode, string? Format, string? Room, string? Query = null, string? SourceUrl = null);
 
@@ -257,8 +257,9 @@ public sealed class TestSite : IAsyncDisposable
         {
             TrailerKey = trailerKey.Length == 0 ? null : trailerKey,
             TrailerLanguage = trailerKey.Length == 0 ? null : "it",
+            CatalogueDescription = "La trama del catalogo, che non si vede.",
         };
-        FakeFilm other = new(2, "il-gatto-del-faro", "IL GATTO DEL FARO", null, [], 90);
+        FakeFilm other = new(2, "il-gatto-del-faro", "IL GATTO DEL FARO", null, [], 90, CatalogueDescription: "La trama <del catalogo> per i test.");
         const string day = "2026-09-22";
         FakeShowing[] showings =
         [

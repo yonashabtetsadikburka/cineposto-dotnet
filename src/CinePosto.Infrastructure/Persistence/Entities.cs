@@ -98,6 +98,13 @@ internal sealed class FilmEntity
 
     public string? Description { get; set; }
 
+    /// <summary>
+    /// The synopsis found by the trailer lookup (TMDB, in Italian), kept apart from <see cref="Description"/>, the synopsis
+    /// of the cinemas, which it never replaces (NFR-13). It is shown only when no cinema describes the film, is replaced on
+    /// every check of the trailer, and expires with the trailer (<see cref="TrailerCheckedAtUtc"/>).
+    /// </summary>
+    public string? CatalogueDescription { get; set; }
+
     public string? Director { get; set; }
 
     public int? DurationMinutes { get; set; }

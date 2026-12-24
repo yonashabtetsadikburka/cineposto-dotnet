@@ -96,10 +96,11 @@ internal sealed record FilmDto(
     int? DurationMinutes,
     IReadOnlyList<string> Genres,
     string? TrailerKey,
-    string? TrailerLanguage)
+    string? TrailerLanguage,
+    string? CatalogueDescription)
 {
     public static FilmDto From(Film film) =>
-        new(film.Id, film.Slug, film.Title, film.TitleNormalized, film.OriginalTitle, film.PosterImage, film.BackdropImage, film.Description, film.Director, film.DurationMinutes, film.Genres, film.TrailerKey, film.TrailerLanguage);
+        new(film.Id, film.Slug, film.Title, film.TitleNormalized, film.OriginalTitle, film.PosterImage, film.BackdropImage, film.Description, film.Director, film.DurationMinutes, film.Genres, film.TrailerKey, film.TrailerLanguage, film.CatalogueDescription);
 }
 
 internal sealed record ShowingDto(

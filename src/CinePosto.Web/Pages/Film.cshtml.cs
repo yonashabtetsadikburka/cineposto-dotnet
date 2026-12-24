@@ -101,6 +101,12 @@ public sealed class FilmModel(CatalogClient catalog, Translations translations, 
     public string ReminderSummary(ReminderShowing showing) =>
         T.Format("reminder.summary", ("showing", ReminderShowingText(showing)), ("alarm", AlarmText(Reminder.Alarms[0])));
 
+    /// <summary>The synopsis of the cinemas, or else the one of TMDB (<see cref="SynopsisFromTmdb"/>).</summary>
+    public string? Synopsis => Film.Description ?? Film.CatalogueDescription;
+
+    /// <summary>True when the synopsis shown is the one of TMDB, which then names its source.</summary>
+    public bool SynopsisFromTmdb => Film.Description is null && Film.CatalogueDescription is not null;
+
     /// <summary>"Trailer in italiano, da YouTube" or "Trailer in inglese, da YouTube".</summary>
     public string TrailerCaption => T[Film.TrailerLanguage == "it" ? "film.trailerItalian" : "film.trailerEnglish"];
 

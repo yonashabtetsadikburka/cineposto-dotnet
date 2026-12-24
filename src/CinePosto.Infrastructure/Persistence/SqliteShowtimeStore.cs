@@ -309,6 +309,10 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     public async Task<int> ExpireTrailersAsync(DateTimeOffset confirmedBefore, CancellationToken cancellationToken)
     {
         DateTime limit = confirmedBefore.UtcDateTime;
+        await _db.Films
+            .Where(f => f.CatalogueDescription != null && (f.TrailerCheckedAtUtc == null || f.TrailerCheckedAtUtc < limit))
+            .ExecuteUpdateAsync(update => update.SetProperty(f => f.CatalogueDescription, (string?)null), cancellationToken)
+            .ConfigureAwait(false);
         return await _db.Films
             .Where(f => f.TrailerKey != null && (f.TrailerCheckedAtUtc == null || f.TrailerCheckedAtUtc < limit))
             .ExecuteUpdateAsync(
@@ -332,7 +336,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
     }
 
     /// <inheritdoc />
-    public async Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+    public async Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, string? overview, DateTimeOffset checkedAt, CancellationToken cancellationToken)
     {
         FilmEntity film = await _db.Films.FindAsync([filmId], cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"There is no film {filmId}.");
@@ -342,6 +346,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
         film.TrailerLanguage = valid ? language : null;
         film.TrailerCheckedAtUtc = checkedAt.UtcDateTime;
         film.TmdbId = tmdbId is > 0 ? tmdbId : null;
+        film.CatalogueDescription = string.IsNullOrWhiteSpace(overview) ? null : overview.Trim();
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -443,6 +448,7 @@ public sealed class SqliteShowtimeStore : IScrapeResultWriter, IShowtimeReader, 
             PosterImage = StoredImages.KeyOf(poster, images) ?? StoredImages.KeyOf(poster == f.Poster ? f.CataloguePoster : f.Poster, images),
             BackdropImage = StoredImages.KeyOf(f.Backdrop, images),
             Description = f.Description,
+            CatalogueDescription = f.CatalogueDescription,
             Director = f.Director,
             DurationMinutes = f.DurationMinutes,
             Genres = ReadStrings(f.GenresJson),

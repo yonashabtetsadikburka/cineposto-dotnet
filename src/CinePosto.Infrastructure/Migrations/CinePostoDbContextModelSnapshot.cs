@@ -103,6 +103,9 @@ namespace CinePosto.Infrastructure.Migrations
                     b.Property<DateTime?>("BackdropFetchedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CatalogueDescription")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CataloguePoster")
                         .HasColumnType("TEXT");
 

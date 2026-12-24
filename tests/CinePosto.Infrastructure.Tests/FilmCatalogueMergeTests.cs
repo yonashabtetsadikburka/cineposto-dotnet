@@ -35,8 +35,8 @@ public sealed class FilmCatalogueMergeTests
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await SaveBothAsync(db);
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear-e-piu-forte-di-me"), null, null, ISwearId, Now, CancellationToken.None);
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear"), null, null, ISwearId, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear-e-piu-forte-di-me"), null, null, ISwearId, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear"), null, null, ISwearId, null, Now, CancellationToken.None);
 
         Assert.Equal(1, await db.Store.MergeSameFilmsAsync(CancellationToken.None));
         Assert.Equal(0, await db.Store.MergeSameFilmsAsync(CancellationToken.None));
@@ -54,6 +54,20 @@ public sealed class FilmCatalogueMergeTests
     }
 
     [Fact]
+    public async Task TheFilmKept_TakesTheSynopsisOfTheCatalogue_OfTheTrailerCheckedLast()
+    {
+        await using TestDatabase db = await TestDatabase.CreateAsync();
+        await SaveBothAsync(db);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear-e-piu-forte-di-me"), null, null, ISwearId, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear"), null, null, ISwearId, "Una trama inventata per i test.", Now.AddMinutes(1), CancellationToken.None);
+
+        Assert.Equal(1, await db.Store.MergeSameFilmsAsync(CancellationToken.None));
+
+        db.Context.ChangeTracker.Clear();
+        Assert.Equal("Una trama inventata per i test.", Assert.Single(await db.Context.Films.ToListAsync()).CatalogueDescription);
+    }
+
+    [Fact]
     public async Task OtherTitlesOrOtherIds_StayOtherFilms()
     {
         await using TestDatabase db = await TestDatabase.CreateAsync();
@@ -66,11 +80,11 @@ public sealed class FilmCatalogueMergeTests
             ResultOf(Film("Giurato", null, Pegasus), Film("Dune - Parte due", 166, Pegasus), Film("I swear", null, Pegasus)),
             CancellationToken.None);
         // One id, another first part; two ids; one film without an id.
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear-e-piu-forte-di-me"), null, null, ISwearId, Now, CancellationToken.None);
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "giurato"), null, null, ISwearId, Now, CancellationToken.None);
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "dune"), null, null, 438631, Now, CancellationToken.None);
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "dune-parte-due"), null, null, 693134, Now, CancellationToken.None);
-        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear"), null, null, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear-e-piu-forte-di-me"), null, null, ISwearId, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "giurato"), null, null, ISwearId, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "dune"), null, null, 438631, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "dune-parte-due"), null, null, 693134, null, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(await IdOfAsync(db, "i-swear"), null, null, null, null, Now, CancellationToken.None);
 
         Assert.Equal(0, await db.Store.MergeSameFilmsAsync(CancellationToken.None));
         Assert.Equal(6, await db.Context.Films.CountAsync());
@@ -87,9 +101,9 @@ public sealed class FilmCatalogueMergeTests
         await using TestDatabase db = await TestDatabase.CreateAsync();
         await db.Store.SaveAsync(Zenith, ResultOf(Film("I swear", 121, Zenith)), CancellationToken.None);
         int id = await IdOfAsync(db, "i-swear");
-        await db.Store.SaveTrailerAsync(id, null, null, 77, Now, CancellationToken.None);
+        await db.Store.SaveTrailerAsync(id, null, null, 77, null, Now, CancellationToken.None);
 
-        await db.Store.SaveTrailerAsync(id, null, null, given, Now.AddDays(1), CancellationToken.None);
+        await db.Store.SaveTrailerAsync(id, null, null, given, null, Now.AddDays(1), CancellationToken.None);
 
         db.Context.ChangeTracker.Clear();
         Assert.Equal(stored, (await db.Context.Films.SingleAsync()).TmdbId);
