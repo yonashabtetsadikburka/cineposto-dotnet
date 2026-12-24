@@ -119,7 +119,8 @@ public sealed record FilmInfo(
     string? TrailerKey = null,
     string? TrailerLanguage = null,
     string? PosterImage = null,
-    string? BackdropImage = null);
+    string? BackdropImage = null,
+    string? CatalogueDescription = null);
 
 /// <summary>
 /// A showing as the Api sends it: one film, one cinema, one day, its start times (<c>HH:mm</c>) and what they share

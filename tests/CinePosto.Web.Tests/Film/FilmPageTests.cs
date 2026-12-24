@@ -25,6 +25,20 @@ public sealed class FilmPageTests(SiteFixture fixture) : IClassFixture<SiteFixtu
         Assert.Contains("<h1 class=\"film-heading\">Nebbia sul Lago</h1>", body);
         Assert.Contains("<p class=\"film-meta-line\">100 minuti, Giallo</p>", body);
         Assert.Contains("<p class=\"film-synopsis\" id=\"synopsis\">Una trama &lt;inventata&gt; per i test.</p>", body);
+        // The synopsis of a cinema comes before the one of TMDB, which is then not in the page.
+        Assert.DoesNotContain("La trama del catalogo", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("film-synopsis-source", body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, "Trama da TMDB")]
+    [InlineData("cp_lang=en", "Synopsis from TMDB")]
+    public async Task AFilmThatNoCinemaDescribes_HasTheSynopsisOfTmdb_AndSaysSo(string? cookie, string source)
+    {
+        string body = await PageAsync("/film/il-gatto-del-faro", cookie);
+
+        Assert.Contains("<p class=\"film-synopsis\" id=\"synopsis\">La trama &lt;del catalogo&gt; per i test.</p>", body);
+        Assert.Contains($"<p class=\"film-synopsis-source\">{source}</p>", body);
     }
 
     [Fact]

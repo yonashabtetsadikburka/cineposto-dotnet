@@ -33,6 +33,14 @@ public sealed class TrailerEnricherTests
     }
 
     [Fact]
+    public async Task Run_StoresTheSynopsisOfTheCatalogue_WithOrWithoutATrailer()
+    {
+        (FakeStore store, _, _) = await RunAsync(Found with { Overview = "Una trama." }, None with { Overview = "Un'altra trama." }, None);
+
+        Assert.Equal(["Una trama.", "Un'altra trama.", null], store.Overviews);
+    }
+
+    [Fact]
     public async Task Run_AsksOnlyTheFilmsNotCheckedToday()
     {
         (FakeStore store, _, _) = await RunAsync(Found);
@@ -87,6 +95,8 @@ public sealed class TrailerEnricherTests
 
         public List<int?> TmdbIds { get; } = [];
 
+        public List<string?> Overviews { get; } = [];
+
         public DateTimeOffset? CheckedBefore { get; private set; }
 
         public Task<int> ExpireTrailersAsync(DateTimeOffset confirmedBefore, CancellationToken cancellationToken) => Task.FromResult(0);
@@ -98,10 +108,11 @@ public sealed class TrailerEnricherTests
                 Enumerable.Range(1, films).Select(id => new Film { Id = id, Title = $"Film {id}", TitleNormalized = $"Film {id}" }).ToList());
         }
 
-        public Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, DateTimeOffset checkedAt, CancellationToken cancellationToken)
+        public Task SaveTrailerAsync(int filmId, string? key, string? language, int? tmdbId, string? overview, DateTimeOffset checkedAt, CancellationToken cancellationToken)
         {
             Saved.Add((filmId, key, language));
             TmdbIds.Add(tmdbId);
+            Overviews.Add(overview);
             return Task.CompletedTask;
         }
     }

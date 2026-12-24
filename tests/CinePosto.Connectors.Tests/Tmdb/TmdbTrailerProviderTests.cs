@@ -80,6 +80,41 @@ public class TmdbTrailerProviderTests
         Assert.Equal(new TrailerLookup(BackdropLookupStatus.NotFound, TmdbId: 42), lookup);
     }
 
+    [Fact]
+    public async Task FindAsync_GivesTheSynopsisOfTheFilmFound_FromTheSameSearch()
+    {
+        FakeHandler handler = new(new Dictionary<string, (int, string)>
+        {
+            [Search] = (200, """{"results": [{"id": 42, "overview": "  Una trama inventata per i test.  "}, {"id": 7, "overview": "Un altro film."}]}"""),
+            [Videos] = (200, """{"results": []}"""),
+        });
+
+        TrailerLookup lookup = await FindAsync(handler);
+
+        Assert.Equal(new TrailerLookup(BackdropLookupStatus.NotFound, TmdbId: 42, Overview: "Una trama inventata per i test."), lookup);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("""{"id": 42}""")]
+    [InlineData("""{"id": 42, "overview": ""}""")]
+    [InlineData("""{"id": 42, "overview": "   "}""")]
+    [InlineData("""{"id": 42, "overview": null}""")]
+    [InlineData("""{"id": 42, "overview": 3}""")]
+    public async Task FindAsync_AFilmWithoutASynopsis_HasNone(string result)
+    {
+        FakeHandler handler = new(new Dictionary<string, (int, string)>
+        {
+            [Search] = (200, $$"""{"results": [{{result}}]}"""),
+            [Videos] = (200, """{"results": []}"""),
+        });
+
+        TrailerLookup lookup = await FindAsync(handler);
+
+        Assert.Equal(42, lookup.TmdbId);
+        Assert.Null(lookup.Overview);
+    }
+
     [Theory]
     [InlineData("""{"results": []}""")]
     [InlineData("""{"id": 42}""")]

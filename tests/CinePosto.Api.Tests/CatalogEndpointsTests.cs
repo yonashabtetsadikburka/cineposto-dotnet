@@ -279,6 +279,22 @@ public sealed class CatalogEndpointsTests
     }
 
     [Fact]
+    public async Task GetFilmAsync_SendsTheSynopsisOfTheCatalogue_ApartFromTheOneOfTheCinemas()
+    {
+        FakeReader reader = new()
+        {
+            Films =
+            [
+                new Film { Id = 3, Slug = "nebbia-sul-lago", Title = "Nebbia sul Lago", TitleNormalized = "Nebbia sul Lago", Description = "Del cinema.", CatalogueDescription = "Del catalogo." },
+            ],
+        };
+
+        FilmDto dto = (FilmDto)((Ok<FilmDto>)await CatalogEndpoints.GetFilmAsync(reader, "nebbia-sul-lago", CancellationToken.None)).Value!;
+
+        Assert.Equal(("Del cinema.", "Del catalogo."), (dto.Description, dto.CatalogueDescription));
+    }
+
+    [Fact]
     public async Task AFilm_GivesTheKeysOfItsKeptImages_NeverTheAddressesTheyComeFrom()
     {
         string poster = new('a', 64);

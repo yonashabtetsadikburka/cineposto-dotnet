@@ -13,8 +13,8 @@ internal sealed class TrailerEnricher
     public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(20);
 
     /// <summary>
-    /// A trailer not confirmed for this long is deleted, also without a token: the catalogue terms allow 6 months, and
-    /// the terms of YouTube ask that its data are refreshed within 30 days.
+    /// A trailer, or a synopsis of the catalogue, not confirmed for this long is deleted, also without a token: the
+    /// catalogue terms allow 6 months, and the terms of YouTube ask that its data are refreshed within 30 days.
     /// </summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(30);
 
@@ -35,8 +35,9 @@ internal sealed class TrailerEnricher
     }
 
     /// <summary>
-    /// Asks the trailer of every film not checked today and stores the answer, also when it is "none". A failed lookup
-    /// keeps what was stored, until it expires. Stops when the catalogue refuses the requests.
+    /// Asks the trailer of every film not checked today and stores the answer, with the synopsis of the catalogue, also
+    /// when it is "none". A failed lookup keeps what was stored, until it expires. Stops when the catalogue refuses the
+    /// requests.
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -55,7 +56,7 @@ internal sealed class TrailerEnricher
             {
                 bool hasTrailer = lookup.Status == BackdropLookupStatus.Found;
                 await _store.SaveTrailerAsync(
-                    film.Id, hasTrailer ? lookup.Key : null, hasTrailer ? lookup.Language : null, lookup.TmdbId, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+                    film.Id, hasTrailer ? lookup.Key : null, hasTrailer ? lookup.Language : null, lookup.TmdbId, lookup.Overview, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
                 failuresInARow = 0;
                 if (hasTrailer)
                 {

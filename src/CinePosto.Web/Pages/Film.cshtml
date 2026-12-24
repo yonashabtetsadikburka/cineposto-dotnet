@@ -134,10 +134,14 @@
         }
       </section>
       }
-      @if (film.Description is not null)
+      @if (Model.Synopsis is not null)
       {
-      <p class="film-synopsis" id="synopsis">@film.Description</p>
+      <p class="film-synopsis" id="synopsis">@Model.Synopsis</p>
       <button type="button" class="read-more" data-read-more aria-controls="synopsis" aria-expanded="false" data-more="@t["film.readMore"]" data-less="@t["film.showLess"]" hidden>@t["film.readMore"]</button>
+      @if (Model.SynopsisFromTmdb)
+      {
+      <p class="film-synopsis-source">@t["film.synopsisFromTmdb"]</p>
+      }
       }
 
       <section class="showtimes" id="orari" aria-labelledby="orariTitle">

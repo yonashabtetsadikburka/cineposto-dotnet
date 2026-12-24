@@ -36,6 +36,12 @@ public sealed record Film
     /// <summary>Synopsis, when available.</summary>
     public string? Description { get; init; }
 
+    /// <summary>
+    /// The synopsis of the film in a catalogue (TMDB, in Italian), kept apart from <see cref="Description"/>, the synopsis
+    /// of the cinemas, which it never replaces (NFR-13). It is shown, with its source, only when no cinema describes the film.
+    /// </summary>
+    public string? CatalogueDescription { get; init; }
+
     /// <summary>Director name, when available.</summary>
     public string? Director { get; init; }
 
